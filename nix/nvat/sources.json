@@ -116,7 +116,8 @@
       "hash": "sha256-FfL1XqWWjlePzSSztCflU4dshsFH3H8Dkj6Y/Cdoofo=",
       "upstream_sha256": "15f2f55ea5968e578fcd24b3b427e553876c86c147dc7f03923e98fc2768a1fa",
       "license": "MIT",
-      "notice": "Copyright"
+      "notice": "Copyright",
+      "notice_sha256": "273fc68d0cb0308bb3c7c4edc6184a18195e7d97f3b18db6f5e973f5373e8373"
     },
     {
       "name": "curl",
