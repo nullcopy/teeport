@@ -1,0 +1,213 @@
+"""Independent preregistered oracles; failures print names/counts, never payloads."""
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+CAPTURE = HERE / "fixtures"
+PLAN = json.loads((HERE / "plan.json").read_text())
+
+
+def load(name):
+    return json.loads((CAPTURE / name).read_text())
+
+
+def parts(messages):
+    return [part for message in messages for part in message.get("content", [])
+            if isinstance(part, dict) and part.get("type") == "tool"]
+
+
+def text(parts):
+    return "\n".join(p.get("text", "") for p in parts if p.get("type") == "text")
+
+
+def serial(messages):
+    pending, used = None, set()
+    for message in messages:
+        if pending is not None:
+            if message["role"] != "tool" or message.get("tool_call_id") != pending:
+                return False
+            pending = None
+            continue
+        if message["role"] == "tool":
+            return False
+        calls = message.get("tool_calls", [])
+        if calls:
+            if len(calls) != 1 or calls[0]["id"] in used:
+                return False
+            pending = calls[0]["id"]
+            used.add(pending)
+    return pending is None
+
+
+class Coding(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.requests = load("requests.json")
+        cls.responses = load("responses.json")
+        cls.cases = load("cases.json")
+        cls.summary = load("summary.json")
+
+    def test_preregistered_inventory_and_exact_original_capture(self):
+        self.assertEqual(PLAN["expected_posts"], 10)
+        self.assertEqual(PLAN["expected_rounds_per_case"], 3)
+        self.assertEqual(len(self.requests), 10)
+        self.assertEqual(len(self.responses), 10)
+        self.assertEqual(Counter(r["phase"] for r in self.requests), {"repair": 5, "create": 5})
+        self.assertEqual(self.summary["status"], "completed")
+        self.assertTrue(all(not r.get("fixture_rejected") for r in self.requests))
+        for request in self.requests:
+            self.assertEqual((request["method"], request["path"]), ("POST", "/v1/chat/completions"))
+            self.assertEqual(request["headers"]["host"], "127.0.0.1:8787")
+            self.assertEqual(request["headers"]["content-type"], "application/json")
+            self.assertEqual(int(request["headers"]["content-length"]), len(request["body_utf8"].encode()))
+            self.assertTrue(json.loads(request["body_utf8"]) == request["body"])
+            self.assertEqual(request["headers"]["authorization"], "Bearer TEEPORT_SYNTHETIC_CODING_KEY")
+
+    def test_profile_and_four_unmodified_source_schemas(self):
+        actual = load("configuration.json")
+        self.assertTrue(actual == json.loads((HERE / "configuration.json").read_text()))
+        schemas = json.loads((HERE.parent / "schemas.json").read_text())
+        allowed = {"model", "messages", "tools", "tool_choice", "parallel_tool_calls", "stream",
+                   "stream_options", "max_tokens", "temperature", "top_p", "n"}
+        for request in self.requests:
+            body = request["body"]
+            self.assertLessEqual(set(body), allowed)
+            self.assertIs(body["stream"], True)
+            self.assertIs(body["parallel_tool_calls"], False)
+            self.assertEqual(body["stream_options"], {"include_usage": True})
+            self.assertNotIn("content-encoding", request["headers"])
+            if body["model"] == "coding-main":
+                tools = body["tools"]
+                self.assertEqual(sorted(t["function"]["name"] for t in tools), ["edit", "read", "shell", "write"])
+                for tool in tools:
+                    self.assertEqual(tool["type"], "function")
+                    self.assertTrue(tool["function"]["parameters"] == schemas[tool["function"]["name"]])
+            else:
+                self.assertEqual(body["model"], "coding-title")
+                self.assertFalse(body.get("tools"))
+
+    def test_three_real_serial_tool_result_rounds_and_final(self):
+        for item in PLAN["cases"]:
+            calls = [r["body"] for r in self.requests
+                     if r["phase"] == item["id"] and r["body"]["model"] == "coding-main"]
+            self.assertEqual(len(calls), 4)
+            for n, body in enumerate(calls):
+                self.assertTrue(serial(body["messages"]))
+                results = [m for m in body["messages"] if m["role"] == "tool"]
+                self.assertEqual(len(results), n)
+                for round_, result in zip(item["rounds"], results):
+                    self.assertTrue(round_["result_canary"] in result["content"])
+            messages = self.cases[item["id"]]["messages"]
+            executed = parts(messages)
+            self.assertEqual([p["name"] for p in executed], [r["name"] for r in item["rounds"]])
+            self.assertEqual(len({p["id"] for p in executed}), 3)
+            for part, round_ in zip(executed, item["rounds"]):
+                self.assertEqual(part["state"]["status"], "completed")
+                self.assertTrue(part["state"]["input"] == round_["arguments"])
+                self.assertTrue(round_["result_canary"] in text(part["state"]["content"]))
+            self.assertEqual(executed[-1]["state"]["metadata"]["exit"], 0)
+            assistant = [m for m in messages if m["type"] == "assistant"]
+            self.assertEqual(len(assistant), 4)
+            self.assertEqual(assistant[-1]["finish"], "stop")
+            self.assertEqual(text(assistant[-1]["content"]), item["final"])
+            self.assertEqual([m["rawFinish"] for m in assistant], ["tool_calls", "tool_calls", "tool_calls", "stop"])
+
+    def test_independent_file_artifacts_and_committed_title_barriers(self):
+        for item in PLAN["cases"]:
+            actual = self.cases[item["id"]]
+            self.assertEqual(actual["status"], "completed")
+            self.assertEqual(actual["title"], item["title"])
+            expected = {**item["initial_files"], **item["expected_files"]}
+            self.assertTrue(actual["files"] == expected)
+            titles = [r for r in self.requests if r["phase"] == item["id"] and r["body"]["model"] == "coding-title"]
+            self.assertEqual(len(titles), 1)
+            self.assertTrue(item["prompt"] in json.dumps(titles[0]["body"]))
+            self.assertEqual({r["headers"]["x-opencode-session"] for r in self.requests if r["phase"] == item["id"]},
+                             {actual["sessionID"]})
+
+    def test_nonfixture_discovery_denied_before_send_without_sensitive_data(self):
+        self.assertEqual(self.summary["deniedSensitiveRequests"], 0)
+        self.assertEqual(self.summary["deniedOrigins"], 3)
+        self.assertEqual(sorted(self.summary["deniedDestinations"]), [
+            "http://127.0.0.1:11434/api/tags",
+            "http://127.0.0.1:1234/api/v1/models",
+            "http://127.0.0.1:8000/health",
+        ])
+        self.assertEqual(load("execution.json")["exit_code"], 0)
+        self.assertIs(load("execution.json")["timed_out"], False)
+
+    def test_sse_original_replies_are_native_fixture_calls_not_emulated_inference(self):
+        for response in self.responses:
+            self.assertEqual(response["status"], 200)
+            wire = response["wire"]
+            self.assertTrue(wire.endswith("data: [DONE]\n\n"))
+            self.assertEqual(wire.count("data: [DONE]\n\n"), 1)
+            chunks = [json.loads(e.removeprefix("data: ")) for e in wire.split("\n\n")
+                      if e and e != "data: [DONE]"]
+            self.assertEqual(len(chunks), 3)
+            self.assertEqual(chunks[2]["choices"], [])
+        calls = [json.loads(r["wire"].split("\n\n")[0][6:])["choices"][0]["delta"]["tool_calls"][0]
+                 for r in self.responses if '"tool_calls":[' in r["wire"]]
+        self.assertEqual(len(calls), 6)
+        self.assertEqual([c["function"]["name"] for c in calls], ["read", "edit", "shell", "read", "write", "shell"])
+
+    def test_frozen_integrity(self):
+        if CAPTURE != HERE / "fixtures":
+            return
+        manifest = load("manifest.json")
+        self.assertEqual(manifest["normalizations"], [])
+        self.assertEqual(manifest["source_revision"], "81e5d488bcc24575cf27c8fd5754b70f598ff27b")
+        self.assertEqual(manifest["runtime_nar_hash"], "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=")
+        for name, digest in manifest["sha256"].items():
+            self.assertEqual(hashlib.sha256((CAPTURE / name).read_bytes()).hexdigest(), digest)
+        for name in ["plan.json", "configuration.json", "sdk.ts"]:
+            self.assertEqual(hashlib.sha256((HERE / name).read_bytes()).hexdigest(), manifest["harness_sha256"][name])
+
+
+class IndependentVerifiers(unittest.TestCase):
+    def test_preregistered_verifiers_detect_defect_and_accept_expected_artifacts(self):
+        # These independent checks are not counted as SDK tool executions.
+        for item in PLAN["cases"]:
+            with tempfile.TemporaryDirectory() as root:
+                root = Path(root)
+                for path, content in item["initial_files"].items():
+                    target = root / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(content)
+                cwd = root / item["id"]
+                bad = subprocess.run(["bash", "verify.sh"], cwd=cwd, capture_output=True, timeout=5)
+                self.assertNotEqual(bad.returncode, 0)
+                for path, content in item["expected_files"].items():
+                    (root / path).write_text(content)
+                good = subprocess.run(["bash", "verify.sh"], cwd=cwd, capture_output=True, timeout=5)
+                self.assertEqual(good.returncode, 0)
+                self.assertEqual(good.stdout.decode().strip(), item["rounds"][-1]["result_canary"])
+
+
+def main():
+    global CAPTURE
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--capture-dir", type=Path)
+    parser.add_argument("--oracles-only", action="store_true")
+    args = parser.parse_args()
+    if args.capture_dir:
+        CAPTURE = args.capture_dir.resolve()
+    suite = unittest.TestSuite()
+    classes = [IndependentVerifiers] if args.oracles_only else [Coding, IndependentVerifiers]
+    for cls in classes:
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(cls))
+    result = unittest.TestResult()
+    suite.run(result)
+    failed = [test.id().split(".")[-1] for test, _ in result.failures + result.errors]
+    print(json.dumps({"tests": result.testsRun, "failed_methods": failed, "status": "pass" if result.wasSuccessful() else "fail"}))
+    return 0 if result.wasSuccessful() else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

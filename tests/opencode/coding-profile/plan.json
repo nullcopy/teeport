@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "scope": "mocked-model actual-built-in coding compatibility, not live qualification",
+  "expected_posts": 10,
+  "expected_main_posts_per_case": 4,
+  "expected_title_posts_per_case": 1,
+  "expected_rounds_per_case": 3,
+  "post_cap": 16,
+  "tools": ["read", "edit", "write", "shell"],
+  "cases": [
+    {
+      "id": "repair",
+      "prompt": "TEEPORT_REPAIR_PROMPT_CANARY: read repair/sum.sh, repair integer addition, and verify it.",
+      "title": "Synthetic addition repair",
+      "final": "TEEPORT_REPAIR_FINAL_CANARY: addition repaired and verified.",
+      "initial_files": {
+        "repair/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT_SOURCE_CANARY\nsum() { echo \"$(($1 - $2))\"; }\n",
+        "repair/verify.sh": "#!/usr/bin/env bash\nset -eu\nsource ./sum.sh\n[[ \"$(sum 2 3)\" == \"5\" ]]\n[[ \"$(sum -4 9)\" == \"5\" ]]\n[[ \"$(sum 1000 -1)\" == \"999\" ]]\nprintf 'TEEPORT_REPAIR_VERIFIED_CANARY\\n'\n"
+      },
+      "expected_files": {
+        "repair/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT_SOURCE_CANARY\nsum() { echo \"$(($1 + $2))\"; }\n"
+      },
+      "rounds": [
+        {"name": "read", "arguments": {"path": "repair/sum.sh"}, "result_canary": "TEEPORT_EDIT_SOURCE_CANARY"},
+        {"name": "edit", "arguments": {"path": "repair/sum.sh", "oldString": "$1 - $2", "newString": "$1 + $2"}, "result_canary": "repair/sum.sh"},
+        {"name": "shell", "arguments": {"command": "bash verify.sh", "workdir": "/tmp/teeport-test/project/repair", "timeout": 5000}, "result_canary": "TEEPORT_REPAIR_VERIFIED_CANARY"}
+      ]
+    },
+    {
+      "id": "create",
+      "prompt": "TEEPORT_CREATE_PROMPT_CANARY: read create/spec.txt, write create/greet.sh, and verify it.",
+      "title": "Synthetic script creation",
+      "final": "TEEPORT_CREATE_FINAL_CANARY: greeting script created and verified.",
+      "initial_files": {
+        "create/spec.txt": "TEEPORT_WRITE_SPEC_CANARY\nCreate greet.sh as a Bash script printing exactly TEEPORT_NEW_ARTIFACT_CANARY π followed by one newline.\n",
+        "create/verify.sh": "#!/usr/bin/env bash\nset -eu\n[[ \"$(bash ./greet.sh)\" == 'TEEPORT_NEW_ARTIFACT_CANARY π' ]]\nprintf 'TEEPORT_CREATE_VERIFIED_CANARY\\n'\n"
+      },
+      "expected_files": {
+        "create/greet.sh": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW_ARTIFACT_CANARY π'\n"
+      },
+      "rounds": [
+        {"name": "read", "arguments": {"path": "create/spec.txt"}, "result_canary": "TEEPORT_WRITE_SPEC_CANARY"},
+        {"name": "write", "arguments": {"path": "create/greet.sh", "content": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW_ARTIFACT_CANARY π'\n"}, "result_canary": "create/greet.sh"},
+        {"name": "shell", "arguments": {"command": "bash verify.sh", "workdir": "/tmp/teeport-test/project/create", "timeout": 5000}, "result_canary": "TEEPORT_CREATE_VERIFIED_CANARY"}
+      ]
+    }
+  ]
+}
