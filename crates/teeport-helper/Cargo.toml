@@ -1,0 +1,17 @@
+[package]
+name = "teeport-helper"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+libc.workspace = true
+
+[lib]
+test = false
+
+[[bin]]
+name = "teeport-helper-launcher"
+path = "src/bin/launcher.rs"
