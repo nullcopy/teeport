@@ -14,6 +14,9 @@ let
         --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} \
         --package teeport-policy --lib --no-run --message-format=json \
         > test-artifacts.json
+      cargo build --locked --offline --release \
+        --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} \
+        --package teeport-policy --bin teeport-policy-floor
       runHook postBuild
     '';
     installPhase = ''
@@ -23,6 +26,8 @@ let
         and .executable != null) | .executable' test-artifacts.json > executable-paths
       test "$(wc -l < executable-paths)" = 1
       cp "$(cat executable-paths)" "$out/bin/policy-filesystem-tests"
+      cp target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/teeport-policy-floor \
+        "$out/bin/teeport-policy-floor"
     '';
   };
   fixture = pkgs.runCommand "teeport-policy-store-fixture" { } ''
@@ -34,7 +39,7 @@ pkgs.testers.runNixOSTest {
   name = "teeport-policy-filesystem";
   nodes.machine = { ... }: {
     # Only the disposable overlay is writable; its shared lower store stays read-only.
-    boot.readOnlyNixStore = false;
+    boot.nixStoreMountOpts = [ "x-initrd.mount" "rw" "nodev" "nosuid" ];
     virtualisation = {
       memorySize = 1536;
       # Adversarial entries are created only in a disposable guest overlay.
@@ -43,6 +48,7 @@ pkgs.testers.runNixOSTest {
     };
     systemd.tmpfiles.rules = [
       "d /var/lib/teeport-policy-vm-tests 0755 root root -"
+      "d /var/lib/teeport-policy-vm-tests/public-read 0755 root root -"
     ];
     systemd.services.policy-filesystem-tests = {
       preStart = ''
@@ -85,6 +91,8 @@ pkgs.testers.runNixOSTest {
         Environment = [
           "TEEPORT_POLICY_VM_TESTS=1"
           "TEEPORT_POLICY_VM_STORE_FILE=${fixture}/share/public"
+          "TEEPORT_POLICY_VM_UPDATER=${tests}/bin/teeport-policy-floor"
+          "TEEPORT_POLICY_VM_PUBLIC_FLOOR=/var/lib/teeport-policy-vm-tests/public-read/floor.json"
         ];
       };
     };
@@ -96,7 +104,10 @@ pkgs.testers.runNixOSTest {
     machine.succeed("test $(stat -c %a /nix/store) = 1775")
     machine.succeed("systemctl start policy-filesystem-tests.service")
     journal = machine.succeed("journalctl -u policy-filesystem-tests.service --no-pager")
-    assert "8 passed; 0 failed; 0 ignored" in journal
+    assert "9 passed; 0 failed; 0 ignored" in journal
     machine.succeed('test "$(systemctl show policy-filesystem-tests -p Result --value)" = success')
+    machine.succeed("runuser -u nobody -- cat /var/lib/teeport-policy-vm-tests/public-read/floor.json")
+    machine.succeed("test $(stat -c %a /var/lib/teeport-policy-vm-tests/public-read/floor.json) = 444")
+    machine.fail("runuser -u nobody -- sh -c 'echo denied > /var/lib/teeport-policy-vm-tests/public-read/floor.json'")
   '';
 }
