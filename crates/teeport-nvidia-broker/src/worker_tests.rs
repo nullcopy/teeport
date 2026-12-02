@@ -14,10 +14,29 @@ fn fixture() -> Fixture {
     let launcher = path("TEEPORT_TEST_NVIDIA_LAUNCHER");
     let worker = path("TEEPORT_TEST_NVIDIA_WORKER");
     let config = path("TEEPORT_TEST_NVIDIA_CONFIG");
-    let assets = config.parent().unwrap().to_path_buf();
+    let assets = std::env::var_os("TEEPORT_TEST_NVIDIA_ASSETS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| config.parent().unwrap().to_path_buf());
+    fixture_at(
+        launcher,
+        worker,
+        config,
+        assets,
+        Some(Purpose::Qualification),
+    )
+}
+fn fixture_at(
+    launcher: PathBuf,
+    worker: PathBuf,
+    config: PathBuf,
+    assets: PathBuf,
+    expected_purpose: Option<Purpose>,
+) -> Fixture {
     let config_bytes = read_config(&config).unwrap();
     let identity: ConfigIdentity = serde_json::from_slice(&config_bytes).unwrap();
-    assert!(identity.purpose == Purpose::Qualification);
+    if let Some(purpose) = expected_purpose {
+        assert!(identity.purpose == purpose);
+    }
     let policy: [u8; 32] = hex::decode(identity.policy_sha256)
         .unwrap()
         .try_into()
@@ -26,7 +45,7 @@ fn fixture() -> Fixture {
         worker: DigestPin::new(hash_file(&worker, 64 * 1024 * 1024).unwrap()).unwrap(),
         config: DigestPin::new(sha(&config_bytes)).unwrap(),
         policy: DigestPin::new(policy).unwrap(),
-        purpose: Purpose::Qualification,
+        purpose: identity.purpose,
     };
     let broker = Broker::new(launcher, worker, config, pins).unwrap();
     let metadata: Value =
@@ -50,6 +69,68 @@ fn fixture() -> Fixture {
         devices,
         assets,
     }
+}
+
+#[test]
+#[ignore = "requires configured empty-cache worker, baseline assets, healthy clock, mandatory no-network sandbox"]
+fn configured_empty_ocsp_worker_reaches_native_partial_appraisal() {
+    let path =
+        |name| PathBuf::from(std::env::var_os(name).expect("missing configured test worker path"));
+    let launcher = path("TEEPORT_TEST_NVIDIA_LAUNCHER");
+    let worker = path("TEEPORT_TEST_NVIDIA_WORKER");
+    let config = path("TEEPORT_TEST_NVIDIA_CONFIG");
+    let assets = path("TEEPORT_TEST_NVIDIA_ASSETS");
+    // These checks inspect the test fixture only. Broker::new checks the closed
+    // descriptor/config pins; the real native worker authenticates the cache.
+    let value: Value = serde_json::from_slice(&read_config(&config).unwrap()).unwrap();
+    let descriptor = value
+        .get("ocsp_cache")
+        .expect("configured cache descriptor required");
+    assert!(descriptor.is_object() && !descriptor.is_null());
+    assert_eq!(descriptor.as_object().unwrap().len(), 2);
+    let cache_path = PathBuf::from(descriptor["path"].as_str().unwrap());
+    let cache = read_config(&cache_path).unwrap();
+    assert!(descriptor["sha256"] == hex::encode(sha(&cache)));
+    let cache: Value = serde_json::from_slice(&cache).unwrap();
+    assert_eq!(cache.as_object().unwrap().len(), 2);
+    assert!(cache["schema"] == "teeport.nvidia.ocsp-cache.v1");
+    assert!(cache["pairs"].as_array().unwrap().is_empty());
+    let f = fixture_at(launcher, worker, config, assets, None);
+    // The authentic stored nonce is intentionally historical, never freshness.
+    let findings = f
+        .broker
+        .diagnose(
+            &f.evidence,
+            &f.challenge,
+            &f.devices,
+            Mode::GpuLocalV4,
+            Duration::from_secs(180),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+    for check in [
+        Check::Signature,
+        Check::Chain,
+        Check::Nonce,
+        Check::DeviceSet,
+        Check::Time,
+    ] {
+        assert_eq!(findings.status(check), Status::Pass);
+    }
+    for check in [
+        Check::Revocation,
+        Check::Rim,
+        Check::SecureBoot,
+        Check::DebugDisabled,
+        Check::CcOn,
+        Check::DevtoolsDisabled,
+    ] {
+        assert_eq!(findings.status(check), Status::Unknown);
+    }
+    assert!(findings.full_local_verification_attempted());
+    assert!(findings.offline_ocsp_calls() > 0);
+    assert!(findings.report_chain_validity().is_some());
+    assert_eq!(findings.code(), Code::VerifierUnavailable);
 }
 
 #[test]

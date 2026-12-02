@@ -3,18 +3,24 @@
 # A sandboxed build has no real NTP egress and cannot qualify clock health.
 # ntpServers are explicit administrator-trusted VM time sources only; they never
 # grant network access to the broker. Do not register this as an offline check.
+# configuredHelper enables one additional empty-cache test with the same
+# confinement. Its config may live elsewhere; both services use helper.assets
+# through the test-only TEEPORT_TEST_NVIDIA_ASSETS variable.
 {
   pkgs,
   rustPlatform,
   src,
   helper,
   launcher,
+  configuredHelper ? null,
+  configuredConfig ? if configuredHelper == null then null else configuredHelper.config,
   ntpServers ? [
     "time.cloudflare.com"
     "time.google.com"
   ],
 }:
 assert ntpServers != [ ];
+assert (configuredHelper == null) == (configuredConfig == null);
 let
   tests = rustPlatform.buildRustPackage {
     pname = "teeport-nvidia-broker-tests";
@@ -45,7 +51,7 @@ let
   };
   qualification = pkgs.testers.runNixOSTest {
     name = "teeport-nvidia-broker";
-    nodes.machine = { ... }: {
+    nodes.machine = { config, ... }: {
       virtualisation.memorySize = 1536;
       # QEMU's user.0 NIC supplies genuine outbound NTP/DNS only to the VM host
       # network namespace. The broker's private namespace has neither facility.
@@ -87,10 +93,11 @@ let
           TEEPORT_TEST_NVIDIA_LAUNCHER = toString launcher;
           TEEPORT_TEST_NVIDIA_WORKER = "${helper}/bin/teeport-nvidia-offline";
           TEEPORT_TEST_NVIDIA_CONFIG = toString helper.config;
+          TEEPORT_TEST_NVIDIA_ASSETS = toString helper.assets;
         };
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${tests}/bin/nvidia-broker-tests worker_tests:: --ignored --test-threads=1";
+          ExecStart = "${tests}/bin/nvidia-broker-tests worker_tests:: --ignored --test-threads=1 --skip worker_tests::configured_empty_ocsp_worker_reaches_native_partial_appraisal";
           DynamicUser = true;
           NoNewPrivileges = true;
           CapabilityBoundingSet = "";
@@ -132,6 +139,21 @@ let
           SendSIGKILL = true;
         };
       };
+      systemd.services.nvidia-broker-configured-tests = pkgs.lib.mkIf (configuredHelper != null) {
+        requires = [ "nvidia-broker-time-ready.service" ];
+        after = [ "nvidia-broker-time-ready.service" ];
+        environment = {
+          TEEPORT_TEST_NVIDIA_LAUNCHER = toString launcher;
+          TEEPORT_TEST_NVIDIA_WORKER = "${configuredHelper}/bin/teeport-nvidia-offline";
+          TEEPORT_TEST_NVIDIA_CONFIG = toString configuredConfig;
+          TEEPORT_TEST_NVIDIA_ASSETS = toString helper.assets;
+        };
+        serviceConfig =
+          builtins.removeAttrs config.systemd.services.nvidia-broker-tests.serviceConfig [ "Environment" ]
+          // {
+            ExecStart = "${tests}/bin/nvidia-broker-tests worker_tests::configured_empty_ocsp_worker_reaches_native_partial_appraisal --exact --ignored --test-threads=1";
+          };
+      };
     };
     testScript = ''
       machine.start()
@@ -153,6 +175,19 @@ let
       assert "4 passed; 0 failed; 0 ignored" in journal
       machine.succeed('test "$(systemctl show nvidia-broker-tests -p Result --value)" = success')
       print("historical_nonce_only=true current_revocation=false admission=false")
+    ''
+    + pkgs.lib.optionalString (configuredHelper != null) ''
+      status, _ = machine.execute("systemctl start nvidia-broker-configured-tests.service")
+      journal = machine.succeed("journalctl -u nvidia-broker-configured-tests.service --no-pager")
+      print(journal)
+      assert status == 0, "configured_empty_cache_broker_diagnostics_failed"
+      assert "worker_tests::configured_empty_ocsp_worker_reaches_native_partial_appraisal ... ok" in journal
+      assert "1 passed; 0 failed; 0 ignored" in journal
+      machine.succeed('test "$(systemctl show nvidia-broker-configured-tests -p Result --value)" = success')
+      print("configured_empty_cache=diagnostic_only historical_nonce_only=true current_revocation=false admission=false")
+    ''
+    + pkgs.lib.optionalString (configuredHelper == null) ''
+      print("configured_empty_cache=not_requested")
     '';
   };
 in
