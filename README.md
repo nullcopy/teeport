@@ -64,7 +64,7 @@ requirements. It cannot silently fall back to legacy.
 - [Design contract](docs/design/README.md)
 - [Requirements](docs/design/requirements.md) and [architecture](docs/design/architecture.md)
 - [Acceptance rubric](docs/design/acceptance.md)
-- [Delegated execution plan](docs/design/execution.md)
+- [Implementation roadmap](docs/design/execution.md)
 
 The MVP targets Rust, OpenCode V2, Venice's documented legacy protocol, and
 NixOS deployment. Required evidence failures must stop inference. Supported
@@ -74,21 +74,9 @@ The [acceptance rubric](docs/design/acceptance.md) maps all 52 mandatory
 requirements to evidence and independent review. A passing aggregate score
 cannot compensate for a failed requirement or an untested useful workflow.
 
-## Development
+## Contributing
 
-The workspace uses [gwt](https://github.com/nullcopy/gwt):
-
-```text
-teeport/
-  .bare/
-  .git
-  main/
-  <branch>/
-```
-
-Run repository commands from `main/` or another branch worktree.
-
-See [Contributing](CONTRIBUTING.md) for task ownership and documentation checks.
+See [Contributing](CONTRIBUTING.md) for requirements and documentation checks.
 The Rust workspace is a scaffold; it does not yet contain buildable crates.
 
 ## License

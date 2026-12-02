@@ -4,7 +4,7 @@ This is a test specification, not a test report. The bootstrap has no runtime
 and no approved route. All implementation checks are **UNIMPLEMENTED / NOT RUN**.
 [Requirements](requirements.md) are normative; [acceptance](acceptance.md) assigns
 every requirement a procedure and independent reviewer. [Execution](execution.md)
-defines delegable work. Live inference and deployment run only within the
+defines implementation milestones. Live inference and deployment run only within the
 scope and budget of their execution assignment.
 
 ## Evidence contract

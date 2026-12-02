@@ -18,7 +18,7 @@ integration, and NixOS package are not implemented or qualified. The
 10. [Dependencies](dependencies.md): reviewed implementation inputs.
 11. [Verification](verification.md): tests and evidence procedures.
 12. [Acceptance](acceptance.md): final grading and release gates.
-13. [Execution](execution.md): delegable tasks and dependencies.
+13. [Implementation roadmap](execution.md): milestones and dependencies.
 
 ## Decisions
 

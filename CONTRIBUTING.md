@@ -4,43 +4,7 @@ Teeport is in the design phase. Read the [design index](docs/design/README.md)
 and [requirements](docs/design/requirements.md) before an implementation task.
 Normative specifications describe the target, not currently verified software.
 
-## Workspace
-
-Use [gwt](https://github.com/nullcopy/gwt) to keep Git data and branch worktrees
-in one workspace:
-
-```sh
-gwt clone https://github.com/nullcopy/teeport.git
-cd teeport/main
-gwt add -c my-task main
-gwt switch my-task
-```
-
-```text
-teeport/
-  .bare/       shared Git data
-  .git         pointer to .bare
-  main/        integration worktree
-  my-task/     task branch worktree
-```
-
-`gwt` is a sourced shell function, not a standalone executable. Its README
-documents shell installation. An ordinary Git checkout also works for
-contributions; this layout is the project's delegation convention.
-
-## Task ownership
-
-- Each agent works only in its assigned branch/worktree and owned files.
-- Coordinate shared interfaces before implementation. The integrator owns
-  shared manifests, lockfiles, requirements, and the architecture.
-- Commit coherent changes separately; report commit IDs and verification.
-- Do not push or merge another task's work. The integrator reviews and merges
-  completed assignments.
-- A separate reviewer evaluates the requirement-specific evidence.
-- Keep worktrees until their work is integrated. Remove only clean worktrees;
-  deleting a worktree is not permission to discard unrelated work.
-
-See the [execution plan](docs/design/execution.md) for task dependencies and
+See the [implementation roadmap](docs/design/execution.md) for dependencies and
 the [acceptance rubric](docs/design/acceptance.md) for grading.
 
 ## Documentation checks

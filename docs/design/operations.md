@@ -251,20 +251,7 @@ those controls, rollback qualification is blocked.
 
 ## Build, development and verification
 
-The repository uses gwt's `.bare` plus sibling `main` and branch worktrees.
-Follow [Contributing](../../CONTRIBUTING.md#workspace) to install/source the
-helper. From an existing branch worktree:
-
-```sh
-gwt add -c docs-api main
-gwt switch docs-api
-git status --short --branch
-```
-
-The helper is not a build dependency. Do not nest a second clone or alter
-another worker's branch.
-
-Run from the owned worktree once implementation outputs exist:
+Run from the repository root once implementation outputs exist:
 
 ```sh
 nix develop
@@ -274,13 +261,10 @@ cargo test --locked
 nix flake check --no-update-lock-file
 nix build .#teeport --no-update-lock-file
 git diff --check
-git add docs/design/local-api.md
-git commit -m "docs: specify local API boundary"
 ```
 
-Keep commits atomic and stage named owned paths, not all concurrent work.
-No command above authorizes live inference or secret reads. Missing outputs are
-blocked checks rather than a reason to create fabricated passing logs.
+These checks run without live inference or credentials. Missing outputs are
+blocked checks, not passing results.
 
 CI must validate every example and link, strict TOML/module schema, limits and
 credential-free Nix evaluation offline; pin validation tools/actions. Initial
