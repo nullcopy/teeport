@@ -36,8 +36,11 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | reqwest 0.12.24 | Explicit-origin evidence/inference HTTP; off: `rustls-tls-manual-roots,json,stream`; distinct clients; disable redirects/proxies/cookies | MIT/A2 | 1.64 |
 | rustls 0.23.35 | TLS configuration/trust; off: `ring,std,tls12`; no dangerous certificate verifier or TLS key logging | Apache-2.0 OR ISC OR MIT | 1.71 |
 | serde 1.0.228 | Typed closed configuration/wire records; D + `derive` | MIT/A2 | 1.56 |
-| serde_json 1.0.149 | JSON; D; no `unbounded_depth`; duplicate detection and application bounds remain necessary | MIT/A2 | 1.68 |
-| jsonschema 0.33.0 | Bounded supported tool-schema validation; off, **no** `resolve-http`, `resolve-file`, `resolve-async`; deny external refs with explicit retriever policy | MIT | 1.71.1 |
+| serde_json 1.0.149 | JSON; D + `float_roundtrip,arbitrary_precision`; preserve original numeric tokens for schema validation; no `unbounded_depth`; duplicate detection remains necessary | MIT/A2 | 1.68 |
+| toml 0.9.8 | Strict typed TOML configuration; off: `std,serde,parse`; no `unbounded`, display, environment merge or includes | MIT/A2 | 1.76 |
+| serde_json_canonicalizer 0.3.2 | RFC 8785 JCS transcript serialization; no feature switches; bounded validated I-JSON input only, not a replacement for exact-decimal validation | MIT | ? |
+| libc 0.2.177 | Linux read-only `adjtimex(modes=0)` and clock queries through a small checked wrapper; D; no setters or capabilities | MIT/A2 | 1.63 |
+| jsonschema 0.64.0 | Selected unmodified schema engine; off + `arbitrary-precision`; no resolver/TLS/macros features; bounded supported subset and qualification conditions below | MIT | 1.85 |
 | k256 0.13.4 | Legacy secp256k1 point validation/ECDH; off: `std,arithmetic,ecdh`; do not enable Schnorr or use signing as protocol authentication | MIT/A2 | 1.65 |
 | aes-gcm 0.10.3 | AES-256-GCM envelopes; off: `aes,alloc`; caller supplies fresh 12-byte nonce from OS RNG | MIT/A2 | 1.56 |
 | hkdf 0.12.4 | HKDF-SHA256 legacy key derivation; off; fixed protocol info | MIT/A2 | ? |
@@ -56,8 +59,11 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | dcap-qvl 0.7.1 | Independent Intel quote/collateral verification; off: `std,ring,default-x509`; **no** `report` network client or `danger-allow-tcb-override` | MIT | ? |
 | proptest 1.9.0 (dev) | Property tests for frames, policy, parsers/bindings; off: `std`; generated fixtures synthetic only | MIT/A2 | 1.82 |
 
-This is the complete proposed direct Rust set for the first runtime design.
-Use `std` for small CLI argument handling, files, time and bounded in-memory
+This table covers proposed direct runtime/test roles, including configuration,
+JCS and kernel clock input. It is **not** a complete qualified implementation
+selection: full tool-schema semantics and measured-boot integration have the
+specific blocking gates below. Use `std` for small CLI argument handling, files
+and bounded in-memory
 collections; use axum-based test endpoints plus `std` assertions for offline
 integration tests. SSE framing is bounded protocol glue over stream bytes, not
 a custom cryptographic primitive. No OpenAI SDK, OpenCode plugin, database,
@@ -70,6 +76,244 @@ keywords/regex complexity according to the tool contract. Serde's normal map
 parsing is not a duplicate-key rejection guarantee; security-facing deserializers
 must enforce the stricter contract.
 
+### TOML configuration and Linux clock input
+
+Select `toml = "=0.9.8"` unmodified. The inspected
+[manifest](https://docs.rs/crate/toml/0.9.8/source/Cargo.toml) and
+[deserializer](https://docs.rs/crate/toml/0.9.8/source/src/de/mod.rs)
+provide `toml::from_str::<Config>` / `from_slice::<Config>` with serde support.
+All configuration records use typed fields and `deny_unknown_fields`; apply
+semantic limit/path/origin validation after parsing. Bound file bytes and nesting
+before accepting a configuration; preserve parser recursion bounds and do not
+enable `unbounded`. Reject duplicate/redefined keys/tables, unknown nested keys,
+wrong types, invalid UTF-8, NaN/infinity where numeric configuration is allowed,
+overflow and values outside the documented range. TOML parsing is not environment
+variable expansion, file inclusion or a permissive map-to-typed-value coercion.
+Sanitize parse errors rather than printing source excerpts.
+
+The manifest requires `serde_core >=1.0.225`, `serde_spanned >=1.0.3`,
+`toml_datetime >=0.7.3`, `toml_parser >=1.0.4` and `winnow >=0.7.13` on the
+selected feature path. These are inspected constraints, not a resolved graph.
+DEPS-LOCK must freeze compatible exact transitives with Rust 1.88; do not enable
+optional newer dependencies through an unrelated convenience feature.
+
+Select `libc = "=0.2.177"` for the Linux clock-health wrapper. Its versioned
+[`adjtimex` declaration](https://docs.rs/libc/0.2.177/libc/fn.adjtimex.html)
+uses `libc::timex` and returns `c_int`; this is OS-interface glue, not new
+cryptography. The wrapper always initializes the structure, sets `modes=0`,
+checks syscall errors and rejects `TIME_ERROR`, `STA_UNSYNC` and `STA_CLOCKERR`.
+It supplies kernel `maxerror` plus local sampling age to the policy's
+conservative uncertainty calculation. Handle the documented units and
+overflow explicitly; query errors or stale samples mean untrusted time.
+`clock_gettime`/`CLOCK_MONOTONIC` and `CLOCK_BOOTTIME` from the same crate supply
+the suspend/divergence inputs; `SystemTime::now()` alone is not health evidence.
+
+No external clock command/helper or `CAP_SYS_TIME` is selected. Deployment must
+allow the actual read-query syscall used on qualified `x86_64-linux` libc while
+denying setters and RTC devices. The broad systemd `ProtectClock`/`@clock`
+shortcut cannot simply block the query and still meet the contract. Test the
+effective seccomp/kernel/libc path with empty capabilities; any required
+query being blocked is a fail-closed deployment failure, not permission to
+fall back to unchecked wall time.
+
+### RFC 8785 JCS selection and independent vectors
+
+Select `serde_json_canonicalizer = "=0.3.2"` using its public `to_vec` or
+`to_writer` on the codec's validated transcript. Inspected immutable release
+sources: [manifest](https://docs.rs/crate/serde_json_canonicalizer/0.3.2/source/Cargo.toml),
+[src/jcs.rs](https://docs.rs/crate/serde_json_canonicalizer/0.3.2/source/src/jcs.rs),
+[src/util.rs](https://docs.rs/crate/serde_json_canonicalizer/0.3.2/source/src/util.rs).
+The implementation sorts **decoded UTF-16 code units**, formats all numeric
+types as IEEE-754 doubles through `ryu-js`, uses ECMAScript escapes and rejects
+non-finite float serialization. It buffers object properties internally;
+bounded output writers alone do not bound intermediate allocations. Bound the
+input AST's bytes, depth, members and string lengths before serialization.
+
+Its `pipe` utility parses with ordinary `serde_json::from_str`: it is not an
+I-JSON duplicate-member detector and must not be the security input boundary.
+The serializer stores properties in a set keyed by the decoded name; duplicate
+serialization keys can collapse instead of erroring. Pass only closed typed
+records and already duplicate-checked maps, never arbitrary custom serializers
+or raw fragments. No Unicode normalization is allowed. Generic `serde_json`
+sorting/`preserve_order` does not implement JCS and is not a substitute.
+
+The inspected JCS manifest enables serde_json's `float_roundtrip` and depends on
+`ryu-js >=1.0.1`. Select exact transitive candidate **ryu-js 1.0.2** in the
+reviewed lock: Apache-2.0 OR BSL-1.0, declared MSRV 1.64, checksum below.
+JCS 0.3.2 declares no MSRV; its complete Rust 1.88 build remains DEPS-LOCK.
+`serde_jcs 0.1.0` was metadata-inspected but is not selected (undeclared MSRV,
+MIT OR Apache-2.0); there is no need to add a second canonicalizer to production.
+
+JCS is **not** arbitrary-precision decimal serialization. Preserve original
+numeric tokens for exact-decimal tool validation; never infer their original
+mathematical value from an already rounded `f64`. Before putting schemas or
+arguments into numeric positions in a JCS AST, establish that canonical output
+does not change any value relevant to the codec's exact-decimal contract.
+For example, `9007199254740993` can round to `9007199254740992`, and
+`0.100000000000000005` can serialize as `0.1`. Neither conversion can silently
+change a tool constraint or argument. The codec must explicitly preserve
+loss-sensitive JSON as text inside its defined envelope, or reject it under
+an approved input-domain rule. A dependency choice cannot silently change the
+transcript format or weaken numeric semantics. This cross-contract issue is
+an explicit DEPS-JCS gate for the codec owner.
+
+Independent acceptance fixtures come from the published
+[RFC 8785](https://www.rfc-editor.org/rfc/rfc8785.txt), not outputs generated by
+this serializer or generic serde_json sorting:
+
+| Vector | Frozen expected result / check |
+| --- | --- |
+| JCS-01, RFC §3.2.2/3.2.4 | Import the RFC's complete sample input and expected hexadecimal UTF-8 output verbatim, including `333333333.3333333`, `1e+30`, `4.5`, `0.002`, `1e-27` and control escapes |
+| JCS-02, RFC §3.2.3 | Import its Unicode-key object; expected decoded key order: CR, `1`, U+0080, U+00F6, U+20AC, U+1F600, U+FB33. This catches UTF-8/scalar-order substitution |
+| JCS-03, RFC Appendix B | Construct floats from the supplied **IEEE-754 bits**, not rounded decimal literals. All rows must match, including `8000000000000000 → 0`, `0000000000000001 → 5e-324`, `44b52d02c7e14af6 → 1e+23`, `444b1ae4d6e2ef50 → 1e+21`, `3eb0c6f7a0b5ed8d → 0.000001`; NaN/infinity reject |
+| JCS-04, independently specified | `{"b":[{"z":0,"a":1}],"a":"é"}` becomes `{"a":"é","b":[{"a":1,"z":0}]}` with the input's decomposed U+0065/U+0301 unchanged; never reorder arrays |
+| JCS-05, rejection/domain | Duplicate decoded keys including `"a"`/`"\u0061"`, lone surrogates, non-finite numbers, oversized/deep objects and lossy numeric transcript cases must reject before sealing rather than collapse/round silently |
+
+Retain the RFC fixture bytes/provenance with the tests. Library-internal tests
+and round trips supplement these vectors; they are not independent evidence.
+
+### Tool-schema engine and bounded-subset decision
+
+**Select `jsonschema = "=0.64.0"`, off + `arbitrary-precision`. Do not select
+0.33.0.** The latter has a concrete correctness defect: its floating multiple
+path rejects `value < multiple`, so `-0.2` incorrectly fails `multipleOf: 0.1`.
+It also converts decimal constraints/instances through `f64`. Reference sources:
+[options.rs](https://docs.rs/crate/jsonschema/0.33.0/source/src/options.rs),
+[multiple_of.rs](https://docs.rs/crate/jsonschema/0.33.0/source/src/keywords/multiple_of.rs),
+[minmax.rs](https://docs.rs/crate/jsonschema/0.33.0/source/src/keywords/minmax.rs),
+[ext/numeric.rs](https://docs.rs/crate/jsonschema/0.33.0/source/src/ext/numeric.rs).
+
+The selected 0.64.0 source is inspected at
+[Cargo.toml](https://docs.rs/crate/jsonschema/0.64.0/source/Cargo.toml),
+[multiple_of.rs](https://docs.rs/crate/jsonschema/0.64.0/source/src/keywords/multiple_of.rs),
+[minmax.rs](https://docs.rs/crate/jsonschema/0.64.0/source/src/keywords/minmax.rs),
+[options.rs](https://docs.rs/crate/jsonschema/0.64.0/source/src/options.rs) and
+[jsonschema-value numeric.rs](https://docs.rs/crate/jsonschema-value/0.64.0/source/src/numeric.rs).
+It uses the absolute magnitude check for negative floating multiples and,
+with `arbitrary-precision`, compiles decimal multiples to exact fraction
+validators from original number tokens. Its shared numeric implementation adds
+exact comparisons where rounding lands on an integer bound. Required regression:
+parse both schema and instance **from JSON text**, then `-0.2` and `-0.3` must
+pass `multipleOf: 0.1`; `-0.25` must fail. A `json!` macro fed an already rounded
+float is not an exact-token test.
+
+The inspected 0.64.0 manifests require sibling `jsonschema-value`,
+`jsonschema-regex` and `referencing` 0.64.0 (each MIT, declared MSRV 1.85);
+candidate exact transitive archives are recorded below. Also researched:
+`regex 1.13.2` (MIT/A2, MSRV 1.65) and `zmij 1.0.23` (MIT, MSRV 1.71).
+These declarations fit Rust 1.88; no complete graph build is claimed. The
+engine still compiles regex support as a dependency even though the proposed
+Teeport schema subset rejects regex keywords. Disabling a keyword is not a
+claim that its implementation disappears from the binary.
+
+0.46.0 was source-inspected but is not selected: it corrects the sign check and
+adds exact fraction paths, yet its primitive-bound path can compare an instance
+through `as_f64` before exact conversion (for example a decimal just below an
+integer minimum). Selecting only the sign fix would not settle this contract.
+
+Actual usable 0.64.0 controls include `with_draft`, `with_retriever`, and
+`with_pattern_options(PatternOptions::regex().size_limit(...).dfa_size_limit(...))`;
+fancy-regex instead offers `backtrack_limit`. These control retrieval and regex
+resources, **not** total schema visits/validation work. The inspected options
+have no global steps/fuel/visits API, no application-supplied per-node callback,
+and no guarantee that dropping an async timeout interrupts synchronous
+compilation/validation. `spawn_blocking` plus timeout is not cancellation.
+
+Numeric decision: use the engine's exact-number feature and text-originated
+serde_json numbers, **not** custom numeric keywords or a hand-written schema
+engine. Preflight every schema/instance number before library evaluation:
+maximum token 256 bytes, mantissa at most 64 digits, explicit exponent in
+[-64,64], including numbers inside enum/const and schema annotations. This bounds
+each parsed numerator/denominator to fewer than 256 decimal digits, with
+separately bounded multiplication/division temporaries, far below the engine's
+10,000-digit fallback.
+Reject out-of-domain numbers as unsupported/resource-limited, never infinity,
+rounded zero or an ignored constraint. Test exact integer/equality/bounds/
+multiple semantics on this entire permitted representation domain, including
+`1`, `1.0`, `1e0`, signed zero, fractions near integers and negative values.
+This is a bounded precision **input domain**, not tolerance-based comparison.
+
+**Concrete conservative work-bound option for specification approval:**
+use the unmodified engine only on a tree-shaped Draft 2020-12 subset:
+boolean schemas; `type` (single or union), `properties`, `required`,
+`additionalProperties` (boolean/schema), homogeneous `items`, `minItems`,
+`maxItems`, `minProperties`, `maxProperties`, `minLength`, `maxLength`,
+`enum`, `const`, `minimum`, `maximum`, exclusive bounds and `multipleOf`;
+plus inert `title`/`description`/`default` annotations. No `$ref`/dynamic refs,
+`$defs`, combinators, `contains`, `uniqueItems`, unevaluated keywords, regex,
+formats, content keywords, custom keywords or custom meta-schemas. Reject
+unsupported keywords rather than relying on engine ignore behavior. Set the
+draft explicitly and install a deny-all retriever even with resolver features
+off. No reference expansion, recursion or data-dependent schema graph is left.
+
+Before any compilation, bound schema bytes ≤64 KiB, schema nesting ≤16,
+property/required/enum list sizes ≤128, schema keyword occurrences ≤4096 and
+decoded key/string length ≤8192 bytes. Before validation bound instance bytes
+≤64 KiB, depth ≤16, each container ≤128 entries and total JSON value nodes
+≤4096; count enum/const value trees in the schema limits too. Preflight computes
+`K` (all keyword occurrences), `N` (instance nodes), `E` (sum of all enum/const
+value nodes) and `R` (all required/property names). A conservative semantic
+visit charge is:
+
+```text
+V = (1 + K + R) * (1 + N) + E * (1 + N)
+```
+
+Use checked/saturating arithmetic and reject if `V` exceeds the configured
+visit budget; do not invoke the engine and hope a timeout interrupts it.
+This charges every keyword/name against every instance node and every equality
+operand against the whole instance, overcounting the tree subset's actual
+schema applications. Primitive costs are separately bounded by string bytes
+and the numeric domain above. No regex or quadratic uniqueness primitive is
+permitted. Count comparisons/traversals, not CPU instructions; a configured
+visit count is not a wall-clock guarantee. The same preflight AST limits bound
+meta-schema/compiler input; DEPS-SCHEMA must account separately for the fixed
+selected built-in meta-schema's compilation cost. Only `is_valid` on preflighted
+instances is selected; unbounded full error/evaluation materialization is not.
+
+**This subset is proposed, not an authorized change to the codec contract.**
+If the codec requires additional keywords/local refs/combinators or defines
+visits as an interruptible engine-internal counter, component selection alone
+does not meet it: G1 must record either explicit adoption of this subset and
+semantic preflight budget, or a further reviewed extension/engine choice.
+Do not describe an unapproved reduced subset as the full current supported API.
+Keep the real OpenCode workflow qualification unchanged; if its actual schemas
+fall outside the chosen subset, the useful-MVP gate fails rather than stripping
+constraints or changing tools silently. The focused DEPS-SCHEMA spike must:
+
+1. Freeze the codec's exact allowed keyword/type/reference subset and definition
+   of a visit, preserving its required exact-decimal semantics. Document all
+   compilation and instance-validation entry points.
+2. Validate the pre-admission bound above against actual selected engine paths
+   and the approved subset before invoking it. Any extension of that subset must
+   bound schema construction/meta-validation as well as every validation path,
+   include expanded reference fan-out/combinator products and repeated array/
+   object traversal, and charge worst-case enum/const deep comparisons and
+   string/regex work. Bound arithmetic saturates to rejection on overflow.
+   Byte/depth bounds, an average benchmark or a wall-clock timeout alone do not
+   prove the codec's visit budget. Rejecting cycles alone is insufficient for a
+   DAG with exponential path expansion. Any proposed narrower subset requires
+   explicit codec/specification-owner approval before it is a supported mode.
+3. Qualify the selected exact-number feature using preserved decimal tokens for
+   equality/integer/bounds/multiple semantics; otherwise report **unsupported**,
+   not approximate pass. No custom engine, numeric override or dependency
+   patch is selected.
+4. Test just-below/at/above the visit budget; cyclic and exponentially shared
+   references; nested combinators over maximal instances; duplicate members;
+   external `$ref`/`$schema` fetching; giant exponents/significands and regex
+   attacks. Every unsupported/exhausted case rejects before inference or tool
+   release. Numeric oracle fixtures include mathematical equality of
+   `1`, `1.0`, `1e0`; nonintegral `1.00000000000000000001`; distinct values
+   `9007199254740992`/`9007199254740993`; decimal-bound distinctions around
+   `0.100000000000000005`; `0.99999999999999999999` below `minimum:1`;
+   and `-0.2`/`±0.3` as exact multiples of `0.1`.
+5. Resolve the selected engine/extension closure on Rust 1.88 and record exact
+   features, checksums, licenses, negative results and actual API usage.
+
+This is a specific feasibility gate, not a claim that no suitable validator can
+exist. Until closed, structural-validator availability cannot count as TOOL-02,
+TOOL-03 or API-03 acceptance.
+
 ### Immutable primary archive checksums
 
 ```text
@@ -80,7 +324,16 @@ reqwest 0.12.24 9d0946410b9f7b082a427e4ef5c8ff541a88b357bc6c637c40db3a68ac70a36f
 rustls 0.23.35 533f54bc6a7d4f647e46ad909549eda97bf5afc1585190ef692b4286b198bd8f
 serde 1.0.228 9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e
 serde_json 1.0.149 83fc039473c5595ace860d8c4fafa220ff474b3fc6bfdb4293327f1a37e94d86
-jsonschema 0.33.0 d46662859bc5f60a145b75f4632fbadc84e829e45df6c5de74cfc8e05acb96b5
+toml 0.9.8 f0dc8b1fb61449e27716ec0e1bdf0f6b8f3e8f6b05391e8497b8b6d7804ea6d8
+serde_json_canonicalizer 0.3.2 fe52319a927259afbfa5180c5157cd8167edfd3e8c254f9558c7fef44c5649f2
+ryu-js 1.0.2 dd29631678d6fb0903b69223673e122c32e9ae559d0960a38d574695ebc0ea15
+libc 0.2.177 2874a2af47a2325c2001a6e6fad9b16a53b802102b528163885171cf92b15976
+jsonschema 0.64.0 0fc405718cd607fb9cbcc5aad5d08f02633b3b8151a299e26d18dfc4102dd39a
+jsonschema-value 0.64.0 5a77769282904d719e783063e972271ee6a6165405d1426ba1883f3c3aa440eb
+jsonschema-regex 0.64.0 124760dd86ebf5d6d51b55c7011ac870a7071037414b2000320d4c1b0a802a0e
+referencing 0.64.0 4df1fff99ff80158eea407a1009049b4e5decd3d6cef798104251148d65c45fb
+regex 1.13.2 9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857
+zmij 1.0.23 29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b
 k256 0.13.4 f6e3919bbaa2945715f0bb6d3934a173d1e9a59ac23767fbaaef277265a7411b
 aes-gcm 0.10.3 831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1
 hkdf 0.12.4 7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7
@@ -124,16 +377,14 @@ Disable the `report` feature so evidence/collateral transport uses the relay's
 constrained HTTP acquisition layer; do not invoke a library's uncontrolled
 default PCCS/URL fetching as an SSRF escape hatch. No `danger-allow-tcb-override`.
 The required production tests include invalid-signature CRLs, wrong-issuer CRLs,
-revoked roots/intermediates/PCKs, expiry/coverage failures and the historical
-invalid-CRL regressions associated with `@phala/dcap-qvl 0.3.9`.
-The referenced spike did **not** replay those regressions.
+revoked roots/intermediates/PCKs, expiry/coverage failures and invalid-CRL
+regression cases. No production regression qualification is recorded here.
 
-Rust `dcap-qvl 0.7.1` is not npm `@phala/dcap-qvl 0.7.3`. The spike's successful
-native quote verification does not qualify this Rust crate. The upstream gateway
-source pin uses Rust `dcap-qvl 0.3.12`; that is a reviewed comparison reference,
+Rust `dcap-qvl 0.7.1` is not npm `@phala/dcap-qvl 0.7.3`; qualification of one
+does not qualify the other. The upstream gateway source pin uses Rust
+`dcap-qvl 0.3.12`; that is a reviewed comparison reference,
 not this manifest's selected production candidate. Its archive checksum is
 `67e7842b81018f3b991dc65ec0a95ff347332de58478c4ac43459095af00cc89`.
-No Rust `dcap-qvl 0.7.3` was found at the exact crates.io endpoint inspected.
 
 ### Rust 1.88 assessment
 
@@ -164,11 +415,122 @@ Rust 1.88 clean-build verification remain implementation gates. Report any
 incompatibility to the design owner; selecting an older unsafe verifier is not
 an acceptable automatic resolution.
 
-Measured workload/event-log verification is a separate unresolved selection.
-The Rust QVL does not by itself establish dstack OS/compose/KMS/GPU event meaning.
-Enroll a pinned established dstack verification implementation or trusted helper
-and qualify its replay/measurement semantics before admitting a profile that
-depends on them. Do not write an ad hoc event-log verifier merely to fill this gap.
+## Measured-boot component selection: DEPS-BOOT
+
+The Rust QVL does not establish dstack OS/compose/KMS/GPU event meaning.
+Select the official **`dstack-verifier` library 0.6.3** from
+[`Dstack-TEE/dstack@dad8326f89a76e60e5d4b61c424a3329c92f60e9`](https://github.com/Dstack-TEE/dstack/tree/dad8326f89a76e60e5d4b61c424a3329c92f60e9)
+as the measured-boot integration component, behind bounded authenticated local
+verifier IPC if process isolation is needed. Keep the library's verification
+code unmodified. The reference tag `verifier-v0.6.3` resolves through annotated
+tag object `bef3427e84b14de08478104f230c2b458f014b24` to that commit; use the
+commit, not the movable/unsigned tag, as the dependency source.
+
+Inspected source files at this exact commit:
+`dstack/Cargo.toml`, `rust-toolchain.toml`,
+`dstack/verifier/{Cargo.toml,src/lib.rs,src/types.rs,src/main.rs,src/verification.rs}`,
+`dstack/cc-eventlog/{Cargo.toml,src/lib.rs,src/tdx.rs,src/runtime_events.rs}`,
+`dstack/dstack-types/Cargo.toml`, and `dstack/dstack-mr/Cargo.toml`.
+Cargo package metadata inherits **version 0.6.3, edition 2021, MIT**; the
+inspected Rust files and workspace manifest carry **Apache-2.0 SPDX headers**.
+Retain both notices and resolve this metadata/header discrepancy explicitly in
+the license inventory; do not silently claim all source is solely MIT.
+
+### Concrete interfaces and scope
+
+- `dstack_verifier::CvmVerifier::new(image_cache_dir, download_url,
+  download_timeout, Arc<AttestationVerifier>)` then async
+  `verify(VerificationRequest) -> Result<VerificationResponse>`.
+  Use the library with defaults off (no `binary`/Rocket server). The raw legacy
+  TDX request contains `quote: Some(bytes)`, `event_log: Some(string)`,
+  `vm_config: Some(string)`, `attestation: None`. Versioned attestation is a
+  distinct input mode; Teeport must reject mixed inputs rather than allow the
+  helper to ignore conflicting top-level values.
+- Require `is_valid` **and** typed detail claims: `quote_verified`,
+  `event_log_verified`, `os_image_hash_verified`, expected TDX variant,
+  production OS identity/configuration and, on the legacy TDX path,
+  `acpi_tables_verified`. Inspect and appraise `app_info`, `key_provider`,
+  report-data and TCB claims; the aggregate boolean does not approve a route.
+  The signed quote identity must be the same one Teeport's pinned QVL verified.
+- The legacy TDX path binds `os_image_hash` to `SHA256(sha256sum.txt)`,
+  verifies listed image files, and recomputes quoted MRTD/RTMR0–2 with
+  `dstack_mr::Machine::builder(...).build().measure()`. VM-shape inputs include
+  GPU count. It is not equivalent to replaying arbitrary host-supplied RTMR0–2
+  log entries. `event_log_verified` concerns quote-bound runtime identity,
+  not semantic verification of every boot payload.
+- The official **`cc-eventlog 0.6.3`** component at the same commit supplies
+  `TdxEvent`, `RuntimeEvent`, `tdx::validate_v2_preimages` and
+  `replay_events::<Sha384>(events, to_event)`. V1 hashes the typed binary
+  runtime-event preimage; V2 hashes canonical JSON and must validate the
+  supplied preimage. For full quote replay, do not stop at `system-ready`:
+  replay the complete relevant log to compare with the verified quoted RTMR,
+  then restrict approval claims to events before the authenticated boot
+  boundary. These primitives alone are **not** a full OS/workload verifier.
+- NVIDIA verification and CPU/GPU-device identity binding remain separate
+  components. Neither `event_log_verified` nor a measured GPU count verifies
+  a NVIDIA signature or establishes per-request execution.
+
+### Exact disqualifiers and packaging requirements
+
+The inspected provider source
+[`private-ai-gateway@65ee9f24bda3f9ea2b525f3d5081cc780e848d6f`](https://github.com/Dstack-TEE/private-ai-gateway/tree/65ee9f24bda3f9ea2b525f3d5081cc780e848d6f)
+has `aci-verify 0.1.0` and concrete
+`verify_dstack_event_log(evidence, quoted_rtmr3)` /
+`verify_dstack_compose_measurement(evidence, verified_events)` functions in
+`crates/aci-verify/src/dstack.rs`. Its Cargo manifest explicitly requires
+**Rust 1.89**, so it is **not selected for the Rust 1.88 workspace**.
+It also establishes RTMR3/compose/custody mechanisms, not all required OS/GPU/
+serving claims. Copying its source, deleting `rust-version`, or pretending this
+is a 1.88 dependency is not an approved solution.
+
+The official dstack components above declare no MSRV in their inspected
+manifests; the repository toolchain selects **1.92**. That is an upstream build
+toolchain, not proof every component requires 1.92. DEPS-BOOT must test the
+exact selected library closure with 1.88; until then compatibility is
+**unestablished**, not a silent compiler bump. Its workspace has floating
+transitive ranges and network components; a git revision alone is not a locked
+closure. Pin all used workspace crates, registry/git sources, OS measurement
+artifacts and helper output schema. If any selected component actually requires
+>1.88, obtain an explicit compiler/dependency decision before integration.
+
+The stock CLI/HTTP deployment is **not approved as-is**:
+
+1. Its HTTP `/verify` response is unsigned and not bound to Teeport's request
+   context. The provider's Python `DstackVerifier` is only an HTTP client; it
+   does not add evidence authenticity. Use a private fixed helper/library
+   invocation, not a general localhost or public verification oracle.
+2. Its oneshot CLI writes a `.verification.json` beside the evidence file,
+   and environment/config merging plus raw diagnostic errors are not Teeport's
+   credential/content-free IPC contract. Use a small bounded wrapper over the
+   unmodified library with fixed config and sanitized result translation, not
+   shelling out to the convenience CLI with untrusted arguments.
+3. The library's image path can fetch with `reqwest::Client::new()`, allows
+   archives up to **100 MiB**, and has its own retries/cache. This does not
+   inherit Teeport's redirect/SSRF/8-MiB per-object/16-MiB appraisal limits.
+   Provision reviewed image/measurement artifacts in the immutable closure
+   **before** runtime, use private disposable helper scratch for expected
+   cache writes, strip environment proxies and deny runtime image fetching.
+   Seed scratch only from those digest-verified artifacts at startup; never
+   trust a prior writable cache merely because its filenames name a digest.
+   A missing/unrecognized artifact must fail without that fetch. If the API
+   cannot meet this through supported configuration/packaging and containment,
+   integration is blocked; do not patch away verification or broaden network
+   access. Artifact preparation is an offline packaging operation, not a
+   per-request collateral download.
+4. `is_valid:true` does not imply debug/TCB/workload/KMS/GPU policy acceptance.
+   Reject missing required detail claims, development/unknown images,
+   unsupported event versions, mismatched/reordered/malformed logs or VM shape,
+   unverified required ACPI/OS identity, unapproved KMS roots and absent
+   CPU/GPU linkage. Treat known dstack deployment version differences as
+   evidence-format compatibility tests, never automatic enrollment.
+
+DEPS-BOOT acceptance includes stored legacy-format fixtures (including dstack
+0.5.15 where applicable), V1/V2 digest/preimage mutation, complete-log replay,
+compose/KMS binding, immutable image-manifest and VM-shape changes, missing
+`system-ready`, post-boot fake GPU events, no-network cache miss, bounded IPC,
+and Rust 1.88 closure verification. These are focused integration tests, not
+a requirement to implement a new measured-boot verifier. No route is approved
+by component selection alone.
 
 ## NVIDIA: selected direction, contingent integration
 
@@ -293,33 +655,47 @@ unsigned payload parser.
 
 ## Reference source inventory and evidence limits
 
-The provider checkout is
-`/tmp/opencode/venice-v21-feasibility/upstream` at
+The immutable provider reference is
 [`65ee9f24bda3f9ea2b525f3d5081cc780e848d6f`](https://github.com/Dstack-TEE/private-ai-gateway/tree/65ee9f24bda3f9ea2b525f3d5081cc780e848d6f).
 Inspected `Cargo.toml`, `src/aggregator/service/e2ee.rs`,
-`docs/providers/phala-direct/verification.md`; scoped searches also located
+`docs/providers/phala-direct/verification.md`,
+`crates/aci-verify/Cargo.toml`, `crates/aci-verify/src/dstack.rs`, and
+`scripts/confidential_verifier/verifiers/dstack.py`; scoped searches also located
 binding and attestation code in `src/dstack.rs`, `src/dstack/attestation.rs`,
 `src/aci/keys.rs`, `src/http/app/handlers.rs` and aggregator claims/session code.
 Located search hits alone are not a full review of those modules.
 
-Inspected spike `REPORT.md`, `README.md`, `verify.mjs` and
-`package-lock.json` are negative v2.1 transport/reference evidence, not the legacy
-MVP admission policy. Its npm `@phala/dcap-qvl 0.7.3` tarball is
-`https://registry.npmjs.org/@phala/dcap-qvl/-/dcap-qvl-0.7.3.tgz`,
-lock integrity
-`sha512-dRZh7Diihcwv0xlFbJOg13FZR1IyY/djh64TURBBFiF4wgVqV71dv95Sj3/N65M7HQDdZvTRwxKLPz8lvW3bUg==`.
-It is not selected for the Rust daemon. The spike reports successful native
-CPU/canonical-keyset verification, legacy Venice address/nonce format, unvalidated
-GPU/full serving chain and historical CRL tests not rerun. Public native
-`api.redpill.ai` is a TEE-only service; native evidence alone does not establish
-Venice E2EE transport or routing. No live model ID is enrolled by this manifest.
+Native/canonical ACI evidence is a distinct format from Venice legacy key/
+nonce binding. Neither source inspection nor a valid native CPU report
+establishes Venice E2EE transport, a complete CPU/GPU serving path or workload
+approval. No live model ID is enrolled by this manifest.
 
 The [Venice guide](https://docs.venice.ai/guides/features/tee-e2ee-models)
 was inspected for legacy primitives/wire behavior. Live docs URLs are mutable
 specification references, not immutable dependencies; qualification should retain
 a content-digested copy of the exact protocol reference alongside test vectors.
 
-## Implementation handoff checklist
+## Named dependency gates and implementation handoff
+
+Component selection is a G1 design decision, not evidence of runtime/live
+qualification. TOML/JCS/kernel-clock and the schema engine/measured-boot
+components are concretely selected above. **G1 still needs the codec owner's
+explicit supported-subset/budget decision**; treating the incompatible full
+schema contract as a later implementation detail is not acceptable.
+
+| Gate | Exact output required before claiming the corresponding capability |
+| --- | --- |
+| DEPS-LOCK | Rust 1.88 clean resolution/build, committed Cargo.lock/Nix lock, exact features/checksums, licenses/advisories and build-script review; no inferred compiler compatibility |
+| DEPS-CONFIG-CLOCK | Typed TOML negative fixtures and read-only adjtimex/clock-query behavior under the real empty-capability syscall sandbox, including query-denied/time-unhealthy fail-closed cases |
+| DEPS-JCS | RFC byte/bit vectors above; duplicate/lone-surrogate/domain/bounds rejection; approved treatment of loss-sensitive schema/argument numbers in the actual transcript |
+| DEPS-SCHEMA | G1-approved subset and budget definition, reviewed preflight charge for compile/validation paths, and exact-token negative-fraction/rounding/equality/integer tests on selected unmodified 0.64.0 |
+| DEPS-BOOT | Selected dstack 0.6.3 library closure and notices/MSRV decision, no-runtime-image-fetch packaging/IPC, and quoted measurements/event-log/VM-shape/OS/custody negative fixtures |
+| DEPS-NVIDIA | Official NVAT pin plus full native/Rust closure, supported remote evidence format and signed-claim mapping, revocation coverage, network/IPC/resource containment and GPU relationship tests |
+
+These focused Phase 2 dependency spikes must record pass/fail/blocked with
+sanitized evidence and exact revisions. A blocker does not authorize a dependency
+patch, numeric approximation, missing boot check, weaker route or reduced real
+OpenCode workflow qualification.
 
 1. Resolve exact direct requirements with Rust 1.88, retain/check in Cargo.lock
    and review every transitive source/checksum, feature, build script and license.
@@ -328,7 +704,7 @@ a content-digested copy of the exact protocol reference alongside test vectors.
    metadata non-yanked status is not security clearance. Document mitigations or
    choose reviewed newer exact versions through an explicit dependency decision.
 3. Qualify Intel quote/collateral/CRL/TCB/debug/binding negative tests on the actual
-   selected runtime dependency, not the npm spike. Validate effective features;
+   selected runtime dependency. Validate effective features;
    dangerous override/custom backend paths must be absent.
 4. Settle established measured-boot verification and supported NVIDIA packaging,
    remote signed-claims authentication, required binding scope and NixOS closure.
