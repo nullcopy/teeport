@@ -202,6 +202,10 @@ impl Broker {
             || identity.purpose != pins.purpose
             || identity.nras_keys.len() > 16
             || identity.rims.len() > 16
+            || identity
+                .ocsp_cache
+                .as_ref()
+                .is_some_and(|cache| !cache.valid())
         {
             return Err(Error::Configuration);
         }
@@ -268,6 +272,40 @@ struct ConfigIdentity {
     policy_sha256: String,
     nras_keys: Vec<serde_json::Value>,
     rims: Vec<serde_json::Value>,
+    #[serde(default, deserialize_with = "present_ocsp_cache")]
+    ocsp_cache: Option<OcspCacheReference>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OcspCacheReference {
+    path: PathBuf,
+    sha256: String,
+}
+impl OcspCacheReference {
+    fn valid(&self) -> bool {
+        self.path.is_absolute()
+            && self.path.starts_with("/nix/store")
+            && self.path.as_os_str().len() <= 4096
+            && self.path.components().all(|part| {
+                matches!(
+                    part,
+                    std::path::Component::RootDir | std::path::Component::Normal(_)
+                )
+            })
+            && self.sha256.len() == 64
+            && self
+                .sha256
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            && self.sha256 != "0".repeat(64)
+    }
+}
+fn present_ocsp_cache<'de, D>(decoder: D) -> Result<Option<OcspCacheReference>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    OcspCacheReference::deserialize(decoder).map(Some)
 }
 
 fn check_cancelled(flag: &AtomicBool) -> Result<(), Error> {

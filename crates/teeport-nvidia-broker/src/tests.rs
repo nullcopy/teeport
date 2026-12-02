@@ -2,6 +2,49 @@ use super::*;
 use serde_json::{json, Value};
 use teeport_foundation::clock::{ClockSample, ElapsedWindow, KernelClockStatus};
 
+#[test]
+fn configured_ocsp_reference_is_closed_nonnullable_and_never_request_selected() {
+    let base = json!({
+        "schema":"teeport.nvidia.config.v1", "purpose":"qualification",
+        "sdk_revision":SDK_REVISION, "policy_sha256":"1".repeat(64),
+        "nras_keys":[], "rims":[]
+    });
+    let omitted: ConfigIdentity = serde_json::from_value(base.clone()).unwrap();
+    assert!(omitted.ocsp_cache.is_none());
+    let descriptor = json!({"path":"/nix/store/fixture/cache.json","sha256":"a".repeat(64)});
+    let decode = |cache: Value| {
+        let mut value = base.clone();
+        value["ocsp_cache"] = cache;
+        serde_json::from_value::<ConfigIdentity>(value)
+    };
+    let configured = decode(descriptor.clone()).unwrap();
+    assert!(configured.ocsp_cache.as_ref().unwrap().valid());
+    for bad in [
+        Value::Null,
+        json!(false),
+        json!({}),
+        json!({"path":"/nix/store/fixture/cache.json"}),
+        json!({"path":"/nix/store/fixture/cache.json","sha256":"a".repeat(64),"trusted":true}),
+    ] {
+        assert!(decode(bad).is_err());
+    }
+    for (field, value) in [
+        ("path", json!("/etc/passwd")),
+        ("path", json!("relative")),
+        ("path", json!("/nix/store/../mutable/cache.json")),
+        ("sha256", json!("A".repeat(64))),
+        ("sha256", json!("0".repeat(64))),
+        ("sha256", json!("a".repeat(63))),
+        ("sha256", json!("z".repeat(64))),
+    ] {
+        let mut bad = descriptor.clone();
+        bad[field] = value;
+        assert!(!decode(bad).unwrap().ocsp_cache.unwrap().valid());
+    }
+    // Only the pinned helper loads and authenticates referenced cache bytes.
+    // Configuration syntax does not establish a cache hit or GPU verification.
+}
+
 fn pins() -> AdminPins {
     AdminPins {
         worker: DigestPin::new([1; 32]).unwrap(),
