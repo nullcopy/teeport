@@ -1,4 +1,4 @@
-{ pkgs, rustPlatform, schemaWorkers ? null, codecTests ? null
+{ pkgs, rustPlatform, schemaWorkers ? null, codecTests ? null, apiTests ? null
 , opencodeSchemas ? null, opencodeFixtures ? null }:
 let
   # Minimal closure for transport and process-confinement probes.
@@ -108,6 +108,15 @@ pkgs.testers.runNixOSTest {
         ExecStart = "${opencodeSchemas.probes}/bin/opencode-schema-probe ${opencodeFixtures} ${opencodeSchemas.probes}/bin/teeport-helper-launcher ${opencodeSchemas.probes}/bin/teeport-schema-worker";
       };
     };
+    systemd.services.api-supervision-probe = pkgs.lib.mkIf (apiTests != null && schemaWorkers != null) {
+      serviceConfig = config.systemd.services.helper-sandbox-probe.serviceConfig // {
+        ExecStart = "${apiTests}/bin/api-isolated-tests --ignored --test-threads=1";
+        Environment = [
+          "TEEPORT_TEST_SCHEMA_LAUNCHER=${schemaWorkers}/bin/teeport-helper-launcher"
+          "TEEPORT_TEST_SCHEMA_WORKER=${schemaWorkers}/bin/teeport-schema-worker"
+        ];
+      };
+    };
   };
   testScript = ''
     machine.start()
@@ -126,6 +135,12 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl start codec-supervision-probe.service")
     journal = machine.succeed("journalctl -u codec-supervision-probe.service --no-pager")
     assert "2 passed; 0 failed; 0 ignored" in journal
+  '' + pkgs.lib.optionalString (apiTests != null && schemaWorkers != null) ''
+    machine.succeed("systemctl start api-supervision-probe.service")
+    journal = machine.succeed("journalctl -u api-supervision-probe.service --no-pager")
+    assert "2 passed; 0 failed; 0 ignored" in journal
+    for canary in ["request_canary", "content_canary", "reasoning_canary", "argument_canary"]:
+        assert canary not in journal
   '' + pkgs.lib.optionalString (opencodeSchemas != null && opencodeFixtures != null) ''
     machine.succeed("systemctl start opencode-schema-probe.service")
     journal = machine.succeed("journalctl -u opencode-schema-probe.service --no-pager")

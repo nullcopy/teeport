@@ -4634,6 +4634,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "teeport-api"
+version = "0.1.0"
+dependencies = [
+ "rand_core 0.6.4",
+ "serde",
+ "serde_json",
+ "teeport-codec",
+ "teeport-crypto",
+ "teeport-foundation",
+ "teeport-schema",
+ "teeport-wire",
+ "zeroize",
+]
+
+[[package]]
 name = "teeport-attestation"
 version = "0.1.0"
 dependencies = [

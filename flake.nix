@@ -45,6 +45,12 @@
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
       };
+      apiTests = import ./nix/isolated-tests.nix {
+        inherit pkgs rustPlatform;
+        src = pkgs.lib.cleanSource self;
+        package = "teeport-api";
+        executable = "api-isolated-tests";
+      };
       opencodeSchemas = import ./nix/check-opencode-schemas.nix {
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
@@ -94,7 +100,7 @@
           touch "$out"
         '';
         helper-sandbox = import ./nix/check-helper-sandbox.nix {
-          inherit pkgs rustPlatform codecTests opencodeSchemas;
+          inherit pkgs rustPlatform codecTests apiTests opencodeSchemas;
           opencodeFixtures = "${self}/tests/opencode";
           schemaWorkers = schemaResources.workers;
         };
