@@ -1,0 +1,118 @@
+{
+  "repair": {
+    "sessionID": "ses_dc827c68effem1gdLP518S5jFf",
+    "status": "completed",
+    "title": "Synthetic addition repair",
+    "messages": [
+      {
+        "id": "msg_237d8398a001thilkmFatzjp5S",
+        "time": {
+          "created": 1796233247143
+        },
+        "text": "TEEPORT_REPAIR_PROMPT_CANARY: read repair/sum.sh, repair integer addition, and verify it.",
+        "type": "user"
+      },
+      {
+        "id": "msg_237d839e50014KyOLqVsvqIMGk",
+        "time": {
+          "created": 1796233247212,
+          "completed": 1796233247265
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [],
+        "finish": "error",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      },
+      {
+        "id": "msg_237d83a26001Mb9THu3DcWvEqq",
+        "time": {
+          "created": 1796233247270
+        },
+        "type": "idle",
+        "outcome": "failed",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      }
+    ],
+    "files": {
+      "repair/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT_SOURCE_CANARY\nsum() { echo \"$(($1 - $2))\"; }\n",
+      "repair/verify.sh": "#!/usr/bin/env bash\nset -eu\nsource ./sum.sh\n[[ \"$(sum 2 3)\" == \"5\" ]]\n[[ \"$(sum -4 9)\" == \"5\" ]]\n[[ \"$(sum 1000 -1)\" == \"999\" ]]\nprintf 'TEEPORT_REPAIR_VERIFIED_CANARY\\n'\n"
+    }
+  },
+  "create": {
+    "sessionID": "ses_dc827c5d2ffe0zymwtuQGUgJPV",
+    "status": "failed",
+    "title": "Synthetic script creation",
+    "messages": [
+      {
+        "id": "msg_237d83a3f001Yw15r039a6bIov",
+        "time": {
+          "created": 1796233247304
+        },
+        "text": "TEEPORT_CREATE_PROMPT_CANARY: read create/spec.txt, write create/greet.sh, and verify it.",
+        "type": "user"
+      },
+      {
+        "id": "msg_237d83a4e0015eCf4q0WNCxCb1",
+        "time": {
+          "created": 1796233247312,
+          "completed": 1796233247321
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [],
+        "finish": "error",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      },
+      {
+        "id": "msg_237d83a5b0016YwKaa1e07nwGD",
+        "time": {
+          "created": 1796233247323
+        },
+        "type": "idle",
+        "outcome": "failed",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      }
+    ],
+    "files": {
+      "create/spec.txt": "TEEPORT_WRITE_SPEC_CANARY\nCreate greet.sh as a Bash script printing exactly TEEPORT_NEW_ARTIFACT_CANARY π followed by one newline.\n",
+      "create/verify.sh": "#!/usr/bin/env bash\nset -eu\n[[ \"$(bash ./greet.sh)\" == 'TEEPORT_NEW_ARTIFACT_CANARY π' ]]\nprintf 'TEEPORT_CREATE_VERIFIED_CANARY\\n'\n"
+    }
+  }
+}

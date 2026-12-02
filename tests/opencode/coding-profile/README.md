@@ -7,6 +7,21 @@ encrypted transcript emulation or prove model compliance.
 
 ## Preregistered cases
 
+**Observed result: blocked.** The single bounded capture contains four POSTs:
+two main requests rejected with HTTP 400 and two successful title requests.
+There are zero executed tool rounds and no repaired or created artifact.
+The four desired schemas match the accepted corpus, but the original main
+requests also offer `opencode_worktree_remove`, which is outside that corpus.
+The fixture rejects the complete original requests without filtering them.
+No second capture attempt is included.
+
+The stock `opencode.tools` module is outside the `opencode.tool.*` directive.
+Its `worktree_remove` tool shares permission action `edit` (pinned
+`packages/core/src/tool/plugin/opencode.ts:213-229`). Thus the captured profile
+does not restrict the offered catalog to the four desired tools. This is a
+catalog blocker, not evidence that the extra schema itself is invalid JSON
+Schema. No worktree-removal tool is invoked.
+
 `plan.json` fixes the inputs, exact tool arguments, independent verifier scripts,
 expected artifacts, titles and final text before capture:
 
@@ -36,10 +51,11 @@ function schema must exactly match its entry in the existing source-derived
 `schemas.json` corpus; no field or constraint is filtered or rewritten.
 
 Supported built-in enablement directives disable `opencode.tool.*` and re-enable
-only those four stock modules. This is catalog selection, not an added custom or
-harness plugin. It is necessary because the stock `patch` module shares the
-`edit` permission action. Permissions allow only the specified file operations
-and verifier command; Code Mode, subagents and external tools are unavailable.
+the four intended stock modules. This is catalog selection, not an added custom
+or harness plugin. The stock `patch` module shares the `edit` permission action.
+The separate `opencode.tools` module remains enabled and exposes the extra tool
+described above. Permissions target the specified file operations and verifier
+command; they do not establish an exact offered-tool allowlist.
 No source, provider, schema, tool executor or plugin implementation is patched.
 
 The runner uses the baseline transport's user/mount/network namespace boundary:
@@ -58,8 +74,11 @@ no title hook. Automatic compaction and warming are disabled for these cases.
 ## Artifacts and reproduction
 
 `fixtures/` retains original `body_utf8`, request headers and parsed bodies,
-synthetic SSE responses, actual SDK tool history, observed file contents and
-committed titles. `manifest.json` hashes the captured bytes and preregistered
+synthetic rejection/SSE responses, actual SDK error history, unchanged initial
+files and committed titles. The repair case's `completed` status means only
+that collection finished; its assistant finish is `error`. The create case
+fails collection when its expected new file is absent. Neither is success.
+`manifest.json` hashes the captured bytes and preregistered
 plan/profile/harness. No request fields or generated identifiers are normalized.
 These public artifacts contain synthetic data only.
 
@@ -67,10 +86,18 @@ These public artifacts contain synthetic data only.
 python3 tests/opencode/coding-profile/test_coding.py
 ```
 
+The success oracles above fail on the retained capture, as required. To verify
+the integrity and exact rejected outcome instead:
+
+```sh
+python3 tests/opencode/coding-profile/test_coding.py --failure-evidence
+```
+
 `nix/check-opencode-coding-profile.nix` takes `{ pkgs, src, transport }`, reuses
 the existing transport runtime/Bun closure and exposes `runner` for an explicitly
 authorized isolated capture or parent VM check. Its default check runs only the
-static fixture and independent artifact oracles. A capture requires a new output
+static rejection-evidence and independent verifier checks; its passing result
+does not mean coding compatibility passed. A capture requires a new output
 directory; the runner refuses to overwrite an existing attempt.
 
 The parent VM can run `runner --output PATH` and inspect the sanitized result.

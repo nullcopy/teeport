@@ -170,6 +170,46 @@ class Coding(unittest.TestCase):
             self.assertEqual(hashlib.sha256((HERE / name).read_bytes()).hexdigest(), manifest["harness_sha256"][name])
 
 
+class FailureEvidence(Coding):
+    """Check the retained rejection, without weakening the success oracles."""
+
+    # Inherit setup and integrity only; success tests remain in Coding.
+    def test_retained_rejection(self):
+        self.assertEqual(self.summary["status"], "failed")
+        self.assertEqual(self.summary["requests"], 4)
+        self.assertEqual(len(self.requests), 4)
+        self.assertEqual([r["status"] for r in self.responses], [400, 200, 400, 200])
+        schemas = json.loads((HERE.parent / "schemas.json").read_text())
+        for item in PLAN["cases"]:
+            requests = [r for r in self.requests if r["phase"] == item["id"]]
+            self.assertEqual(len(requests), 2)
+            main, title = requests
+            self.assertTrue(main["fixture_rejected"])
+            self.assertEqual(main["body"]["model"], "coding-main")
+            self.assertEqual(title["body"]["model"], "coding-title")
+            self.assertNotIn("fixture_rejected", title)
+            tools = {t["function"]["name"]: t["function"]["parameters"] for t in main["body"]["tools"]}
+            self.assertEqual(set(tools), set(PLAN["tools"]) | {"opencode_worktree_remove"})
+            self.assertNotIn("opencode_worktree_remove", schemas)
+            for name in PLAN["tools"]:
+                self.assertTrue(tools[name] == schemas[name])
+            actual = self.cases[item["id"]]
+            self.assertEqual(actual["title"], item["title"])
+            self.assertEqual(parts(actual["messages"]), [])
+            self.assertEqual([m["finish"] for m in actual["messages"] if m["type"] == "assistant"], ["error"])
+            self.assertTrue(actual["files"] == item["initial_files"])
+        self.assertEqual(load("execution.json")["exit_code"], 1)
+        self.assertFalse(load("execution.json")["timed_out"])
+        self.assertEqual(self.summary["deniedOrigins"], 3)
+        self.assertEqual(self.summary["deniedSensitiveRequests"], 0)
+        for request in self.requests:
+            self.assertTrue(json.loads(request["body_utf8"]) == request["body"])
+            self.assertEqual(int(request["headers"]["content-length"]), len(request["body_utf8"].encode()))
+            self.assertEqual((request["method"], request["path"]), ("POST", "/v1/chat/completions"))
+        self.assertTrue(load("configuration.json") == json.loads((HERE / "configuration.json").read_text()))
+        self.assertEqual(load("manifest.json")["missing_files"], [])
+
+
 class IndependentVerifiers(unittest.TestCase):
     def test_preregistered_verifiers_detect_defect_and_accept_expected_artifacts(self):
         # These independent checks are not counted as SDK tool executions.
@@ -195,17 +235,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture-dir", type=Path)
     parser.add_argument("--oracles-only", action="store_true")
+    parser.add_argument("--failure-evidence", action="store_true",
+                        help="Verify retained failed evidence, not coding compatibility")
     args = parser.parse_args()
     if args.capture_dir:
         CAPTURE = args.capture_dir.resolve()
     suite = unittest.TestSuite()
-    classes = [IndependentVerifiers] if args.oracles_only else [Coding, IndependentVerifiers]
-    for cls in classes:
-        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(cls))
+    if args.failure_evidence:
+        for name in ["test_retained_rejection", "test_frozen_integrity"]:
+            suite.addTest(FailureEvidence(name))
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(IndependentVerifiers))
+    else:
+        classes = [IndependentVerifiers] if args.oracles_only else [Coding, IndependentVerifiers]
+        for cls in classes:
+            suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(cls))
     result = unittest.TestResult()
     suite.run(result)
     failed = [test.id().split(".")[-1] for test, _ in result.failures + result.errors]
-    print(json.dumps({"tests": result.testsRun, "failed_methods": failed, "status": "pass" if result.wasSuccessful() else "fail"}))
+    print(json.dumps({"tests": result.testsRun, "failed_methods": failed,
+                      "mode": "failure_evidence" if args.failure_evidence else "success_oracles",
+                      "status": "pass" if result.wasSuccessful() else "fail"}))
     return 0 if result.wasSuccessful() else 1
 
 

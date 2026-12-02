@@ -15,6 +15,7 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   nativeBuildInputs = [ pkgs.python3 pkgs.bash ];
   passthru = { inherit runner; runtime = transport.runtime; bun = transport.bun; };
 } ''
-  python3 ${src}/tests/opencode/coding-profile/test_coding.py
+  # Passing this check preserves a rejection; it does not qualify the profile.
+  python3 ${src}/tests/opencode/coding-profile/test_coding.py --failure-evidence
   touch "$out"
 ''
