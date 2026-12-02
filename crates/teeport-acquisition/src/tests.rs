@@ -647,3 +647,84 @@ fn unsupported_limits_fail_closed() {
         assert!(Transport::new(limits).is_err());
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cancelled_contexts_cannot_replenish_stalled_resolver_work() {
+    use std::sync::Condvar;
+    struct Release(Arc<(Mutex<bool>, Condvar)>);
+    impl Drop for Release {
+        fn drop(&mut self) {
+            *self.0 .0.lock().unwrap() = true;
+            self.0 .1.notify_all();
+        }
+    }
+    let gate = Arc::new((Mutex::new(false), Condvar::new()));
+    let release = Release(gate.clone());
+    let active = Arc::new(AtomicUsize::new(0));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let f = Fixture::new(small(), false).await;
+    let mut t = f.transport();
+    t.resolver = Some(Arc::new({
+        let active = active.clone();
+        let calls = calls.clone();
+        move |_| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            active.fetch_add(1, Ordering::SeqCst);
+            let mut released = gate.0.lock().unwrap();
+            while !*released {
+                released = gate.1.wait(released).unwrap();
+            }
+            active.fetch_sub(1, Ordering::SeqCst);
+            Ok(vec!["8.8.8.8:443".parse().unwrap()])
+        }
+    }));
+    let endpoint = f.venice();
+    let model = segment();
+    // Abandon four actual acquisitions while their blocking closures stay alive.
+    for n in 1..=4 {
+        let c = t.start().unwrap();
+        let cancel = async {
+            tokio::time::timeout(Duration::from_secs(2), async {
+                while calls.load(Ordering::SeqCst) < n {
+                    tokio::task::yield_now().await;
+                }
+            })
+            .await
+            .unwrap();
+            c.cancel();
+        };
+        let (result, ()) = tokio::join!(t.venice(&c, &endpoint, &model), cancel);
+        assert_eq!(result.err(), Some(Error::Cancelled));
+    }
+    assert_eq!(active.load(Ordering::SeqCst), 4);
+    for _ in 0..64 {
+        let fresh = t.start().unwrap();
+        assert_eq!(
+            t.venice(&fresh, &endpoint, &model).await.err(),
+            Some(Error::ResourceLimit)
+        );
+    }
+    assert_eq!(calls.load(Ordering::SeqCst), 4);
+    assert_eq!(active.load(Ordering::SeqCst), 4);
+    assert_eq!(f.connections.load(Ordering::SeqCst), 0);
+    // All allowance returns only after the underlying NSS-equivalent work exits.
+    drop(release);
+    tokio::time::timeout(Duration::from_secs(2), async {
+        loop {
+            match crate::resolver::lookup(|| Ok(Vec::new())).await {
+                Ok(_) => break,
+                Err(Error::ResourceLimit) => tokio::task::yield_now().await,
+                Err(_) => panic!("unexpected resolver failure"),
+            }
+        }
+    })
+    .await
+    .unwrap();
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while active.load(Ordering::SeqCst) != 0 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+}

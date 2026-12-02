@@ -90,10 +90,13 @@ compression, deadlines, cancellation, proxy environment isolation, concurrent
 credential/nonce isolation, aggregate accounting and ambiguous POST failure.
 Test POSTs go only to that controlled fixture.
 
-The trusted OS resolver runs through Tokio's blocking resolver facility.
-Cancellation/deadlines discard its result and prevent subsequent connections;
-they do not interrupt an already executing libc/NSS resolver call. The deployment
-must bound/qualify its trusted resolver independently. No claim of aborting
+The trusted OS resolver runs in explicitly reserved blocking tasks. A separate
+process-wide allowance admits at most four queued/executing resolver closures.
+The closure owns its reservation until libc/NSS returns, even if its acquisition
+times out or is cancelled. Exhaustion rejects immediately; new contexts cannot
+replenish this allowance. Cancellation discards results and prevents subsequent
+connections, but does not interrupt an already executing libc/NSS call. The
+deployment must qualify resolver behavior independently; no claim of aborting
 libc resolver work is made.
 
 TLS roots/endpoint configuration must be authenticated by the parent; this crate

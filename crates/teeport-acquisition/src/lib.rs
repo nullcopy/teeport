@@ -6,6 +6,7 @@
 //! plaintext IO wrapper, over manually rooted Rustls. There is no connection pool,
 //! proxy, redirect, decompressor, cookie store or implicit retry layer.
 
+mod resolver;
 mod wire;
 
 use http_body_util::BodyExt;
@@ -17,7 +18,7 @@ use rustls::{
     ClientConfig, RootCertStore,
 };
 use std::{
-    net::{IpAddr, Ipv4Addr, SocketAddr},
+    net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, OnceLock,
@@ -388,12 +389,17 @@ pub struct Acquired {
     pub nonce: [u8; 32],
 }
 
+#[cfg(test)]
+type TestResolver = Arc<dyn Fn(&str) -> Result<Vec<SocketAddr>, Error> + Send + Sync>;
+
 pub struct Transport {
     limits: Limits,
     slots: Arc<Semaphore>,
     builder: reqwest::Client,
     #[cfg(test)]
     address: Option<SocketAddr>,
+    #[cfg(test)]
+    resolver: Option<TestResolver>,
 }
 // Immutable process configuration: constructing another transport cannot create
 // an independent concurrency allowance or silently change the installed limit.
@@ -443,6 +449,8 @@ impl Transport {
             builder,
             #[cfg(test)]
             address: None,
+            #[cfg(test)]
+            resolver: None,
         })
     }
     pub fn start(&self) -> Result<Context, Error> {
@@ -772,23 +780,38 @@ impl Transport {
     }
     async fn resolve(&self, host: &str) -> Result<SocketAddr, Error> {
         #[cfg(test)]
+        if let Some(operation) = &self.resolver {
+            let operation = operation.clone();
+            let host = host.to_owned();
+            let addresses = resolver::lookup(move || operation(&host)).await?;
+            return checked_address(addresses);
+        }
+        #[cfg(test)]
         if let Some(address) = self.address {
             return Ok(address);
         }
-        let mut addresses = tokio::net::lookup_host((host, 443))
-            .await
-            .map_err(|_| Error::Unavailable)?;
-        // No second resolver runs during connect. Refuse a mixed public/private
-        // answer rather than silently selecting the apparently safe member.
-        let mut selected = None;
-        for (n, address) in addresses.by_ref().enumerate() {
-            if n >= 16 || !public_ip(address.ip()) {
-                return Err(Error::NetworkForbidden);
-            }
-            selected.get_or_insert(address);
-        }
-        selected.ok_or(Error::Unavailable)
+        let host = host.to_owned();
+        let addresses = resolver::lookup(move || {
+            (host.as_str(), 443)
+                .to_socket_addrs()
+                .map(|addresses| addresses.take(17).collect())
+                .map_err(|_| Error::Unavailable)
+        })
+        .await?;
+        checked_address(addresses)
     }
+}
+fn checked_address(addresses: Vec<SocketAddr>) -> Result<SocketAddr, Error> {
+    // No second resolver runs during connect. Refuse a mixed public/private
+    // answer rather than silently selecting the apparently safe member.
+    let mut selected = None;
+    for (n, address) in addresses.into_iter().enumerate() {
+        if n >= 16 || !public_ip(address.ip()) {
+            return Err(Error::NetworkForbidden);
+        }
+        selected.get_or_insert(address);
+    }
+    selected.ok_or(Error::Unavailable)
 }
 fn hex_nonce(nonce: &[u8; 32]) -> String {
     const HEX: &[u8] = b"0123456789abcdef";
