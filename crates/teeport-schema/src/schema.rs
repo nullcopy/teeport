@@ -104,8 +104,25 @@ impl PreparedSchema {
         self.json.nodes()
     }
 
-    /// The sole compiler entry point. The default built-in meta-validation stays
-    /// enabled; fixed meta-schema overhead is outside the semantic C charge.
+    /// Check an instance before a cold worker enters the compiler. This performs
+    /// no engine work and never returns an assertion verdict.
+    pub fn check_instance(&self, input: &[u8], limits: JsonLimits) -> Result<(), Error> {
+        if limits.container_entries > 128 {
+            return Err(Error::Limit);
+        }
+        let instance = parse(input, limits)?;
+        if !instance.value().is_object() {
+            return Err(Error::Schema);
+        }
+        if self.charges.validation(&instance)? > self.steps {
+            return Err(Error::Work);
+        }
+        Ok(())
+    }
+
+    /// In-process qualification primitive. Runtime callers must use the
+    /// supervised worker resource boundary, not run this on a daemon thread.
+    /// Built-in meta-validation stays enabled; C is not its CPU/allocation bound.
     pub fn compile(self) -> Result<BoundedValidator, Error> {
         let validator = jsonschema::options()
             .with_draft(Draft::Draft202012)

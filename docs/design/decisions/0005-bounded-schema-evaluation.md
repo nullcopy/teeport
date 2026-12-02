@@ -23,12 +23,21 @@ for schema validation. Reject lossy numbers explicitly rather than changing
 constraints or tool arguments. Ordinary decimal fractions such as `0.1` remain
 supported; the numeric domain and all resource ceilings are part of the API.
 
+Compilation and boolean validation run in a one-shot Linux x86_64 worker.
+Cold built-in meta-schema initialization is inside the same 64 MiB cumulative
+allocation, 256 MiB address-space and 2 CPU-second ceilings as caller-schema
+work. The worker installs its syscall allowlist before reading input; no file
+opens or network are available. A supervised child deadline kills and reaps the
+process rather than timing out an uncancellable in-process compiler. One active
+schema-worker slot reserves the complete address-space ceiling. Exhaustion,
+crash, malformed output or failed confinement is denial, never a partial pass.
+
 ## Qualification
 
 DEPS-SCHEMA must inspect actual compiler/meta-schema/validation paths and prove
 the chosen charge covers them. DEPS-JCS must check independent RFC vectors and
 loss-sensitive numeric inputs. These are implementation qualification gates,
-not completed results or a claim that a timeout bounds synchronous work.
+not a claim that a timeout alone bounds synchronous work.
 
 Regressions include negative fractional multiples, just-outside numeric bounds,
 decimal equality, lossy canonicalization, cyclic and exponentially shared

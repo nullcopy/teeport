@@ -332,10 +332,13 @@ features. A timeout around uncancellable synchronous work is not a work bound.
 
 The selected built-in meta-schema, compilation and validation paths must pass
 the DEPS-SCHEMA source/fixture qualification against these bounds before use.
-The fixed meta-schema's overhead is included in the compiler's measured
-resource reservation; `C`/`V` are semantic charges, not CPU instruction counts
-or wall-clock guarantees. A failure to justify an engine path blocks the
-component; it does not authorize ignoring constraints or patching the engine.
+The cold meta-schema/compiler/evaluator runs inside the one-shot worker's
+64 MiB cumulative allocation, 256 MiB address-space and 2 CPU-second hard limits.
+A supervisor reserves one worker slot and kills/reaps it on the wall deadline.
+`C`/`V` are semantic charges, not CPU instruction counts or wall-clock guarantees.
+All resource failures deny the operation. A failure to justify or contain an
+engine path blocks the component; it does not authorize ignoring constraints or
+patching the engine.
 See [decision 0005](decisions/0005-bounded-schema-evaluation.md).
 
 ## Strict output grammar and channel disposition

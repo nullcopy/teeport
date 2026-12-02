@@ -42,6 +42,10 @@
       };
 
       checks.${system} = {
+        schema-resources = import ./nix/check-schema-resources.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+        };
         clock-sandbox = import ./nix/check-clock-sandbox.nix {
           inherit pkgs;
           rustProbe = clockProbe;

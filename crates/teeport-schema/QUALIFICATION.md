@@ -39,30 +39,64 @@ Paths refer to the immutable crates.io 0.64.0 archives identified in
 | --- | --- |
 | `jsonschema/src/options.rs::build`, `compiler.rs::build_validator` | The sole wrapper compiler call follows byte/value/dialect/graph/C checks; explicit Draft202012 and deny-all retriever; built-in meta-validation remains enabled. |
 | `compiler.rs::validate_schema`, `lib.rs::meta::validators` | Fixed Draft202012 runtime meta-validator is lazy-initialized when macros are off. The upstream static builder disables meta-validation of the fixed meta-schema itself. This crate does not disable caller-schema validation. |
-| `compiler.rs::compile_with_internal`, `keywords/ref_.rs` | Combined application/reference DAG counts each incoming expansion path and checks all definition roots; no expanded schema allocation. `$ref` siblings remain conjunctive. |
-| `keywords/{all_of,any_of,one_of,not}.rs` | Charge every branch, not an observed short-circuit path. |
+| `compiler.rs::compile_with_internal`, `compile_without_cache`, `keywords/ref_.rs` | Combined application/reference DAG counts each incoming expansion path and checks all definition roots; no expanded schema allocation. S counts boolean/empty schema nodes as well as object schemas. `$ref` siblings remain conjunctive. Deferred target compilation and context/cache allocation run inside the worker reservation. |
+| `keywords/{all_of,any_of,one_of,not}.rs` | Charge every branch, not an observed short-circuit path. For each multi-branch allOf node, M adds the square of its expanded property/required name count. This covers `ObjectBranches::new` collection and linear `entry` insertion, including the >64-required-name fallback. |
 | `keywords/{properties,additional_properties,required,items,prefix_items}.rs` | Charge both object/array application paths and property/required names against every instance node. |
 | `keywords/{enum_,const_}.rs` | Expanded operand value nodes are E; annotations are data and still count against physical JSON limits. |
 | `keywords/unique_items.rs`, `jsonschema-value/src/serde_json.rs` | U multiplies Q over every instance array, including nested subtree nodes and worst-case pairs. |
 | `keywords/multiple_of.rs`, `jsonschema-value/src/numeric.rs` | Text-originated operands; exact-number feature plus bounded numeric preflight, with the out-of-domain limitation recorded above. |
 | `Validator::is_valid` | V is checked before the sole boolean evaluator call. No full error/evaluation tree is requested. |
 
-## Open gates
+## Resource boundary
 
-DEPS-SCHEMA is **incomplete**. C/V implement the specified semantic charges, not
-interruptible engine fuel, wall-clock guarantees, or a demonstrated CPU/allocation
-bound. Independent source review must close every compiler/validator path.
-In particular, boolean/empty combiner branches have structural work even with no
-child keywords; `all_of.rs::ObjectBranches::new` performs lazy collection and
-linear searches while merging names on first validation. These paths require
-explicit accounting, not an assumed one-visit-per-keyword argument.
+The semantic charges are `C=1+S+K+R+E` and
+`V=C*(1+N)+M+U*Q`. They count bounded schema/instance work, not CPU instructions,
+allocator bytes or engine-internal fuel. Compiler property/required cross-scans,
+registry preparation, physical annotation/value traversals, context caches,
+numeric conversion and fixed meta-schema work are not inferred to be one
+instruction per charge.
 
-The fixed meta-schema initialization/validation overhead and worst-case compiler
-resource reservation are not measured or qualified here. The complete transitive
-lock, source/feature/license/advisory review, and real OpenCode schema/workflow
-inventory remain open. No timeout, dependency patch, removed constraint, or
-reduced workflow acceptance gate substitutes for this evidence.
+`teeport-schema-worker` encloses **all** of those paths, including cold built-in
+meta-schema initialization, in one Linux x86_64 process:
 
-The integrated workspace lock selects ryu-js 1.0.2. All 35 tests pass with that
-selection on Rust 1.88.0. This does not close the open source-path and compiler
-resource gates above.
+| Reservation | Enforcement |
+| --- | --- |
+| 64 MiB cumulative Rust allocation requests | Global allocator charges every allocation and full reallocation size, including startup, inputs and fixed lazy statics; allocate/free churn cannot reset it; exhaustion exits without a reply. |
+| 256 MiB address space | Hard `RLIMIT_AS`, including native allocations and mappings outside the Rust allocator. |
+| 2 CPU seconds | Hard `RLIMIT_CPU`; exhaustion terminates the process, not merely its waiting caller. |
+| 8 MiB stack; no core dumps or regular-file output | Hard rlimits. |
+| No file opens, network, exec, process/thread creation or time setters | `no_new_privs` plus a syscall allowlist installed before reading the request. Unsupported platforms and failed confinement reject. |
+| At most 131081 input payload bytes; fixed 18-byte reply | Versioned one-shot length framing; short/trailing/oversized requests fail. No schema, argument or library-error text is returned. |
+
+Each request starts a new process; no warmed meta-validator hides initialization
+cost. Caller-schema meta-validation remains enabled. The parent must enforce a
+wall deadline, reap failures and descendants, reject malformed replies, and
+reserve one worker slot before dispatch. The in-process `PreparedSchema::compile`
+API is a qualification primitive, not an alternative runtime resource boundary.
+
+`worker_resources.rs` covers cold compile-only and compile/first-validation
+paths: 128 boolean/empty branches, 500 definitions, shared reference DAGs,
+nested applicators, long overlapping names, more than 64 required names, nested
+same-draft declarations, enum operands, annotation data and exact-number inputs.
+The debug corpus maximum observed was 783921 cumulative allocation bytes and
+16062 CPU microseconds. These measurements are finite-corpus evidence, not a
+claim that every accepted input completes below those measured maxima.
+Any admitted-domain input that exhausts the hard reservation fails closed.
+
+The Nix `schema-resources` check executes the release worker and the exact
+confinement/allocator code with synthetic allocation churn, a CPU loop, an
+oversized mapping, file/network/exec attempts and cold meta-schema compilation.
+It confirms allocation exit 70, CPU SIGKILL, mapping ENOMEM, and denied external
+access. The release cold sample used 297222 cumulative allocation bytes and
+3031 CPU microseconds; timings are not acceptance thresholds.
+
+Source inspection matched all 98 jsonschema, 27 referencing and 14
+jsonschema-value source files against their checksum-verified 0.64.0 archives.
+The integrated lock selects ryu-js 1.0.2. No dependency source is modified.
+
+## Remaining qualification
+
+Production supervisor wiring, independent review of this resource boundary,
+full transitive license/advisory review and actual OpenCode schema/workflow
+qualification remain required. No dependency patch, removed constraint,
+ignored resource exhaustion or reduced live acceptance gate is permitted.
