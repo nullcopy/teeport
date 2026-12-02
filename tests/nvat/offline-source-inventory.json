@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "selected_sdk": {
+    "repository": "NVIDIA/attestation-sdk",
+    "revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+    "license": "Apache-2.0",
+    "fixtures": [
+      {
+        "path": "nv-attestation-sdk-cpp/unit-tests/testdata/evidence_hopper_590_12.json",
+        "sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+        "bytes": 12328,
+        "scope": "historical hardware signature/path/nonce/identity, not admission"
+      },
+      {
+        "path": "nv-attestation-sdk-cpp/unit-tests/testdata/NV_GPU_DRIVER_GH100_550.144.03.xml",
+        "sha256": "585ccd55e3d9420d693f82f4a1aa0b7506f126ba2ab9344ec67e244fde0c6305",
+        "bytes": 21290,
+        "scope": "historical RIM signature primitive; not matching the driver-590 report"
+      },
+      {
+        "path": "nv-attestation-sdk-cpp/unit-tests/testdata/incorrect_signature_driver_rim.xml",
+        "sha256": "4f894d00df1298e6fe0e59059fba4bfa8ff8666685c315ce3678b1342b13158f",
+        "bytes": 21290,
+        "scope": "negative historical RIM signature fixture"
+      },
+      {
+        "path": "nv-attestation-sdk-cpp/unit-tests/testdata/sample_attestation_data/hopperClaimsv3_detached_eat.json",
+        "sha256": "4a7663d275f8247cb24bc845aad90a755fae249eb638644a708df79950c831e4",
+        "bytes": 3617,
+        "scope": "genuine historical token; matching trusted signing key unavailable"
+      },
+      {
+        "path": "nv-attestation-sdk-cpp/unit-tests/testdata/x509_verified_path/unrelated.pem",
+        "sha256": "2f94df7775b12f335fc13609fed22f69574b9b57f12ead93ff573334462f6ce6",
+        "bytes": 676,
+        "scope": "unrelated test certificate appended only in negative chain cases; never a trust anchor"
+      }
+    ]
+  },
+  "additional_source_review": {
+    "repository": "NVIDIA/nvtrust",
+    "revision": "78e7aa5fd4a3c7453ef09f2e7c1a24f3be7fc40d",
+    "selected_as_dependency": false,
+    "recursive_tree_truncated": false,
+    "files": [
+      {
+        "path": "guest_tools/attestation_sdk/src/nv_attestation_sdk/utils/nras_utils.py",
+        "sha256": "2fdda7f77d49e7bc6bbbb991af308cdf1af779a68b3ffc7a729ad7fbea37f959",
+        "bytes": 5374
+      },
+      {
+        "path": "guest_tools/attestation_sdk/tests/pytests/utils/test_nras_utils.py",
+        "sha256": "dc3385819c49f4d07e64c2ca65d07562c79302e93f0a2cb51cf9c77af4697291",
+        "bytes": 10737,
+        "finding": "setUp generates an EC private key and test certificates; not historical NVIDIA signing material"
+      }
+    ]
+  },
+  "missing_inputs": [
+    "matching authenticated historical NVIDIA NRAS ES384 signing-key material",
+    "authenticated original OCSP request/response DER pairs for the verified device and RIM paths",
+    "matching driver-590 and VBIOS reference manifests for the selected hardware report",
+    "reviewed authenticated CC-on and DevTools-off semantic mapping"
+  ],
+  "unsupported_sdk_interface": {
+    "file": "nv-attestation-sdk-cpp/include/nv_attestation/nv_ocsp.h",
+    "private_methods": [
+      "NvHttpOcspClient::get_ocsp_response_from_raw",
+      "NvHttpOcspClient::validate_ocsp_response",
+      "NvHttpOcspClient::get_ocsp_status"
+    ],
+    "public_callback_output": "already-appraised NvOcspResponse, not raw bytes",
+    "decision": "reject unavailable offline OCSP; do not import booleans or patch the SDK"
+  }
+}
