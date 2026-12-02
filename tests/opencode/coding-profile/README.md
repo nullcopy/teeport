@@ -7,7 +7,8 @@ encrypted transcript emulation or prove model compliance.
 
 The fourth candidate passes ten original requests and six real serial tool
 rounds. The first three candidates retain their failed captures. Fresh parent
-Nix and codec/schema-worker qualification remain separate.
+Nix contract checks pass; codec/schema-worker and parent VM qualification remain
+separate.
 
 ## Preregistered cases
 
@@ -180,9 +181,8 @@ The one third-candidate capture fails at the fixture declaration allowlist:
 the original SDK emits `function.strict: false`, which the fixture omitted.
 It retains four POSTs, zero tool calls and two committed titles. This is a
 harness error, not an upstream or permission blocker; no capture is retried.
-All three failed corpora remain independent. The extended Nix static check
-verifies their failures; the parent will run it after review. No current
-third-candidate Nix build or coding-workflow pass is claimed.
+All three failed corpora remain independent. Their passing Nix integrity checks
+do not establish coding-workflow success.
 
 ## Fourth configured candidate
 
@@ -205,5 +205,7 @@ serial tool rounds, with both shell verifiers exiting zero, expected repaired/
 created file bytes, unchanged readonly inputs and two committed titles.
 Its immutable capture is under `candidate-4/fixtures/`. This is bounded
 synthetic compatibility evidence only; no TOOL-04/05, V14, G2, live inference
-or deployment approval is claimed. The extended pure Nix static check is left
-for parent review/execution; it was not rerun for this candidate.
+or deployment approval is claimed. The pure Nix check independently passes
+27 Python test executions, all source checks, 31 native permission decisions,
+the 14-body/38-mutation audit and the retained ten-request/six-round contract.
+It starts no SDK sessions and makes no HTTP sends.

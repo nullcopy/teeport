@@ -77,6 +77,7 @@ These results do not establish functional admission.
 | Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
 | Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
 | OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 48 runner/source/reporting/transport tests pass | Only builtin `read` profile; latest staged VM fails during SDK execution; ambiguous retries, real daemon integration and admitted live workflows |
+| OpenCode coding tools | Fourth offline SDK candidate passes ten original requests and six real `read`/`edit`/`write`/`shell` rounds; independent source review and pure Nix contract check pass | Teeport codec/schema-worker replay, fresh parent VM, encrypted model compliance and admitted live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
 at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
@@ -329,6 +330,25 @@ one complete allowlisted harness record may identify its phase and error kind;
 bounded fresh partial captures provide only known-phase counts and fixed
 statuses. Unknown output remains unclassified, and failed execution never
 proceeds to oracles. Passing reruns cannot erase that failure.
+
+The separate [coding profile](../../tests/opencode/coding-profile/README.md)
+executes `read→edit→shell` and `read→write→shell` against a mocked local model.
+Its fourth candidate records exactly ten original POSTs, six completed real
+builtin tool rounds, two zero-exit independent shell verifiers, expected file
+bytes and committed titles. All four tool declarations and schemas are
+unchanged. Native `-opencode.tools` module exclusion removes the unwanted
+intrinsic worktree tool before HTTP; it is not a custom plugin or schema filter.
+
+The first three candidates remain failed harness evidence: four, six and four
+requests with zero completed rounds, caused respectively by module selection,
+permission-resource paths and an omitted native `strict:false` field. The
+fourth candidate's pure Nix check passes 27 Python test executions, full source
+verification, 31 native permission decisions, all 14 earlier bodies against the
+native decoder, 38 rejected mutations, and its retained ten-request/six-round
+contract. That check starts no SDK sessions or HTTP sends. The original
+47-request suite's intermittent failure remains open. Neither this mocked
+coding result nor static workflow repairs qualify encrypted model compliance,
+TOOL-04/05, V14, G2 or an admitted live workflow.
 
 Complete 503 responses with `X-Should-Retry: false` produce one attempt.
 Header and chunk timeouts each produce four attempts; missing `[DONE]` is

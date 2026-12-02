@@ -144,5 +144,8 @@ bun tests/opencode/coding-profile/candidate-4/verify-capture.ts
 These results establish only the bounded synthetic SDK/tool compatibility case,
 not live-model usefulness, Teeport encrypted-transcript compliance or any
 release/admission approval. Candidates 1–3 remain immutable failures. No fifth
-capture is included or authorized. The parent owns fresh Nix/VM checking,
-independent review and integration.
+capture is included or authorized. Independent source review and the pure Nix
+contract check pass. The check reruns the 31 native permission decisions and
+14-body/38-mutation audit, validates the retained capture, and starts no SDK
+sessions or HTTP sends. Codec/schema-worker and fresh parent VM qualification
+remain separate.
