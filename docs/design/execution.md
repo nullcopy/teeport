@@ -3,9 +3,10 @@
 This plan sequences implementation of the frozen [requirements](requirements.md)
 under the [architecture](architecture.md). [Acceptance](acceptance.md) governs
 independent grading; [verification](verification.md) specifies tests and
-evidence. Current state: documentation bootstrap only, **no runtime, no approved
-route, all implementation checks UNIMPLEMENTED / NOT RUN**. The milestones below
-define deliverables and dependencies, not completed capabilities.
+evidence. [Phase 2 qualification](../qualification/phase2.md) records implemented
+components, test results and blocked gates. No production route or runnable
+inference service is qualified. The milestones below define deliverables and
+dependencies, not completed capabilities.
 
 ## Implementation constraints
 

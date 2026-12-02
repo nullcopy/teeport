@@ -15,12 +15,13 @@ approved design revision. Design approval is permission to attempt the next
 phase, not runtime acceptance or route approval.
 
 **Runtime release acceptance** evaluates the exact candidate, dependencies,
-policy, platform and OpenCode version. The current bootstrap has no inference
-runtime and no approved route. Every matrix row currently has implementation
-status **UNIMPLEMENTED**, execution status **NOT RUN**, evidence **none**, and
-score **0** in the runtime matrix. These defaults apply individually to every
-row until candidate-specific release grading. The separate G1 review and
-documentation CI record do not constitute a runtime qualification bundle.
+policy, platform and OpenCode version. There is no runnable inference service,
+approved route or completed release grading. Until candidate-specific grading,
+every matrix score defaults to **0** and the complete release suite is
+**NOT RUN**. These defaults do not erase the
+[partial component test results](../qualification/phase2.md). Neither those
+results, G1 approval nor documentation CI constitute a complete runtime
+qualification bundle.
 
 ## Rubric and non-compensating gates
 

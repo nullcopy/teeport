@@ -66,6 +66,11 @@ The integrated Rust 1.88 workspace passes 89 unit/integration tests and two
 compile-fail doctests. Clippy passes with warnings denied. The 11 frozen
 cryptographic vectors match independent Python/OpenSSL regeneration.
 The full `nix flake check --no-update-lock-file` passes at the tested revision.
+[Rust CI](https://github.com/nullcopy/teeport/actions/runs/46821811410) and
+[documentation CI](https://github.com/nullcopy/teeport/actions/runs/46821811378)
+also pass at revision
+[`260e3a5c81522d06bad395f70de8b408943e1682`](https://github.com/nullcopy/teeport/commit/260e3a5c81522d06bad395f70de8b408943e1682),
+including the explicit toolchain selection for temporary fixture projects.
 
 The NixOS clock-confinement VM passes on the pinned systemd 261.3 deployment:
 the actual Rust raw query and elapsed clocks work, unhealthy VM time is rejected,

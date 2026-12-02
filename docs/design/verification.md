@@ -1,7 +1,8 @@
 # Verification specification
 
-This is a test specification, not a test report. The bootstrap has no runtime
-and no approved route. All implementation checks are **UNIMPLEMENTED / NOT RUN**.
+This is a test specification, not a test report.
+[Phase 2 qualification](../qualification/phase2.md) records partial offline
+results. The live route and complete runtime release remain unqualified.
 [Requirements](requirements.md) are normative; [acceptance](acceptance.md) assigns
 every requirement a procedure and independent reviewer. [Execution](execution.md)
 defines implementation milestones. Live inference and deployment run only within the

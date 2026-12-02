@@ -1,7 +1,7 @@
 # Venice legacy protocol
 
-Status: normative design only; not implemented, interoperability-tested, or
-release-qualified. MUST/MUST NOT apply to the target implementation. This
+Status: normative design with [partial offline components](../qualification/phase2.md);
+no live interoperability or release qualification. MUST/MUST NOT apply to the target implementation. This
 profile is `venice-legacy`; the provider is Venice. Selecting another protocol
 errors. No negotiation, TEE-only/plaintext fallback, or v2.1 implementation is
 part of this profile.
