@@ -45,10 +45,12 @@ omit notices.
   unchanged upstream Apache license files. Distribution must document the
   applicable option and satisfy its terms; the missing standalone upstream file
   remains visible.
-- **dstack:** Cargo workspace/package metadata declares MIT, while repository
-  LICENSE and source SPDX headers declare Apache-2.0. The manifest preserves
-  both, including original package manifests and specific `src/lib.rs` headers
-  for each selected package. Neither declaration silently replaces the other.
+- **dstack:** `dstack/Cargo.toml` declares workspace MIT, while repository LICENSE
+  and source SPDX headers declare Apache-2.0. `qemu-acpi` explicitly declares
+  Apache-2.0 in its package manifest. The manifest preserves both sets of
+  declarations, including every selected package manifest and specific
+  `src/lib.rs` headers such as `dstack/dstack-mr/src/lib.rs` and
+  `dstack/verifier/src/lib.rs`. Neither declaration silently replaces the other.
   Per-file SPDX observations retain their original paths.
 - **Regorus FFI:** its Cargo metadata omits a license, but
   `bindings/ffi/src/lib.rs` explicitly says “Copyright (c) Microsoft Corporation”
@@ -88,3 +90,76 @@ license of its output, nor is build-time use a blanket redistribution exemption.
 
 No dependency source, Cargo manifest, lockfile, cryptographic check or
 attestation requirement is patched by this notice work.
+
+## Offline collection
+
+The collector performs no HTTP requests and imports no Cargo dependencies.
+Provide already verified archives and the pinned dstack checkout:
+
+```sh
+python3 nix/licenses/collect.py \
+  --archives "$CARGO_HOME/registry/cache/$REGISTRY" \
+  --archives "$TMPDIR/verified-native-archives" \
+  --checkout "dstack=$TMPDIR/dstack-source" \
+  --inventory "$TMPDIR/dependency-inventory.json" \
+  --output "$TMPDIR/teeport-upstream-notices"
+```
+
+`--archives` can be repeated. `--archive-map` alternatively accepts a private
+JSON object mapping manifest source IDs to local archive files. `--file-map`
+accepts `source-id:original-path` keys for individually fetched, digest-pinned
+git files. Neither private input map is copied into the public bundle.
+
+The optional inventory is the portable root dependency inventory:
+`target`, `features: "workspace-all-features"`, `lock_sha256`, and `packages`
+with `name`, `version`, `source`, `archive_sha256`, `declared_license`, and
+`features`. Local `teeport-*` packages use `source: "workspace"` or null.
+All external packages and feature sets must match; a new package, changed byte
+identity, missing package or changed feature selection requires manifest review.
+The receipt records the checked inventory's lock fingerprint separately from
+the manifest's source snapshot, so a local-package-only lock update does not
+pretend to be the original resolution.
+
+Archive hashes are checked before reading members. Selected notice hashes,
+original crate VCS/repository declarations, package license metadata and git
+file hashes are checked again. Symlink/nonregular tar members, duplicate paths,
+path escapes, missing inputs, altered supplements and provenance mismatches
+deny. A failed collection leaves no completed output directory, and an existing
+output is not overwritten.
+
+The bundle contains original notice files, exact leading source comments,
+original provenance declarations, the manifest, and a per-file receipt with
+source and output hashes. The receipt always states `legal_clearance: false`
+and retains the open review items. There is no SPDX allowlist that turns
+materialization into approval.
+
+Run the synthetic offline tests:
+
+```sh
+python3 -m unittest discover -s tests/licenses -p 'test_*.py'
+```
+
+The standalone Nix derivation obtains only fixed-hash archive/file inputs and
+then runs these tests and the collector in the build sandbox:
+
+```sh
+nix build --impure --no-link --file nix/licenses/standalone.nix
+```
+
+Its output is a pinned-notice bundle only, not a Teeport package, a complete
+deployment notice inventory, or a legal qualification check.
+
+## Executed materialization qualification
+
+The 21 synthetic offline tests and the standalone Nix build pass. The full
+cached-input run also checked an all-feature dependency inventory. Nix and
+that offline run produced identical bytes for all 9,764 notice, declaration and
+header files (11,318,632 bytes). The receipts differ only in whether a separate
+inventory lock fingerprint was supplied.
+
+The Nix bundle NAR hash is
+`sha256-LgKKpkZYGVlliOE9HNeZIFmG1TtTK9M11VH7VMuqwZg=`.
+It includes 38 exact ring Perl source headers and the complete 18,412-byte
+OpenSSL Text-Template license, rather than only package-level SPDX labels.
+These are reproducible materialization results, not compatibility, advisory,
+source-offer, or deployment clearance.
