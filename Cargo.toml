@@ -9,6 +9,27 @@ rust-version = "1.88"
 repository = "https://github.com/nullcopy/teeport"
 license = "AGPL-3.0-or-later"
 
+[workspace.dependencies]
+aes-gcm = { version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
+base64 = "=0.22.1"
+dcap-qvl = { version = "=0.7.1", default-features = false, features = ["std", "ring", "default-x509"] }
+futures-util = { version = "=0.3.31", default-features = false, features = ["std", "async-await"] }
+hex = "=0.4.3"
+hkdf = { version = "=0.12.4", default-features = false }
+jsonschema = { version = "=0.64.0", default-features = false, features = ["arbitrary-precision"] }
+k256 = { version = "=0.13.4", default-features = false, features = ["std", "arithmetic", "ecdh"] }
+libc = "=0.2.177"
+rand_core = { version = "=0.6.4", features = ["getrandom"] }
+secrecy = "=0.10.3"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.149", features = ["float_roundtrip", "arbitrary_precision"] }
+serde_json_canonicalizer = "=0.3.2"
+sha2 = "=0.10.9"
+sha3 = "=0.10.8"
+thiserror = "=2.0.17"
+toml = { version = "=0.9.8", default-features = false, features = ["std", "serde", "parse"] }
+zeroize = { version = "=1.8.2", features = ["derive"] }
+
 [profile.release]
 lto = "thin"
 strip = true
