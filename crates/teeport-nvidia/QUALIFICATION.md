@@ -17,7 +17,7 @@ test operation. It uses the unmodified NVAT 2.1.0 native implementation at
 | Real framed helper and adversarial requests | 26 cases passed |
 | Historical GPU report | Signature, NVIDIA-rooted path, certificate usage/key sizes, signed nonce, exact device set and full requested chain-validity lease pass |
 | Full `LocalGpuVerifier::verify_evidence` | Actually invoked; unavailable offline OCSP denies complete appraisal |
-| Unchanged `eac515c` launcher and mandatory systemd VM | Pass; no syscall/device/network privilege exception |
+| Unmodified helper launcher and mandatory systemd VM | Pass; no syscall/device/network privilege exception |
 
 The historical RIM path check is current-time path verification, not revocation,
 conservative lease coverage or proof that the RIM matches the driver-590 report.
@@ -57,20 +57,11 @@ AS/CPU/FD/core limits itself. The VM additionally provides the mandatory
 read-only filesystem, private network/devices, empty capabilities and cgroup
 controls. Native stdout/stderr cannot enter the private result frame.
 
-## Immutable outputs
+## Immutable inputs and outputs
 
-* Helper:
-  `/nix/store/spc9kr2wv8s1vpgnsqm2pk4na4iw19dw-teeport-nvidia-offline-0.1.0/bin/teeport-nvidia-offline`
-* Helper SHA-256:
-  `b8c82de04fb1b2c5dd9a4daee45caf958e1a94eb5f0c96f62e0ea96622af5de7`
-* Qualification configuration SHA-256:
-  `e6e6c78b0a2f8752ceb3cb7b474922cd5ff7dead9f26f5ea8cf1f183040794c1`
-* Native SDK:
-  `/nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0`
-* Unmodified parent launcher:
-  `/nix/store/agn1abnlzpqym8gr4fapspv70h8vnvnv-teeport-helper-launcher-eac515c/bin/teeport-helper-launcher`
-* Passing VM:
-  `/nix/store/df32hp0jh7cidkg4763phshbiys9mh6w-vm-test-run-teeport-nvidia-offline-appraiser`
+The flake supplies the pinned native SDK and its packaged helper launcher.
+The helper embeds the selected immutable configuration path and SHA-256.
+Runtime findings bind that configuration and the executable's exact SHA-256.
 
 Source/fixture checksums and exact additional source-review scope are retained
 in `tests/nvat/offline-source-inventory.json`. The extra nvtrust source is
@@ -81,26 +72,15 @@ No service/JWKS endpoint was contacted.
 ## Reproduce
 
 ```sh
-nix build --impure --no-link --print-out-paths \
-  --file nix/nvat/offline-qualification.nix --arg vm false \
-  --argstr native \
-  /nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0
-
-nix build --impure --no-link --print-out-paths \
-  --file nix/nvat/offline-qualification.nix \
-  --argstr native \
-  /nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0 \
-  --argstr launcher \
-  /nix/store/agn1abnlzpqym8gr4fapspv70h8vnvnv-teeport-helper-launcher-eac515c/bin/teeport-helper-launcher
+nix build .#checks.x86_64-linux.nvidia-offline \
+  .#checks.x86_64-linux.nvidia-offline-containment \
+  --no-update-lock-file --no-link --print-build-logs
 ```
 
-Omit `native` to build the already pinned native closure from source. Production
-packaging supplies its reviewed immutable configuration to `offline-helper.nix`;
+Production packaging supplies its reviewed immutable configuration to `offline-helper.nix`;
 the default configuration is explicitly qualification-only.
 
-Content-free logs under `/tmp/opencode/teeport-nvat-native/`:
-`offline-appraiser-final-accepted.log`, `offline-appraiser-unit-accepted.log`,
-`offline-appraiser-vm-accepted.log`. The installed helper package also retains
+The installed helper package retains the content-free result
 `share/teeport-nvidia/qualification-tests.log`.
 
 ## Exact remaining requirements
@@ -123,10 +103,9 @@ Content-free logs under `/tmp/opencode/teeport-nvat-native/`:
 5. Reviewed authenticated CC-on/DevTools-off semantics and complete signed
    appraisal/collateral lifetimes. The selected V4 mapping does not provide all
    required state. Missing data denies `format_unsupported`, not success.
-6. Parent-owned root wiring: this C++ directory must be excluded from root
-   Cargo's `members = ["crates/*"]` wildcard (for example
-   `exclude = ["crates/teeport-nvidia"]`). It is built by Nix/CMake, not Cargo.
-   No root Cargo/lock/flake or existing NVAT files are changed here.
+6. The production broker, helper-result validation and admission path need
+   separate qualification. This C++ directory is excluded from Cargo's wildcard
+   members and is built by Nix/CMake.
 
 There were no serving requests, NRAS POSTs, credentials, inference calls,
 dependency patches, compiler upgrades or relaxed production properties.

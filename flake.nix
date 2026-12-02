@@ -41,6 +41,10 @@
       };
       nvatNative = import ./nix/nvat { inherit pkgs rustPlatform toolchain; };
       nvatCheck = import ./nix/nvat/check.nix { inherit pkgs; native = nvatNative; };
+      nvidiaOffline = import ./nix/nvat/offline-helper.nix {
+        inherit pkgs;
+        native = nvatNative;
+      };
       codecTests = import ./nix/codec-tests.nix {
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
@@ -62,6 +66,12 @@
       };
 
       checks.${system} = {
+        nvidia-offline = nvidiaOffline;
+        nvidia-offline-containment = import ./nix/nvat/offline-helper-vm.nix {
+          inherit pkgs;
+          helper = nvidiaOffline;
+          launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+        };
         dependency-inventory = import ./nix/check-dependency-inventory.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
