@@ -67,14 +67,18 @@ exec "$@"
     print(json.dumps({"exit_code": result.returncode,
                       "stdout_bytes": len(result.stdout), "stderr_bytes": len(result.stderr)}))
     if result.returncode:
-        # Harness failures use content-free classifications only.
-        for line in result.stdout.decode(errors="replace").splitlines():
-            if line.startswith("TEEPORT_TEST:"):
-                print(line)
         raise SystemExit(1)
-    checked = subprocess.run([sys.executable, str(HERE / "test_transport.py"), "--capture-dir", str(args.output)],
+    checked = subprocess.run([sys.executable, str(HERE / "test_transport.py"), "--capture-dir", str(args.output),
+                              "--summary-only"],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     print(json.dumps({"oracle_exit_code": checked.returncode}))
+    try:
+        summary = json.loads(checked.stdout)
+    except (ValueError, UnicodeError):
+        summary = {"failed_methods": ["oracle_report_error"]}
+        print(json.dumps(summary))
+        raise SystemExit(1)
+    print(json.dumps(summary, sort_keys=True))
     if checked.returncode:
         raise SystemExit("transport oracle failed")
 

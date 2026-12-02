@@ -9,6 +9,15 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 CAPTURE = HERE / "fixtures"
+PHASES = frozenset({
+    "serial", "reasoning", "reasoning-replay", "account-b", "account-a-again",
+    "profile-restart", "compaction", "post-compaction", "auto-seed", "auto-compaction",
+    "missing-done", "length", "invalid-tool-input", "retry-once", "unretryable",
+    "ambiguous-noretry", "cancel", "summary-agent", "header-timeout", "chunk-timeout",
+    "invalid-credential", "missing-credential", "choice-auto", "choice-none",
+    "choice-required", "choice-named", "bad-max-alias", "bad-reasoning",
+    "bad-parallel", "bad-stop", "bad-pattern",
+})
 
 
 def load(name):
@@ -257,9 +266,45 @@ class Transport(unittest.TestCase):
         self.assertGreaterEqual(self.summary["deniedOrigins"], 3)
 
 
+def summary_only():
+    """Report fixed oracle identifiers and numeric aggregates, never assertion text."""
+    result = unittest.TestResult()
+    unittest.defaultTestLoader.loadTestsFromTestCase(Transport).run(result)
+    known = frozenset(unittest.defaultTestLoader.getTestCaseNames(Transport))
+    failed = []
+    for test, _detail in result.failures + result.errors:
+        name = getattr(test, "_testMethodName", "")
+        failed.append(name if name in known else "oracle_setup_error")
+    counts = Counter()
+    elapsed = {}
+    try:
+        requests = load("requests.json")
+        for request in requests:
+            phase = request.get("phase")
+            counts[phase if isinstance(phase, str) and phase in PHASES else "unknown_phase"] += 1
+        messages = load("messages.json")
+        for name in ("header-timeout-elapsed-ms", "chunk-timeout-elapsed-ms"):
+            value = messages.get(name)
+            if type(value) is int and 0 <= value <= 180000:
+                elapsed[name] = value
+    except Exception:
+        # Malformed or partial captures fail the oracles; their payload stays private.
+        pass
+    print(json.dumps({
+        "oracle_tests": result.testsRun,
+        "failed_methods": sorted(set(failed)),
+        "phase_counts": dict(sorted(counts.items())),
+        "elapsed_ms": elapsed,
+    }, sort_keys=True))
+    return 0 if result.wasSuccessful() else 1
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture-dir", type=Path, default=CAPTURE)
+    parser.add_argument("--summary-only", action="store_true")
     args, remaining = parser.parse_known_args()
     CAPTURE = args.capture_dir.resolve()
+    if args.summary_only:
+        raise SystemExit(summary_only())
     unittest.main(argv=[sys.argv[0], *remaining])

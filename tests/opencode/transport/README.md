@@ -150,6 +150,20 @@ The fixture check needs only Python:
 python3 tests/opencode/transport/test_transport.py
 ```
 
+For content-free diagnostics on a fresh capture:
+
+```sh
+python3 tests/opencode/transport/test_transport.py \
+  --capture-dir /tmp/sdk-capture --summary-only
+python3 tests/opencode/transport/test_summary.py
+```
+
+Summary mode preserves the oracle exit status and prints only known failed
+method names, aggregate counts for allowlisted phases, and numeric timeout
+elapsed times. Unknown phases are counted under `unknown_phase`; incomplete
+captures report `oracle_setup_error`. Assertion text, exceptions, request
+content and credentials are not printed. The packaged runner uses this mode.
+
 Import the Nix expression with the repository's pinned `pkgs` and `src`.
 It returns the fixture check with `runtime`, `bun` and `runner` passthru values.
 In a disposable Linux VM with user namespaces enabled:
