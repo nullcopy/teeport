@@ -126,6 +126,11 @@ class Metadata(unittest.TestCase):
         self.assertEqual(self.report(value)["tool_state"], {"status": "timeout"})
         self.assertNotIn("denied_fixture_reads", self.report(value)["tool_state"])
 
+    def test_absent_sidecar_is_missing_not_a_cause_classification(self):
+        report = failure_report(b"", self.directory)
+        self.assertEqual(report["sdk_diagnostics"], {"status": "missing"})
+        self.assertEqual(report["sdk_failure"], {"classification": "unclassified"})
+
 
 if __name__ == "__main__":
     unittest.main()

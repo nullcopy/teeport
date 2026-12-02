@@ -194,14 +194,28 @@ without launching an SDK.
 ### SDK checkpoint and request metadata
 
 `sdk-diagnostics.json` is a separate content-free sidecar, not a request fixture
-or an oracle input. `diagnostic_metadata.ts` writes it atomically at checkpoint
-boundaries and fixture request/response events. Its vocabulary is fixed in
+or an oracle input. Checkpoint and fixture request/response transitions mutate
+bounded in-memory records only: no snapshots, serialization, disk I/O,
+background timers or periodic writes. Its vocabulary is fixed in
 `diagnostic-vocabulary.json`. Checkpoints cover import/setup, SDK creation,
 catalog discovery, prompt admission, session wait, title completion, context
 reads, main-request verification, profile/credential operations, compaction,
 cancellation, direct streams, retry-policy evaluation and disposal. Each records
 its known phase, running/completed/failed state, and bounded monotonic start and
 elapsed milliseconds. Running operations retain a null elapsed time.
+Step start clocks precede checkpoint bookkeeping. In-memory enum checks,
+allocation, clock reads and async wrappers still have observer effects;
+instrumentation does not establish causal closure for an intermittent failure.
+
+The sidecar is persisted atomically at explicit boundaries only: once after
+the first known failure is latched, once after its optional bounded context read,
+and once after the final capture-write checkpoint completes. A successful run
+has only the final write; a failed run has at most three. These explicit writes
+are outside the checkpoint they report. Normal fixture response construction
+never waits for a sidecar write.
+Hard termination can leave no sidecar; the reporter then emits the fixed
+`missing` status, which is not a cause classification. Parent-owned
+source/SDK/oracle stage events retain their existing flushed behavior.
 
 The first caught failure records only an allowlisted error kind and a branded
 harness ensure code. Codes are attached by object identity when the harness
@@ -214,7 +228,8 @@ enum, known phase, bounded tool-result count, relative start time, prepared
 fixture response status and elapsed time. Before parsing a body, its model/count
 are unknown; before constructing a response, its status is `pending` and its
 response elapsed time is null. A recorded 200 means the fixture constructed a
-response, **not** that the SDK received it or accepted a complete generation.
+response, **not** a client-received acknowledgment or evidence that the SDK
+accepted a complete generation.
 Known response statuses are 200, 400, 401 and 503. Model counts are computed from
 that same sequence. Original request bodies, headers, phase labels and oracle
 inventory are not rewritten.

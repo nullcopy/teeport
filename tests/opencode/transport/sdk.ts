@@ -194,9 +194,11 @@ async function main() {
   let failureContextAttempted = false
   const captureFailure = async (error: unknown) => {
     diagnostic.failed(error)
+    diagnostic.persist("failure")
     if (readFailureContext && !failureContextAttempted) {
       failureContextAttempted = true
       await diagnostic.failureContext(readFailureContext)
+      diagnostic.persist("failure-context")
     }
   }
   const titleBarrier = (sessionID: string) => {
@@ -436,11 +438,13 @@ async function main() {
       writeFileSync(output + "/summary.json", JSON.stringify({ phase, requests: requests.length, deniedOrigins,
         deniedSensitiveRequests, deniedDestinations }, null, 2) + "\n")
     })
+    diagnostic.persist("end")
   }
 }
 
 main().catch((error) => {
   diagnostic.failed(error)
+  diagnostic.persist("failure")
   let known = "sdk-failed"
   try { if (error?.code === "ERR_MODULE_NOT_FOUND") known = "dependency-missing" } catch {}
   console.log("TEEPORT_TEST:" + known + ":" + diagnostic.phaseName() + ":" + diagnostic.errorKind(error))

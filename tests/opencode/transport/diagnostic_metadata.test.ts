@@ -1,16 +1,18 @@
 import { expect, test, spyOn } from "bun:test"
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { DiagnosticMetadata, diagnosticFile } from "./diagnostic_metadata"
 import vocabulary from "./diagnostic-vocabulary.json"
 
 const CANARY = "PRIVATE_METADATA_CANARY"
 function fixture(phase = "serial") {
-  let latest: any
   const diagnostic = new DiagnosticMetadata(() => phase, (value) => {
     expect(JSON.stringify(value)).not.toContain(CANARY)
-    latest = value
   })
-  return { diagnostic, latest: () => latest }
+  return { diagnostic, latest: () => {
+    const value = diagnostic.snapshot()
+    expect(JSON.stringify(value)).not.toContain(CANARY)
+    return value
+  } }
 }
 
 test("checkpoint begins before work and records elapsed completion", async () => {
@@ -115,10 +117,80 @@ test("sidecar is written separately and SDK source parses without executing it",
   try {
     const diagnostic = new DiagnosticMetadata(() => "serial", diagnosticFile(directory + "/sdk-diagnostics.json"))
     diagnostic.check("main-request-verification", () => {})
+    expect(existsSync(directory + "/sdk-diagnostics.json")).toBe(false)
+    diagnostic.persist("end")
     expect(JSON.parse(readFileSync(directory + "/sdk-diagnostics.json", "utf8")).version).toBe(1)
     const transpiler = new Bun.Transpiler({ loader: "ts" })
     expect(transpiler.transformSync(readFileSync(new URL("./sdk.ts", import.meta.url), "utf8")).length).toBeGreaterThan(0)
   } finally { rmSync(directory, { recursive: true }) }
+})
+
+test("normal transitions never save, snapshot, or serialize; explicit boundaries save once", async () => {
+  const saves: any[] = []
+  const diagnostic = new DiagnosticMetadata(() => "serial", value => saves.push(value))
+  const snapshot = spyOn(diagnostic, "snapshot")
+  const serialize = spyOn(JSON, "stringify")
+  const stringifyCalls = serialize.mock.calls.length
+  let callsBeforeSnapshot = -1
+  try {
+    const token = diagnostic.begin("prompt")
+    const request = diagnostic.request("serial", undefined, NaN, performance.now())
+    diagnostic.identify(request, "fixture-main", 3)
+    diagnostic.responded(request, 200)
+    diagnostic.end(token)
+    await diagnostic.step("wait", async () => {})
+    diagnostic.check("context", () => {})
+    diagnostic.tools([])
+    diagnostic.toolStatus("unavailable")
+    // Exercise capped and rejected transitions as well as the ordinary handler.
+    for (let n = 0; n < 514; n++) diagnostic.begin("wait")
+    for (let n = 0; n < 130; n++) diagnostic.request("serial", "fixture-title", 0, performance.now())
+    diagnostic.begin(CANARY)
+    diagnostic.persist("failure")
+    diagnostic.persist("failure-context")
+    callsBeforeSnapshot = serialize.mock.calls.length
+    expect(saves).toHaveLength(0)
+    expect(snapshot).not.toHaveBeenCalled()
+    expect(callsBeforeSnapshot).toBe(stringifyCalls)
+    diagnostic.persist("end")
+    diagnostic.persist("end")
+    expect(saves).toHaveLength(1)
+  } finally { snapshot.mockRestore(); serialize.mockRestore() }
+
+  const failures: any[] = []
+  const failed = new DiagnosticMetadata(() => "serial", value => failures.push(value))
+  failed.failed(failed.error("title-completion-deadline"))
+  expect(failures).toHaveLength(0)
+  failed.persist("failure")
+  expect(failures).toHaveLength(1)
+  await failed.failureContext(async () => [])
+  expect(failures).toHaveLength(1)
+  failed.persist("failure-context")
+  expect(failures).toHaveLength(2)
+  failed.check("capture-write", () => {})
+  failed.persist("end")
+  for (let n = 0; n < 3; n++) {
+    failed.persist("failure")
+    failed.persist("failure-context")
+    failed.persist("end")
+  }
+  expect(failures).toHaveLength(3)
+  expect(failures[0].tool_state.status).toBe("not_attempted")
+  expect(failures[1].tool_state.status).toBe("ok")
+})
+
+test("checkpoint start precedes phase lookup and in-memory bookkeeping", () => {
+  let now = 10
+  const clock = spyOn(performance, "now").mockImplementation(() => now)
+  try {
+    const diagnostic = new DiagnosticMetadata(() => { now += 7; return "serial" }, () => {})
+    now = 20
+    const token = diagnostic.begin("prompt")
+    diagnostic.end(token)
+    const record = diagnostic.snapshot().checkpoints[0]
+    expect(record.start_ms).toBe(10)
+    expect(record.elapsed_ms).toBe(7)
+  } finally { clock.mockRestore() }
 })
 
 test("SDK checkpoint and ensure literals use the closed vocabulary", () => {
