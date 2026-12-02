@@ -1,6 +1,7 @@
 # Teeport design contract
 
-**Status: specification.** The daemon, admitted live model route, OpenCode
+**Status: [G1 design approved](review.md); implementation pending.**
+The daemon, admitted live model route, OpenCode
 integration, and NixOS package are not implemented or qualified. The
 [acceptance matrix](acceptance.md) is the authority for implementation results.
 

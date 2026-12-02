@@ -10,17 +10,17 @@ evidence schema, fixture rules, workflow suite and proposed budgets.
 **Design completeness** asks whether each requirement has an unambiguous owner,
 interface, test oracle, evidence plan and independent reviewer, with assumptions
 and blockers visible. Phase 1 review also checks repository/banner/README and
-the complete linked design set. Pending companion documents must be reviewed
-before that gate closes. Design approval is permission to attempt the next
+the complete linked design set. The [G1 review record](review.md) identifies the
+approved design revision. Design approval is permission to attempt the next
 phase, not runtime acceptance or route approval.
 
 **Runtime release acceptance** evaluates the exact candidate, dependencies,
 policy, platform and OpenCode version. The current bootstrap has no inference
 runtime and no approved route. Every matrix row currently has implementation
 status **UNIMPLEMENTED**, execution status **NOT RUN**, evidence **none**, and
-score **0**. These defaults apply individually to every row, including
-documentation requirements whose complete CI/review evidence is not yet
-available. Writing this plan changes none of those runtime grades.
+score **0** in the runtime matrix. These defaults apply individually to every
+row until candidate-specific release grading. The separate G1 review and
+documentation CI record do not constitute a runtime qualification bundle.
 
 ## Rubric and non-compensating gates
 

@@ -4,7 +4,7 @@
 
 A local, self-hostable Venice legacy-E2EE relay for OpenCode.
 
-**Status: design and implementation contract. The inference service is not
+**Status: [design reviewed](docs/design/review.md); the inference service is not
 implemented.** The design documents define acceptance criteria; they do not
 describe verified production capabilities.
 
