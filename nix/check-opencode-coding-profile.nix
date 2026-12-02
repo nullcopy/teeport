@@ -22,6 +22,22 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-3 --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-4
-  ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-4/verify-capture.ts
+  timeout 120 python3 -I ${src}/tests/opencode/transport/source.py --verify-tree ${transport.runtime}
+  OPENCODE_TEST_SOURCE=${transport.runtime} \
+    timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-3/dry-policy.ts > policy-report.json
+  OPENCODE_TEST_SOURCE=${transport.runtime} \
+    timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-4/offline.ts > offline-report.json
+  python3 - offline-report.json ${src}/tests/opencode/coding-profile/candidate-4/offline-evidence.json <<'PY'
+  import json, pathlib, sys
+  actual, expected = [json.loads(pathlib.Path(path).read_text()) for path in sys.argv[1:]]
+  assert actual == expected, "offline_contract_report_mismatch"
+  policy = json.loads(pathlib.Path("policy-report.json").read_text())
+  assert policy == {
+      "status": "pass", "candidate": 3, "native_policy_checks": 31,
+      "sdk_sessions": 0, "http_sends": 0,
+  }, "native_policy_report_mismatch"
+  print("native_bodies=14 rejected_mutations=38 sdk_sessions=0 http_sends=0")
+  PY
+  timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-4/verify-capture.ts
   touch "$out"
 ''

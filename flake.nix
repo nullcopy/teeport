@@ -95,6 +95,11 @@
         inherit pkgs;
         src = pkgs.lib.cleanSource self;
       };
+      opencodeCoding = import ./nix/check-opencode-coding-profile.nix {
+        inherit pkgs;
+        src = pkgs.lib.cleanSource self;
+        transport = opencodeTransport;
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -118,6 +123,7 @@
           native = nvatNative;
         };
         opencode-transport = opencodeTransport;
+        opencode-coding-profile = opencodeCoding;
         opencode-transport-vm = import ./nix/check-opencode-transport-vm.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
