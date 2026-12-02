@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "normalizations": [],
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "source_version": "2.4.3",
+  "bun_version": "1.4.4",
+  "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "sha256": {
+    "configuration.json": "5d5544b780def90fd83f380a93293321d3abb2b766c8d9cd75a9dbd413ae9c32",
+    "requests.json": "6653e3474f10bad944b8db956e226f447c94be5c6d6ebbe4b0ce926f8fe8e9a4",
+    "responses.json": "29e0cb588590fc146e48ddcb0c3050477d7ec31820336bd45f138316a8976d6e",
+    "cases.json": "dd4b38af7ab1b9914b01d2afcd060050fef64709b973ff69b29cb557c4eeb3b2",
+    "summary.json": "7d7181a039b2e4ff0695af538e1e47b2f72b429146a969fe435655075dbd610b",
+    "execution.json": "900ff259a3e344c0714b4c1e6c259009171cd7453033317c1068cba28ef182f4",
+    "outer-execution.json": "04379feb11bfa8ffbe596c367397d286297a8c9eb5f1fff003014f2e8f8cea15"
+  },
+  "missing_files": [],
+  "harness_sha256": {
+    "profile.json": "0a3edf807e8f6bdd078e025931276ef697f1744f2e2fdc46ed47af02c36babb9",
+    "sdk.ts": "ccb9126a0e3388ac6b3d0b6e45ff1228817000420c8d6108869b377c9b31f791",
+    "contract.ts": "1e1e3d6576860281acf47061ab4f1c45160e24331b0d39806f45813d41a2ea85",
+    "offline.ts": "fa2cf983e8eeb39e39f83a53049497a3b32925e4f8dbd431bafd33ea6ba055b3",
+    "offline-evidence.json": "3b3fa1dca34dcc20ed557488b5c841e809ffbb140c3dbfc32c9d151eb5b57fa8",
+    "verify-capture.ts": "2a0af733be72193bf3181945295461728d1f8efdbc494a1cd4f8a7b762f9f60e",
+    "../candidate-3/config.ts": "739639f38ca2fcaa46c5b30e5011873092fd5c026c0898aacf68adc8374b111b",
+    "../candidate-3/plan.json": "e2360a06c3099c7d55748f9175606a669f76cc02d79775b7a57cf6441f48000c",
+    "../candidate-3/profile.json": "7a1e856eb6e7a2aca8a968dd1fbe0e8fb1c8aaf069576a95df920404e29833fd",
+    "../candidate-3/dry-policy-evidence.json": "836fdd07a10c3e07695063d15795a6e5afa75f56c16ebcc6a232a7324b7c32f7",
+    "../configuration.json": "47ef9f0a83ee7d775cc70513d761f5ba765ad940a86a888fde3f1f58278910bd"
+  }
+}

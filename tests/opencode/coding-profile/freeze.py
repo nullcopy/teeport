@@ -37,6 +37,7 @@ def main():
         harness_files += ["config.ts", "dry-policy.ts", "dry-policy-evidence.json"]
     if args.candidate_4:
         harness_files = ["profile.json", "sdk.ts", "contract.ts", "offline.ts", "offline-evidence.json",
+                         "verify-capture.ts",
                          "../candidate-3/config.ts", "../candidate-3/plan.json", "../candidate-3/profile.json",
                          "../candidate-3/dry-policy-evidence.json", "../configuration.json"]
     manifest = {

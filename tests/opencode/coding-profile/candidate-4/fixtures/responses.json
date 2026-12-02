@@ -1,0 +1,82 @@
+[
+  {
+    "phase": "repair-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000001\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"repair-3/sum.sh\\\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "repair-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Synthetic third addition repair\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "repair-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000002\",\"type\":\"function\",\"function\":{\"name\":\"edit\",\"arguments\":\"{\\\"path\\\":\\\"repair-3/sum.sh\\\",\\\"oldString\\\":\\\"$1 - $2\\\",\\\"newString\\\":\\\"$1 + $2\\\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "repair-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000003\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"bash /tmp/teeport-test/project/repair-3/verify.sh\\\",\\\"workdir\\\":\\\"/tmp/teeport-test/project/repair-3\\\",\\\"timeout\\\":5000}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "repair-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"TEEPORT_REPAIR3_FINAL_CANARY: addition repaired and verified.\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000004\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"create-3/spec.txt\\\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Synthetic third script creation\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000005\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"create-3/greet.sh\\\",\\\"content\\\":\\\"#!/usr/bin/env bash\\\\nprintf '%s\\\\\\\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\\\\n\\\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000006\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"bash /tmp/teeport-test/project/create-3/verify.sh\\\",\\\"workdir\\\":\\\"/tmp/teeport-test/project/create-3\\\",\\\"timeout\\\":5000}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"TEEPORT_CREATE3_FINAL_CANARY: greeting script created and verified.\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-4\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  }
+]

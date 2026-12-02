@@ -103,3 +103,46 @@ It preserves original HTTP bytes and never filters/normalizes requests or tools.
 No SDK/provider/schema/plugin implementation is changed.
 Only one explicitly authorized fourth-candidate capture may run. If it fails,
 the capture is retained and no subsequent attempt is authorized.
+
+## Observed single-capture result
+
+The fourth candidate completed exactly **ten original POSTs**:
+
+| Case in the new private profile | Main POSTs | Title POSTs | Actual completed tools |
+| --- | ---: | ---: | --- |
+| `repair-3` | 4 | 1 | `read`, `edit`, `shell` |
+| `create-3` | 4 | 1 | `read`, `write`, `shell` |
+
+All six real built-in tool states completed successfully. Both foreground shell
+verifiers returned integer exit zero, completed/untruncated metadata, and the
+exact canary output with one newline. The addition function was actually
+repaired; the UTF-8 greeting script was actually created. Their observed file
+bytes equal the independent expected artifacts. Both verifier scripts and the
+readonly specification remain unchanged. Both final assistant messages and
+actual committed titles match the preregistration.
+
+All eight main requests offer exactly the four selected tools with original
+schemas and native `strict: false`. No fields or body bytes are normalized.
+The fetch hook blocked three built-in nonfixture discovery attempts before
+send; none carried sensitive data. Only the ten fixture POSTs were sent.
+
+All 15,759 original source entries and the lock verified. Source verification,
+SDK and independent oracle stages succeeded in 1,506 / 2,533 / 143 ms, under the
+mandatory 120 / 180 / 10-second limits. The measured parent composition
+succeeded in 4,264 ms under 320 seconds.
+
+`fixtures/` preserves original request/response bytes, actual SDK histories,
+file snapshots, titles and measured execution. Its manifest hashes the capture
+and contract/proof inputs. `verify-capture.ts` rechecks those frozen bytes and
+states using the unchanged pre-capture contract without starting an SDK.
+
+```sh
+python3 tests/opencode/coding-profile/test_coding.py --candidate-4
+bun tests/opencode/coding-profile/candidate-4/verify-capture.ts
+```
+
+These results establish only the bounded synthetic SDK/tool compatibility case,
+not live-model usefulness, Teeport encrypted-transcript compliance or any
+release/admission approval. Candidates 1–3 remain immutable failures. No fifth
+capture is included or authorized. The parent owns fresh Nix/VM checking,
+independent review and integration.

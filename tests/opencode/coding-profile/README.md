@@ -196,3 +196,11 @@ file checks follow the pinned source. Configuration, two-case plan and the
 31-decision permission proof are reused unchanged in a fresh isolated profile.
 See `candidate-4/README.md` and its hash-bound offline report. Candidates 1–3
 remain immutable harness-error evidence, not upstream failure claims.
+
+The fourth candidate's one capture completed exactly ten POSTs and six real
+serial tool rounds, with both shell verifiers exiting zero, expected repaired/
+created file bytes, unchanged readonly inputs and two committed titles.
+Its immutable capture is under `candidate-4/fixtures/`. This is bounded
+synthetic compatibility evidence only; no TOOL-04/05, V14, G2, live inference
+or deployment approval is claimed. The extended pure Nix static check is left
+for parent review/execution; it was not rerun for this candidate.

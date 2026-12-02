@@ -1,0 +1,34 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_bytes": 729,
+  "stderr_bytes": 0,
+  "elapsed_ms": 4264,
+  "outer_limit_seconds": 320,
+  "stages": [
+    {
+      "exit_code": 0,
+      "stage": "source-verification",
+      "timed_out": false,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "elapsed_ms": 1506
+    },
+    {
+      "exit_code": 0,
+      "stage": "sdk",
+      "timed_out": false,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "elapsed_ms": 2533
+    },
+    {
+      "exit_code": 0,
+      "stage": "oracle",
+      "timed_out": false,
+      "stdout_bytes": 81,
+      "stderr_bytes": 0,
+      "elapsed_ms": 143
+    }
+  ]
+}
