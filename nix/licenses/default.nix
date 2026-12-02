@@ -1,4 +1,4 @@
-{ pkgs }:
+{ pkgs, inventory ? null }:
 let
   manifest = builtins.fromJSON (builtins.readFile ./manifest.json);
   archiveSources = builtins.filter (s: s.kind != "git-files") manifest.sources;
@@ -51,6 +51,8 @@ pkgs.runCommand "teeport-pinned-upstream-notices" {
   python3 nix/licenses/collect.py \
     --archive-map ${archiveMap} \
     --file-map ${fileMap} \
+    ${pkgs.lib.optionalString (inventory != null)
+      "--inventory ${inventory}/dependency-inventory.json"} \
     --output "$TMPDIR/pinned-notices"
   mv "$TMPDIR/pinned-notices" "$out"
 ''

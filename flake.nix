@@ -80,7 +80,10 @@
           inherit pkgs;
           native = nvatNative;
         };
-        license-notices = import ./nix/licenses { inherit pkgs; };
+        license-notices = import ./nix/licenses {
+          inherit pkgs;
+          inventory = dependencyInventory;
+        };
         license-inventory = pkgs.runCommand "teeport-license-inventory" {
           nativeBuildInputs = [ pkgs.python3 ];
         } ''

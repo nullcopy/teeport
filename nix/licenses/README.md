@@ -14,6 +14,10 @@ Linux workspace all-feature normal/build/dev graph and the separately locked
 Regorus FFI graph. Features and the resolution fingerprints are retained.
 Local Teeport packages are not third-party packages.
 
+The root flake's notice bundle validates the current all-feature dependency
+inventory and records its exact lock digest in `receipt.json`. A standalone
+collector without `--inventory` records no candidate-lock binding.
+
 The root inventory at revision
 `062cca0e8b876aa0dc6852477b13298365a023bb` has 492 packages: 479 third-party
 and 13 local packages, including `teeport-nvidia-broker`. Its lock SHA-256 is
