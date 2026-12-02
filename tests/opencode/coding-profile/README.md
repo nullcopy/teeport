@@ -7,8 +7,8 @@ encrypted transcript emulation or prove model compliance.
 
 The fourth candidate passes ten original requests and six real serial tool
 rounds. The first three candidates retain their failed captures. Fresh parent
-Nix contract checks pass; codec/schema-worker and parent VM qualification remain
-separate.
+Nix contract checks and contained codec/crypto replay pass. Fresh SDK VM and
+encrypted model-compliance qualification remain separate.
 
 ## Preregistered cases
 
@@ -209,3 +209,19 @@ or deployment approval is claimed. The pure Nix check independently passes
 27 Python test executions, all source checks, 31 native permission decisions,
 the 14-body/38-mutation audit and the retained ten-request/six-round contract.
 It starts no SDK sessions and makes no HTTP sends.
+
+## Retained-body codec/crypto replay
+
+`nix build .#checks.x86_64-linux.opencode-coding-codec --no-update-lock-file
+--no-link --print-build-logs` passes the contained VM. It prepares all ten
+original `body_utf8` values with the current codec and mandatory immutable
+schema worker. Six synthetic call completions and four synthetic text
+completions pass real crypto/wire decryption and protected validation.
+Names, exact JCS arguments, unique call IDs, models and finish reasons are
+checked. No SDK session or model is executed by this replay.
+
+The VM retains private networking/devices, empty capabilities, a readonly
+filesystem and the existing worker ceilings. Its 90-second service limit is an
+aggregate test budget, not a larger worker deadline. The successful replay
+establishes input/output component compatibility, not observed encrypted model
+compliance, fresh SDK execution, admission or release qualification.

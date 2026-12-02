@@ -77,7 +77,7 @@ These results do not establish functional admission.
 | Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
 | Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
 | OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 48 runner/source/reporting/transport tests pass | Only builtin `read` profile; latest staged VM fails during SDK execution; ambiguous retries, real daemon integration and admitted live workflows |
-| OpenCode coding tools | Fourth offline SDK candidate passes ten original requests and six real `read`/`edit`/`write`/`shell` rounds; independent source review and pure Nix contract check pass | Teeport codec/schema-worker replay, fresh parent VM, encrypted model compliance and admitted live workflows |
+| OpenCode coding tools | Fourth offline SDK candidate passes ten original requests and six real `read`/`edit`/`write`/`shell` rounds; reviewed Nix contract check and contained codec/crypto replay pass | Fresh SDK VM, encrypted model compliance and admitted live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
 at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
@@ -349,6 +349,15 @@ contract. That check starts no SDK sessions or HTTP sends. The original
 47-request suite's intermittent failure remains open. Neither this mocked
 coding result nor static workflow repairs qualify encrypted model compliance,
 TOOL-04/05, V14, G2 or an admitted live workflow.
+
+At `d372298`, the separate contained `opencode-coding-codec` VM passes all ten
+original bodies directly through the current codec and mandatory immutable
+schema worker. Six explicitly synthetic call completions and four synthetic
+text completions pass real crypto/wire decryption and protected validation,
+including exact names/JCS arguments, model, finish reason and unique call IDs.
+The service retains private networking/devices, empty capabilities, a readonly
+filesystem and unchanged worker limits. This replays retained inputs; it does
+not start SDK sessions, execute a model or establish encrypted model compliance.
 
 Complete 503 responses with `X-Should-Retry: false` produce one attempt.
 Header and chunk timeouts each produce four attempts; missing `[DONE]` is
