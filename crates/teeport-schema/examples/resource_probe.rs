@@ -39,6 +39,38 @@ fn main() {
             assert!(resource::allocated_bytes() < resource::ALLOCATION_BYTES);
             println!("address-space reservation denied");
         }
+        "limits" => {
+            for (kind, expected) in [
+                (libc::RLIMIT_CORE, 0),
+                (libc::RLIMIT_FSIZE, 0),
+                (libc::RLIMIT_CPU, resource::CPU_SECONDS),
+                (libc::RLIMIT_AS, resource::ADDRESS_SPACE_BYTES),
+                (libc::RLIMIT_STACK, 8 * 1024 * 1024),
+            ] {
+                // getrlimit is intentionally unavailable after confinement.
+                // prlimit cannot inspect or raise limits either.
+                let mut current = libc::rlimit {
+                    rlim_cur: 0,
+                    rlim_max: 0,
+                };
+                assert_eq!(unsafe { libc::getrlimit(kind, &mut current) }, -1);
+                assert_eq!(
+                    std::io::Error::last_os_error().raw_os_error(),
+                    Some(libc::EPERM)
+                );
+                let raised = libc::rlimit {
+                    rlim_cur: expected + 1,
+                    rlim_max: expected + 1,
+                };
+                assert_eq!(unsafe { libc::setrlimit(kind, &raised) }, -1);
+                assert_eq!(
+                    std::io::Error::last_os_error().raw_os_error(),
+                    Some(libc::EPERM)
+                );
+            }
+            assert!(resource::allocated_bytes() < resource::ALLOCATION_BYTES);
+            println!("resource-limit changes denied");
+        }
         "network-and-files" => {
             assert!(std::net::TcpStream::connect("127.0.0.1:9").is_err());
             assert!(std::fs::read("/etc/passwd").is_err());

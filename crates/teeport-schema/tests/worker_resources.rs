@@ -189,3 +189,15 @@ fn compile_only_is_not_a_validation_or_admission_result() {
     valid(r#"{"type":"object","required":["x"]}"#, "", true);
     valid(r#"{"type":"object","required":["x"]}"#, "{}", false);
 }
+
+#[test]
+fn worker_rejects_configuration_arguments_without_output() {
+    let output = Command::new(env!("CARGO_BIN_EXE_teeport-schema-worker"))
+        .arg("--disable-limits")
+        .env_clear()
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(output.stderr.is_empty());
+}

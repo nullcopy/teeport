@@ -32,6 +32,7 @@ in pkgs.runCommand "teeport-schema-resource-limits" {
       ("cpu", -signal.SIGKILL),
       ("address-space", 0),
       ("network-and-files", 0),
+      ("limits", 0),
   ]:
       result = subprocess.run([probe, mode], capture_output=True, timeout=5)
       assert result.returncode == expected, (mode, result.returncode)
