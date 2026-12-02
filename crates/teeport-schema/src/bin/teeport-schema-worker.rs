@@ -90,7 +90,7 @@ fn run() -> Result<(), ()> {
 
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
-    if run().is_err() {
+    if std::env::args_os().nth(1).is_some() || run().is_err() {
         // The supervisor observes failure, not nested library messages.
         std::process::exit(1);
     }

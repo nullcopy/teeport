@@ -129,12 +129,16 @@ collection. Its native build, authenticated CC-mode/DevTools mapping, zero-leewa
 validity checks, bounded transport and private IPC remain unqualified.
 
 The schema wrapper's accepted numeric domain has dedicated tests, including a
-documented standalone engine limitation. Full compiler/meta-schema resource
-reservation, source-path work-bound justification and real OpenCode schema
-qualification remain open; see
+documented standalone engine limitation. Structural charges include empty and
+boolean branches, and first-use `allOf` name merging. A cold compiler/meta-schema
+worker enforces 64 MiB cumulative allocation requests, 256 MiB address space,
+2 CPU seconds, and no file/network access. Adversarial resource probes and the
+cold compiler corpus pass. Production supervisor wiring, independent review and
+real OpenCode schema qualification remain open; see
 [schema qualification](../../crates/teeport-schema/QUALIFICATION.md).
 
 These gaps do not authorize dependency patches, disabled checks, weaker
-admission, plaintext fallback or a deployment-ready label. Once the required
-route evidence is available, qualification resumes with the remaining
-[Phase 2 gates](../design/execution.md#phase-2--thin-admitted-routecryptocodec-slice).
+admission, plaintext fallback or a deployment-ready label. Offline verifier and
+resource qualification proceeds without live route evidence. The live admission
+and model-workflow [Phase 2 gates](../design/execution.md#phase-2--thin-admitted-routecryptocodec-slice)
+cannot pass without that evidence.

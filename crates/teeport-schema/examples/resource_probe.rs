@@ -43,6 +43,22 @@ fn main() {
             assert!(std::net::TcpStream::connect("127.0.0.1:9").is_err());
             assert!(std::fs::read("/etc/passwd").is_err());
             assert!(std::process::Command::new("/bin/true").status().is_err());
+            let arguments = [c"/bin/true".as_ptr(), std::ptr::null()];
+            let environment = [std::ptr::null()];
+            assert_eq!(
+                unsafe {
+                    libc::execve(
+                        c"/bin/true".as_ptr(),
+                        arguments.as_ptr(),
+                        environment.as_ptr(),
+                    )
+                },
+                -1
+            );
+            assert_eq!(
+                std::io::Error::last_os_error().raw_os_error(),
+                Some(libc::EPERM)
+            );
             assert!(resource::allocated_bytes() < resource::ALLOCATION_BYTES);
             println!("network, file opens and exec denied");
         }
