@@ -518,38 +518,50 @@ fn schemas_fail_dialect_numeric_graph_and_work_checks_before_preparation() {
     }
     let raw = r#"{"model":"m","messages":[{"role":"user","content":""}],"tools":[{"type":"function","function":{"name":"x","parameters":{"type":"object","default":{"x":0.100000000000000005}}}}]}"#;
     assert!(ValidatedRequest::parse(raw.as_bytes(), Limits::default()).is_err());
-    let mut l = Limits::default();
-    l.schema_validation_steps = 1;
+    let l = Limits {
+        schema_validation_steps: 1,
+        ..Limits::default()
+    };
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&with_tool()).unwrap(), l).is_err());
 }
 
 #[test]
 fn finite_limits_are_enforced_without_truncating() {
     let bytes = serde_json::to_vec(&plain()).unwrap();
-    let mut l = Limits::default();
-    l.transcript_bytes = SYSTEM_INSTRUCTION.len() as u64;
+    let l = Limits {
+        transcript_bytes: SYSTEM_INSTRUCTION.len() as u64,
+        ..Limits::default()
+    };
     assert!(ValidatedRequest::parse(&bytes, l).is_err());
-    let mut l = Limits::default();
-    l.messages = 1;
+    let l = Limits {
+        messages: 1,
+        ..Limits::default()
+    };
     let mut v = plain();
     v["messages"]
         .as_array_mut()
         .unwrap()
         .push(json!({"role":"user","content":"x"}));
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&v).unwrap(), l).is_err());
-    let mut l = Limits::default();
-    l.message_bytes = 30;
+    let l = Limits {
+        message_bytes: 30,
+        ..Limits::default()
+    };
     assert!(ValidatedRequest::parse(&bytes, l).is_err());
-    let mut l = Limits::default();
-    l.schema_nodes = 1;
-    l.schema_nodes_per_tool = 1;
-    l.schema_properties = 1;
-    l.schema_collection_entries = 1;
-    l.schema_reference_edges = 1;
-    l.schema_reference_hops = 1;
+    let l = Limits {
+        schema_nodes: 1,
+        schema_nodes_per_tool: 1,
+        schema_properties: 1,
+        schema_collection_entries: 1,
+        schema_reference_edges: 1,
+        schema_reference_hops: 1,
+        ..Limits::default()
+    };
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&with_tool()).unwrap(), l).is_err());
-    let mut l = Limits::default();
-    l.json_depth += 1;
+    let l = Limits {
+        json_depth: Limits::default().json_depth + 1,
+        ..Limits::default()
+    };
     assert_eq!(ValidatedRequest::parse(&bytes, l).err(), Some(Error::Limit));
 }
 
@@ -746,8 +758,10 @@ fn transcript_limit_checks_actual_escaping_and_instruction_bytes() {
     let p = parse(&v).unwrap();
     let actual = p.encoded_bytes() as u64;
     let bytes = serde_json::to_vec(&v).unwrap();
-    let mut l = Limits::default();
-    l.transcript_bytes = actual;
+    let mut l = Limits {
+        transcript_bytes: actual,
+        ..Limits::default()
+    };
     assert_eq!(
         ValidatedRequest::parse(&bytes, l.clone())
             .unwrap()
@@ -850,10 +864,12 @@ fn original_schema_and_argument_decimal_spellings_retain_exact_semantics() {
 fn narrowed_plaintext_and_argument_limits_and_cancellation_deny_release() {
     use std::sync::atomic::AtomicBool;
     let raw = serde_json::to_vec(&plain()).unwrap();
-    let mut l = Limits::default();
     // Keep foundation's argument/plaintext relationship valid while lowering
     // the channel allowance enough to reject separately decrypted reasoning.
-    l.plaintext_bytes = 65536;
+    let l = Limits {
+        plaintext_bytes: 65536,
+        ..Limits::default()
+    };
     let p = ValidatedRequest::parse(&raw, l).unwrap().prepare_test();
     assert!(p
         .validate(generation(
@@ -868,9 +884,11 @@ fn narrowed_plaintext_and_argument_limits_and_cancellation_deny_release() {
             &AtomicBool::new(true)
         )
         .is_err());
-    let mut l = Limits::default();
-    l.argument_bytes = 2;
-    l.argument_string_bytes = 2;
+    let l = Limits {
+        argument_bytes: 2,
+        argument_string_bytes: 2,
+        ..Limits::default()
+    };
     let p = ValidatedRequest::parse(&serde_json::to_vec(&with_tool()).unwrap(), l)
         .unwrap()
         .prepare_test();
@@ -962,22 +980,28 @@ fn syntactically_complete_output_cannot_cross_abnormal_wire_termination() {
 
 #[test]
 fn public_integer_controls_obey_numeric_limits_even_with_large_token_configuration() {
-    let mut l = Limits::default();
-    l.output_tokens = 9007199254740993;
-    l.context_tokens = l.output_tokens;
+    let l = Limits {
+        output_tokens: 9007199254740993,
+        context_tokens: 9007199254740993,
+        ..Limits::default()
+    };
     let mut v = plain();
     v["max_tokens"] = json!(9007199254740993u64);
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&v).unwrap(), l).is_err());
-    let mut l = Limits::default();
-    l.number_token_bytes = 1;
-    l.number_mantissa_digits = 1;
+    let l = Limits {
+        number_token_bytes: 1,
+        number_mantissa_digits: 1,
+        ..Limits::default()
+    };
     v["max_tokens"] = json!(12);
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&v).unwrap(), l.clone()).is_err());
     v["max_tokens"] = json!(1);
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&v).unwrap(), l).is_ok());
-    let mut l = Limits::default();
-    l.argument_bytes = 2;
-    l.argument_string_bytes = 2;
+    let l = Limits {
+        argument_bytes: 2,
+        argument_string_bytes: 2,
+        ..Limits::default()
+    };
     v["max_tokens"] = json!(123);
     v["temperature"] = json!(0.1);
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&v).unwrap(), l).is_ok());
