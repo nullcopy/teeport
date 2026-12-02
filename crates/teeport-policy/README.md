@@ -17,6 +17,9 @@ Policy data and diagnostic success cannot authorize inference.
   bytes, production purpose, matching root-owned deployment floor, immutable
   artifact inventory and current host clock. `recheck` checks the current floor,
   policy validity and clock continuity again. Neither method admits a route.
+- `InstalledPolicy::match_cpu_binding` and `match_cpu_policy` return bounded,
+  match-only CPU findings from actual authenticated verifier objects. They do
+  not return a route handle, recheck live clock/floor state, or authorize inference.
 
 Policy files must be root-owned regular files with no write bits. Ancestors must
 be root-owned and not group/other writable, except the exact ordinary root-owned
@@ -55,7 +58,11 @@ Connection-time DNS/address/TLS enforcement belongs to the transport.
 
 Measurement profiles pin exact MRTD/RTMRs, TD attributes, quote format, replay
 verifier, required GPU count, pre-system-ready device-evidence binding and KMS
-roots. Custody profiles pin provider/release/TLS approval artifacts and finite
+roots. They also require `vm_config_sha256`, `mr_system`, `mr_aggregated` and
+`key_provider_info_sha256`: nonzero lowercase SHA-256 reference values for the
+exact VM-configuration bytes, official AppInfo system/aggregate measurements,
+and measured key-provider payload respectively.
+Custody profiles pin provider/release/TLS approval artifacts and finite
 key lifetime. Serving profiles enumerate plaintext hops, measured identity
 enforcement and protected forwarding/channel reviews. Source revisions are
 nonzero lowercase 40- or 64-hex immutable revisions, not mutable tags.
@@ -87,6 +94,73 @@ runtime generation/cancellation coordination, production transport/release
 integration and independent/live qualification
 remain required. Structural approvals and private lifecycle fixtures do not
 complete those gates.
+
+## CPU matching scope
+
+`match_cpu_binding` requires a real `teeport_attestation::VerifiedCpu` by
+reference, a runtime `ContextId`, canonical secp256k1 public key and expected
+32-byte challenge. The exact route selects one legacy layout; no automatic
+fallback or caller-selected layout is supported. All 64 authenticated REPORTDATA
+bytes must equal the crypto component's independently computed expected bytes.
+V1 rejects an extraneous SPKI input; V2 requires one. Neither accepts echoed
+nonce fields, provider flags or canonical ACI matching as substitutes.
+
+`CpuBindingFindings` privately binds quote SHA-256, normalized expected-key
+SHA-256, challenge, optional SPKI digest, selected layout, route, installed
+policy SHA-256/epoch, request context and the CPU verifier's appraisal interval.
+The fingerprint identifies the exact expected key; the legacy quote commitment
+still has Ethereum's 160-bit address collision-resistance limitation, not a
+256-bit public-key commitment. Dispatch must use that exact canonical key.
+V2 byte equality does not authenticate the attested TLS channel or its custody.
+
+These comparisons do not generate or establish provenance/freshness of a
+challenge. A runtime context ID is an opaque partition, not credential
+authentication or a live request check. The QVL interval is the interval supplied
+to the CPU verifier, not a statement about current host-clock health.
+`matches_request` compares expectations only, including the optional SPKI digest.
+
+`match_cpu_policy` additionally requires the real, privately constructible
+`boot::MeasurementFindings` produced after CPU-bound official replay and complete
+OS-image verification. CPU, binding and replay quote hashes must agree; the
+binding's appraisal interval must agree with the supplied CPU object. Route and
+workload must resolve under the same installed policy fingerprint/epoch.
+The measurement profile is selected by the workload's digest from the retained
+immutable installed snapshot, rehashed and parsed internally. Public
+`validate_profile` output or caller-supplied profile bytes cannot replace it.
+
+The comparison checks every MRTD/RTMR, TD attributes, supported quote format,
+exact VM-config digest, OS-image/compose references and the official AppInfo
+`mr_system`/`mr_aggregated` fields. It checks the measured key-provider payload's
+exact SHA-256, without inventing a new replay or measurement algorithm.
+A matched configuration digest identifies the checked configuration bytes; it
+does not turn unmeasured annotations into hardware-authenticated state.
+The profile's replay-verifier pin must match the route's selected verifier pin.
+Expected verifier/package pins do not prove a particular running helper's bytes.
+Required GPU count and KMS-root pins remain expected policy requirements, not
+authenticated device counts, attachment, root signatures or key custody.
+
+`CpuPolicyFindings` retains the binding, profile/workload/policy approval pins,
+expected replay-verifier identity, event-log/config digests and expected GPU/KMS
+requirements. Both finding types have private fields and no serialization,
+deserialization, cloning or formatting implementation. Fixed `CpuPolicyGap`
+values explicitly retain freshness, live clock/floor, artifact/full-lease
+validity and request/credential checks, container enforcement, custody,
+KMS authentication, GPU state/count,
+CPU–GPU relationship, serving path and verifier execution identity gaps.
+There is no conversion from findings to admission or inference capability.
+
+Default tests use independent literal comparison vectors, not fabricated
+`VerifiedCpu` or `MeasurementFindings` values. Two separately ignored historical
+QVL negative tests require `TEEPORT_POLICY_CPU_COLLATERAL` to name an immutable
+root-owned copy of the pinned attestation crate's public
+`tdx_quote_collateral.json` fixture. Its exact digest is checked before the real
+production-root QVL authenticates the stored quote at the fixture's historical
+interval. Run the library test binary with
+`cpu::tests::authentic_stored_qvl --ignored`. These tests require neither a live
+clock nor network access and do not establish current evidence freshness.
+No stored authenticated positive bound-key/nonce fixture or matching full
+OS-image bundle is enrolled. A complete positive CPU/workload comparison and
+fresh real-route ATT-02/ATT-03 qualification remain unrun and required.
 
 ## Privileged floor deployment
 
@@ -152,8 +226,10 @@ root VM with all of these explicit prerequisites:
   `teeport-policy-floor` binary in an immutable root-owned Nix store package.
 
 Build the library test executable with `cargo test -p teeport-policy --lib
---no-run`, then execute that binary in the provisioned VM with
-`--ignored --test-threads=1`. The `files::privileged_tests::` tests cover real
+--no-run`, then execute that binary twice in the provisioned VM with the filters
+`files::privileged_tests:: --ignored --test-threads=1` and
+`floor::privileged_tests:: --ignored --test-threads=1`.
+The `files::privileged_tests::` tests cover real
 Nix-store/VM-file reads, mode-0600 floor acceptance, epoch/digest checks,
 symlinks in each tested path component, writable ancestors/files, nonroot
 ownership, directories and nonblocking FIFO rejection. They explicitly test

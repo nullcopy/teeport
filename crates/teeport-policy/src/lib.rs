@@ -16,6 +16,7 @@
 //! let policy: teeport_policy::Policy = serde_json::from_str("{}").unwrap();
 //! ```
 
+mod cpu;
 mod diagnostic;
 mod files;
 pub mod floor;
@@ -27,6 +28,9 @@ mod timestamp;
 #[cfg(test)]
 mod vm_fixture;
 
+pub use cpu::{
+    CpuBindingFindings, CpuBindingLayout, CpuPolicyError, CpuPolicyFindings, CpuPolicyGap,
+};
 pub use diagnostic::{DiagnosticReport, MissingProperty};
 pub use files::{ArtifactKind, ArtifactReference, InstalledPolicy};
 pub use profiles::{validate_profile, ProfileKind};

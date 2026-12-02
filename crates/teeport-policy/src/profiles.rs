@@ -16,19 +16,23 @@ pub enum ProfileKind {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Measurement {
+pub(crate) struct Measurement {
     schema: String,
     id: Identifier,
     tee: String,
-    quote_format: String,
-    mrtd: String,
-    rtmrs: [String; 4],
-    td_attributes: String,
-    os_event_replay: PolicyDigest,
-    expected_gpu_count: u64,
+    pub(crate) quote_format: String,
+    pub(crate) mrtd: String,
+    pub(crate) rtmrs: [String; 4],
+    pub(crate) td_attributes: String,
+    pub(crate) os_event_replay: PolicyDigest,
+    pub(crate) vm_config_sha256: PolicyDigest,
+    pub(crate) mr_system: PolicyDigest,
+    pub(crate) mr_aggregated: PolicyDigest,
+    pub(crate) key_provider_info_sha256: PolicyDigest,
+    pub(crate) expected_gpu_count: u64,
     gpu_identity_binding: String,
     system_ready_event: String,
-    allowed_kms_roots: Vec<PolicyDigest>,
+    pub(crate) allowed_kms_roots: Vec<PolicyDigest>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,6 +82,10 @@ pub fn validate_profile(kind: ProfileKind, bytes: &[u8]) -> Result<(), Error> {
     checked(kind, bytes, None)
 }
 
+pub(crate) fn measurement(bytes: &[u8]) -> Result<Measurement, Error> {
+    checked(ProfileKind::Measurement, bytes, None)?;
+    decode(bytes)
+}
 pub(crate) fn checked(
     kind: ProfileKind,
     bytes: &[u8],
@@ -213,7 +221,11 @@ pub(crate) mod tests {
                 json!({
                     "schema":"teeport.measurement.v1","id":"measurement","tee":"tdx","quote_format":"tdx-v4",
                     "mrtd":"1".repeat(96),"rtmrs":["1".repeat(96),"2".repeat(96),"3".repeat(96),"4".repeat(96)],
-                    "td_attributes":"0000000000000000","os_event_replay":digest(),"expected_gpu_count":1,
+                    "td_attributes":"0000000000000000","os_event_replay":digest(),
+                    "vm_config_sha256":"2".repeat(64),"mr_system":"3".repeat(64),
+                    "mr_aggregated":"4".repeat(64),
+                    "key_provider_info_sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                    "expected_gpu_count":1,
                     "gpu_identity_binding":"replayed-pre-system-ready-device-evidence",
                     "system_ready_event":"system-ready","allowed_kms_roots":[digest()]
                 }),

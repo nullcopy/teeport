@@ -48,7 +48,7 @@ pub struct InstalledPolicy {
     clock: ClockSample,
     // Exact checked profile bytes are retained, never reopened by an evidence
     // supplied path or replaced by an unpinned profile at appraisal time.
-    _profiles: ProfileSnapshots,
+    profiles: ProfileSnapshots,
 }
 
 impl InstalledPolicy {
@@ -81,7 +81,7 @@ impl InstalledPolicy {
             digest: expected,
             floor_path: floor_path.to_owned(),
             clock,
-            _profiles: profiles,
+            profiles,
         })
     }
     pub fn policy(&self) -> &Policy {
@@ -89,6 +89,19 @@ impl InstalledPolicy {
     }
     pub fn digest(&self) -> PolicyDigest {
         self.digest
+    }
+
+    pub(crate) fn measurement_profile(
+        &self,
+        digest: PolicyDigest,
+    ) -> Result<profiles::Measurement, Error> {
+        let (_, _, bytes) = self
+            .profiles
+            .iter()
+            .find(|(kind, hash, _)| *kind == ProfileKind::Measurement && *hash == digest)
+            .ok_or(Error::Invalid)?;
+        digest.verify_bytes(bytes)?;
+        profiles::measurement(bytes)
     }
 
     /// Missing, unreadable or changed floor state and clock continuity failures
