@@ -9,11 +9,13 @@ use dstack_types::{sha256sum, ImageInfo, TdxAttestationVariant, VmConfig};
 use dstack_verifier::{CvmVerifier, VerificationDetails};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, path::PathBuf, sync::Arc, time::Duration};
+use std::os::unix::fs::PermissionsExt;
 
 /// A complete launcher-provisioned image; no request can supply a file path.
 pub struct ProvisionedImage {
     digest: [u8; 32],
     files: BTreeMap<String, Vec<u8>>,
+    store_paths: BTreeMap<String, PathBuf>,
 }
 
 impl ProvisionedImage {
@@ -25,6 +27,7 @@ impl ProvisionedImage {
             return Err(Error::ResourceLimit);
         }
         let mut contents = BTreeMap::new();
+        let mut store_paths = BTreeMap::new();
         let mut total = 0usize;
         for (name, artifact) in files {
             if !safe_name(&name) || contents.contains_key(&name) {
@@ -35,6 +38,9 @@ impl ProvisionedImage {
                 .ok_or(Error::ResourceLimit)?;
             if total > 100 * 1024 * 1024 {
                 return Err(Error::ResourceLimit);
+            }
+            if let Some(path) = artifact.store_path {
+                store_paths.insert(name.clone(), path);
             }
             contents.insert(name, artifact.bytes);
         }
@@ -89,6 +95,7 @@ impl ProvisionedImage {
         Ok(Self {
             digest: os_image_sha256,
             files: contents,
+            store_paths,
         })
     }
 }
@@ -220,16 +227,27 @@ impl OfflineBootVerifier {
         // A miss denies before constructing or invoking any network-capable
         // upstream object. Only a freshly populated private cache is used.
         let image = self.images.get(&digest).ok_or(Error::ImageMissing)?;
+        if image.store_paths.values().any(|path| !path.is_file()) {
+            return Err(Error::ImageMissing);
+        }
         let events = checked_events(event_log)?;
         let attestation = authenticated_bridge(cpu, events)?;
         let scratch = tempfile::Builder::new()
             .prefix("teeport-image-")
+            .permissions(std::fs::Permissions::from_mode(0o700))
             .tempdir_in(&self.scratch_parent)
             .map_err(|_| Error::ArtifactInvalid)?;
         let image_dir = scratch.path().join("images").join(hex::encode(digest));
         std::fs::create_dir_all(&image_dir).map_err(|_| Error::ArtifactInvalid)?;
         for (name, bytes) in &image.files {
-            std::fs::write(image_dir.join(name), bytes).map_err(|_| Error::ArtifactInvalid)?;
+            if let Some(path) = image.store_paths.get(name) {
+                // Only root-owned immutable store files checked at provisioning
+                // can be referenced. No caller-selected or mutable file is linked.
+                std::os::unix::fs::symlink(path, image_dir.join(name))
+                    .map_err(|_| Error::ArtifactInvalid)?;
+            } else {
+                std::fs::write(image_dir.join(name), bytes).map_err(|_| Error::ArtifactInvalid)?;
+            }
         }
         let verifier = CvmVerifier::new(
             scratch.path().to_string_lossy().into_owned(),
@@ -384,6 +402,112 @@ fn authenticated_bridge(
         report_data: td.report_data,
         config: String::new(),
         report: DstackVerifiedReport::DstackTdx(report),
+    })
+}
+
+/// Authenticated runtime identity only; OS-image identity is not established.
+pub struct RuntimeFindings {
+    app_id: Vec<u8>,
+    instance_id: Vec<u8>,
+    compose_hash: [u8; 32],
+    key_provider: dstack_types::KeyProviderInfo,
+}
+
+impl RuntimeFindings {
+    pub fn app_id(&self) -> &[u8] {
+        &self.app_id
+    }
+    pub fn instance_id(&self) -> &[u8] {
+        &self.instance_id
+    }
+    pub fn compose_hash(&self) -> [u8; 32] {
+        self.compose_hash
+    }
+    pub fn key_provider(&self) -> &dstack_types::KeyProviderInfo {
+        &self.key_provider
+    }
+}
+
+/// Complete authenticated runtime replay without an OS-image appraisal.
+/// Neither the supplied VM configuration nor its OS hash becomes authenticated
+/// image identity through this operation.
+pub fn verify_runtime_identity(
+    cpu: &VerifiedCpu,
+    event_log: &[u8],
+    vm_config: &str,
+) -> Result<RuntimeFindings, Error> {
+    if vm_config.len() > 64 * 1024 {
+        return Err(Error::ResourceLimit);
+    }
+    crate::json::unique_members(vm_config.as_bytes()).map_err(|_| Error::EventLogInvalid)?;
+    let shape: serde_json::Value =
+        serde_json::from_str(vm_config).map_err(|_| Error::EventLogInvalid)?;
+    let object = shape.as_object().ok_or(Error::EventLogInvalid)?;
+    const FIELDS: &[&str] = &[
+        "spec_version",
+        "os_image_hash",
+        "cpu_count",
+        "memory_size",
+        "qemu_single_pass_add_pages",
+        "pic",
+        "qemu_version",
+        "pci_hole64_size",
+        "hugepages",
+        "numa_nodes",
+        "num_gpus",
+        "num_nvswitches",
+        "num_nics",
+        "num_verity_volumes",
+        "extra_root_devices",
+        "swtpm",
+        "hotplug_off",
+        "image",
+        "host_share_mode",
+        "ovmf_variant",
+        "tdx_attestation_variant",
+        "tdx_measurement",
+        "gcp_measurement",
+        "aws_measurement",
+    ];
+    if object.keys().any(|name| !FIELDS.contains(&name.as_str()))
+        || object.get("spec_version").and_then(|v| v.as_u64()) != Some(1)
+    {
+        return Err(Error::FormatUnsupported);
+    }
+    let config: VmConfig = serde_json::from_str(vm_config).map_err(|_| Error::FormatUnsupported)?;
+    if config.tdx_attestation_variant != TdxAttestationVariant::Legacy {
+        return Err(Error::FormatUnsupported);
+    }
+    let events = checked_events(event_log)?;
+    let attestation = authenticated_bridge(cpu, events)?;
+    let info = attestation
+        .decode_app_info_ex(false, vm_config)
+        .map_err(|_| Error::RequiredClaimMissing)?;
+    let compose_hash = info
+        .compose_hash
+        .as_slice()
+        .try_into()
+        .map_err(|_| Error::RequiredClaimMissing)?;
+    if info.app_id.is_empty()
+        || info.app_id.len() > 64
+        || info.instance_id.is_empty()
+        || info.instance_id.len() > 64
+    {
+        return Err(Error::RequiredClaimMissing);
+    }
+    crate::json::unique_members(&info.key_provider_info)
+        .map_err(|_| Error::RequiredClaimMissing)?;
+    let key_provider: dstack_types::KeyProviderInfo =
+        serde_json::from_slice(&info.key_provider_info).map_err(|_| Error::RequiredClaimMissing)?;
+    if key_provider.name.is_empty() || key_provider.name.len() > 128 || key_provider.id.len() > 512
+    {
+        return Err(Error::RequiredClaimMissing);
+    }
+    Ok(RuntimeFindings {
+        app_id: info.app_id,
+        instance_id: info.instance_id,
+        compose_hash,
+        key_provider,
     })
 }
 

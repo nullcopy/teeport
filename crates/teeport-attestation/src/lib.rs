@@ -8,6 +8,9 @@ mod json;
 #[cfg(feature = "measured-boot")]
 pub mod boot;
 
+#[cfg(feature = "measured-boot")]
+pub mod worker;
+
 pub use artifact::ImmutableArtifact;
 pub use cpu::{OfflineCpuVerifier, VerifiedCpu};
 

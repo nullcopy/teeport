@@ -8,6 +8,7 @@ use std::{fs::File, io::Read, os::unix::fs::MetadataExt, path::Path};
 /// evidence or IPC requests. Loading snapshots the checked bytes in memory.
 pub struct ImmutableArtifact {
     pub(crate) bytes: Vec<u8>,
+    pub(crate) store_path: Option<std::path::PathBuf>,
 }
 
 impl ImmutableArtifact {
@@ -22,7 +23,11 @@ impl ImmutableArtifact {
         Self::load_bounded(path, expected_sha256, 100 * 1024 * 1024)
     }
 
-    fn load_bounded(path: &Path, expected_sha256: [u8; 32], limit: usize) -> Result<Self, Error> {
+    pub(crate) fn load_bounded(
+        path: &Path,
+        expected_sha256: [u8; 32],
+        limit: usize,
+    ) -> Result<Self, Error> {
         let canonical = path.canonicalize().map_err(|_| Error::ArtifactMissing)?;
         let metadata = canonical.metadata().map_err(|_| Error::ArtifactInvalid)?;
         if !canonical.starts_with("/nix/store")
@@ -34,12 +39,14 @@ impl ImmutableArtifact {
             return Err(Error::ArtifactInvalid);
         }
         let mut bytes = Vec::new();
-        File::open(canonical)
+        File::open(&canonical)
             .map_err(|_| Error::ArtifactMissing)?
             .take((limit + 1) as u64)
             .read_to_end(&mut bytes)
             .map_err(|_| Error::ArtifactInvalid)?;
-        Self::checked_bounded(bytes, expected_sha256, limit)
+        let mut artifact = Self::checked_bounded(bytes, expected_sha256, limit)?;
+        artifact.store_path = Some(canonical);
+        Ok(artifact)
     }
 
     #[cfg(test)]
@@ -54,7 +61,10 @@ impl ImmutableArtifact {
         if Sha256::digest(&bytes)[..] != expected {
             return Err(Error::ArtifactInvalid);
         }
-        Ok(Self { bytes })
+        Ok(Self {
+            bytes,
+            store_path: None,
+        })
     }
 }
 
