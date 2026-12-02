@@ -72,6 +72,7 @@ validated completion. Tests cover exact two-field decryption, public whitelist,
 fresh keys/envelopes, escaped body sizing, replay, wrong keys/tags, incomplete
 transport, reasoning/channel separation, finite writes and transport/plaintext
 bounds. These are glue tests, not independent cryptographic-vector qualification.
+Whitelist assertions compare key sets; outer JSON member order is not a contract.
 
 The two ignored public-path tests in `tests/isolated.rs` use the actual codec and
 production `SchemaWorker`. They require reviewed immutable artifacts and the
@@ -80,6 +81,7 @@ variables used by the codec/API suites:
 
 ```sh
 cargo test --locked -p teeport-provider
+cargo test --workspace --all-features --offline --locked
 TEEPORT_TEST_SCHEMA_LAUNCHER=/nix/store/ARTIFACT/bin/teeport-helper-launcher \
 TEEPORT_TEST_SCHEMA_WORKER=/nix/store/ARTIFACT/bin/teeport-schema-worker \
   cargo test --locked -p teeport-provider --test isolated -- --ignored --test-threads=1

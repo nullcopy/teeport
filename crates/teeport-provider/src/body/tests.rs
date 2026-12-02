@@ -32,7 +32,8 @@ fn exact_two_separate_encrypted_fields_and_frozen_public_whitelist() {
     )
     .unwrap();
     let v: Value = serde_json::from_slice(body.as_bytes()).unwrap();
-    let keys: Vec<_> = v.as_object().unwrap().keys().map(String::as_str).collect();
+    let mut keys: Vec<_> = v.as_object().unwrap().keys().map(String::as_str).collect();
+    keys.sort_unstable();
     assert_eq!(
         keys,
         [
@@ -59,12 +60,13 @@ fn exact_two_separate_encrypted_fields_and_frozen_public_whitelist() {
     let messages = v["messages"].as_array().unwrap();
     assert_eq!(messages.len(), 2);
     for (index, role) in ["system", "user"].iter().enumerate() {
-        let keys: Vec<_> = messages[index]
+        let mut keys: Vec<_> = messages[index]
             .as_object()
             .unwrap()
             .keys()
             .map(String::as_str)
             .collect();
+        keys.sort_unstable();
         assert_eq!(keys, ["content", "role"]);
         assert_eq!(messages[index]["role"], *role);
     }
