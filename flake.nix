@@ -45,6 +45,28 @@
         inherit pkgs;
         native = nvatNative;
       };
+      brokerEmptyCache = pkgs.writeText "teeport-broker-empty-ocsp-cache.json"
+        (builtins.toJSON { schema = "teeport.nvidia.ocsp-cache.v1"; pairs = [ ]; });
+      brokerConfiguredAssets = pkgs.runCommand "teeport-broker-configured-assets" {
+        nativeBuildInputs = [ pkgs.python3 ];
+      } ''
+        mkdir -p "$out"
+        python3 - <<'PY'
+        import hashlib, json, os
+        from pathlib import Path
+        cache = Path("${brokerEmptyCache}")
+        config = json.loads(Path("${nvidiaOffline.config}").read_text())
+        config["ocsp_cache"] = {
+            "path": str(cache), "sha256": hashlib.sha256(cache.read_bytes()).hexdigest()
+        }
+        (Path(os.environ["out"]) / "config.json").write_text(json.dumps(config, separators=(",", ":")))
+        PY
+      '';
+      nvidiaConfiguredEmpty = import ./nix/nvat/offline-helper.nix {
+        inherit pkgs;
+        native = nvatNative;
+        config = "${brokerConfiguredAssets}/config.json";
+      };
       codecTests = import ./nix/codec-tests.nix {
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
@@ -82,6 +104,7 @@
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
         helper = nvidiaOffline;
+        configuredHelper = nvidiaConfiguredEmpty;
         launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
       };
 

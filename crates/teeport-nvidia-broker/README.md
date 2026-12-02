@@ -116,7 +116,7 @@ and forbidden promotion. They do not establish a positive GPU appraisal.
 Compile-fail tests enforce evidence formatting and findings construction
 boundaries.
 
-Four ignored real-worker tests require:
+The four baseline ignored real-worker tests require:
 
 ```text
 TEEPORT_TEST_NVIDIA_LAUNCHER=/nix/store/.../bin/teeport-helper-launcher
@@ -128,6 +128,8 @@ The config directory must also contain the exact frozen `metadata.json`,
 `historical.json`, `historical-nras.json` and `unrelated-negative.pem` generated
 by `nix/nvat/offline-helper.nix`. Environment access and measured fixture pins
 exist **only in tests**; production never learns trust pins from supplied files.
+`TEEPORT_TEST_NVIDIA_ASSETS` can explicitly select those baseline assets when
+the configured worker's configuration lives in another immutable directory.
 Run the packaged test binary under the same mandatory no-network, read-only,
 private-device, empty-capability cgroup/service restrictions as the native helper,
 with healthy kernel-backed time:
@@ -135,8 +137,23 @@ with healthy kernel-backed time:
 ```sh
 cargo test -p teeport-nvidia-broker --lib --no-run
 # Execute the resulting test binary inside the mandatory VM service:
-.../teeport_nvidia_broker-... --ignored --test-threads=1
+.../teeport_nvidia_broker-... worker_tests:: --ignored --test-threads=1 \
+  --skip worker_tests::configured_empty_ocsp_worker_reaches_native_partial_appraisal
 ```
+
+The fifth ignored test runs separately against a worker compiled with a pinned
+empty OCSP cache. It requires the explicit baseline assets path. It checks the
+reference and exact empty manifest, constructs the actual broker and invokes
+the real Runner/native SDK. A cache miss must produce partial diagnostics,
+positive callback counts and no complete GPU authority.
+
+`nix build .#nvidia-broker-qualification --no-update-lock-file --no-link
+--print-out-paths` builds the opt-in driver for both services. Run its
+`bin/nixos-test-driver -o "$privateOutput"` outside Nix's networkless build
+sandbox, with a precreated private output directory. The function
+`nix/check-nvidia-broker.nix` accepts administrator-selected `ntpServers`.
+Only Chrony has network access; the broker services remain networkless.
+Unavailable genuine time fails qualification rather than skipping it.
 
 The tests use actual Runner invocations, not fake worker replies. They cover the
 genuine historical signature/path/nonce/device/time partial diagnostic, actual
@@ -150,6 +167,5 @@ Runner/native protocol tests remain required; they are not replaced here.
 The historical challenge is intentionally **not fresh**. These tests establish no
 admission, CPU/GPU relationship, current revocation, complete GPU state, or
 production positive route. A healthy-clock failure or expired authentic fixture
-must fail the packaged tests, not be bypassed by an injectable clock. The parent
-owns package/VM wiring and must execute these ignored tests before recording
-real-worker integration as qualified.
+must fail the packaged tests, not be bypassed by an injectable clock. Building
+the driver does not execute or qualify its real-time tests.
