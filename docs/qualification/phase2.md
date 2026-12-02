@@ -220,6 +220,13 @@ The [claim-mapping record](../../crates/teeport-nvidia/CLAIM-MAPPING.md)
 identifies the missing authoritative version/architecture-specific definitions
 and authentic fixtures. Both required properties remain unknown and deny.
 
+One separate signing-key collateral GET to NVIDIA's official public JWKS
+returned 206 unique key IDs on 2026-12-02; none matched the historical fixture's
+ES384 signing-key ID. The [NVIDIA qualification record](../../crates/teeport-nvidia/QUALIFICATION.md#immutable-inputs-and-outputs)
+retains the endpoint, UTC, byte count and response digest. This was not an
+appraisal POST or a serving probe and did not authenticate the fixture or
+approve any fetched key.
+
 ### OpenCode transport qualification
 
 The [actual SDK harness](../../tests/opencode/transport/README.md) uses the

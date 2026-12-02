@@ -15,7 +15,8 @@ test operation. It uses the unmodified NVAT 2.1.0 native implementation at
 | Historical RIM XML signature and mutation | Valid signature passes; mutation rejects |
 | Historical RIM certificate path validity | Every returned verified-path certificate explicitly covers the current UTC interval and requested 180-second lease |
 | Real framed helper and adversarial requests | 26 cases passed |
-| Configured production OCSP cache in framed helper VM | 9 denial cases passed; no fallback or admission |
+| Configured production OCSP cache in framed helper VM | 74 framed invocations: 52 original cases, 20 configured cases and two expiry controls; no fallback or admission |
+| Raw OCSP authentication and production loader | 68 authentication checks and 11 production-loader VM checks passed |
 | Historical GPU report | Signature, NVIDIA-rooted path, certificate usage/key sizes, signed nonce, exact device set and full requested chain-validity lease pass |
 | Full `LocalGpuVerifier::verify_evidence` | Actually invoked; unavailable offline OCSP denies complete appraisal |
 | Unmodified helper launcher and mandatory systemd VM | Pass; no syscall/device/network privilege exception |
@@ -74,13 +75,24 @@ Source/fixture checksums and exact additional source-review scope are retained
 in `tests/nvat/offline-source-inventory.json`. The extra nvtrust source is
 inspection material, not an adopted dependency. Its NRAS tests generate their
 own signing keys and certificates; these are not historical NVIDIA trust roots.
-No service/JWKS endpoint was contacted.
+One bounded signing-key collateral GET contacted the official
+`https://nras.attestation.nvidia.com/.well-known/jwks.json` endpoint on
+2026-12-02 at 09:28:27Z. Hostname-verifying TLS returned HTTP 200 with 508,006
+bytes and 206 unique key IDs. Response SHA-256:
+`71956eff44bdd4a4e543afa504eeaaf3a233bb21aa8db0569849fc3461c37b2b`.
+Neither component of the pinned historical fixture matched a returned key ID.
+The shared missing ID is
+`nv-eat-kid-prod-20250609211310110-93b13aa1-17e4-4c14-9d33-dba2323329f2`.
+No fixture signature was authenticated by that lookup; fetched keys are not
+automatically approved production trust.
 
 ## Reproduce
 
 ```sh
 nix build .#checks.x86_64-linux.nvidia-offline \
   .#checks.x86_64-linux.nvidia-offline-containment \
+  .#checks.x86_64-linux.ocsp-cache \
+  .#checks.x86_64-linux.ocsp-helper \
   --no-update-lock-file --no-link --print-build-logs
 ```
 
@@ -92,27 +104,34 @@ The installed helper package retains the content-free result
 
 ## Exact remaining requirements
 
-1. A supported established verifier entry point for authenticated cached OCSP
-   request/response bytes, or a separately qualified constrained transport
-   integration. NVAT's raw OCSP parsing/validation/status methods are private.
-   Returning cached `NvOcspResponse` booleans is not verification. The helper
-   deliberately errors in that callback and discards unsuccessful SDK claims.
-2. Authenticated OCSP material for the **verified** device and RIM paths,
+The separately qualified [raw cache adapter](OCSP-CACHE.md) is wired into the
+real SDK callback when explicitly configured. It authenticates raw request and
+response DER rather than trusting cached `NvOcspResponse` booleans. Invalid
+configured caches deny without fallback, and unsuccessful SDK claims are
+discarded. Static negative-cache VM clocks are explicitly untrusted; they
+establish neither clock health nor current revocation.
+
+1. Authenticated OCSP material for the **verified** device and RIM paths,
    including request/response nonce binding and complete validity coverage.
    No complete historical raw OCSP bundle is in the inspected fixture corpus.
-3. Matching driver-590 and VBIOS reference manifests for the selected report.
+2. Matching driver-590 and VBIOS reference manifests for the selected report.
    The driver-550 artifact is useful for authentic primitive/cache tests, not a
    substitute for the requested device measurements.
-4. Matching authenticated historical NRAS ES384 signing-key material. No such
-   key was identified in the inspected immutable source. Production static key
+3. Matching authenticated historical NRAS ES384 signing-key material. No such
+   key was identified in the inspected immutable source or bounded public JWKS
+   lookup. Production static key
    provisioning requires explicit administrator approval, lifetime and digest;
    there is no online refresh, provider-selected trust root or generated root.
-5. Reviewed authenticated CC-on/DevTools-off semantics and complete signed
+4. Reviewed authenticated CC-on/DevTools-off semantics and complete signed
    appraisal/collateral lifetimes. The selected V4 mapping does not provide all
    required state. Missing data denies `format_unsupported`, not success.
-6. The production broker, helper-result validation and admission path need
-   separate qualification. This C++ directory is excluded from Cargo's wildcard
-   members and is built by Nix/CMake.
+   See the [claim-mapping evidence](CLAIM-MAPPING.md); signed feature enums and
+   secure-boot/debug findings cannot substitute for that pair.
+5. Complete authenticated GPU findings, CPU–GPU relationship and admission
+   integration. The Rust broker and helper-result validation have scoped
+   independent review and historical diagnostic tests, not admission authority.
+   This C++ directory is excluded from Cargo's wildcard members and built by
+   Nix/CMake.
 
 There were no serving requests, NRAS POSTs, credentials, inference calls,
 dependency patches, compiler upgrades or relaxed production properties.

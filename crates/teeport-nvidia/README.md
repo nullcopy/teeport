@@ -72,7 +72,9 @@ no invented signed claim names, provider flags or aggregate success fill them.
 
 The fixture configuration contains **no NRAS signing keys**. No matching
 historical NVIDIA key was found in the selected SDK fixtures or the inspected
-immutable nvtrust source. nvtrust's NRAS unit tests generate test keys; they are
+immutable nvtrust source or the bounded official public JWKS lookup recorded in
+[qualification](QUALIFICATION.md#immutable-inputs-and-outputs).
+nvtrust's NRAS unit tests generate test keys; they are
 not imported as NVIDIA trust roots. The genuine frozen NRAS token is rejected
 without a pinned key and also rejects against an unrelated real GPU leaf key.
 There is no fabricated positive NRAS fixture.
