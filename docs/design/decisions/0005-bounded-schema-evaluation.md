@@ -12,8 +12,9 @@ Do not strip constraints or substitute a smaller tool schema to achieve a pass.
 The validator has no general interruptible work counter. Bound compilation
 and validation through conservative preflight charges over the acyclic expanded
 schema-application graph and each bounded instance. Shared reference paths
-count repeatedly; all combiner branches count; uniqueness includes worst-case
-pairwise deep comparisons. Reject cycles, arithmetic overflow and charges over
+count repeatedly; empty and boolean branches count as schema applications.
+First-use `allOf` name merging has a quadratic name charge; uniqueness includes
+worst-case pairwise deep comparisons. Reject cycles, arithmetic overflow and charges over
 the configured limit before invoking the corresponding library operation.
 
 Use the selected RFC 8785 canonicalizer only after verifying that each numeric

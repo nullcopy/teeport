@@ -304,22 +304,27 @@ counting shared targets once **per incoming expansion path**, without allocating
 an expanded schema. Count all combiner branches and both possible object/array
 subschema paths; never assume short-circuit success. Include unused resource
 roots in the compilation total. Checked arithmetic saturates to rejection.
-The expanded counts are `K` (keyword occurrences), `R` (property/required names),
+The expanded counts are `S` (schema applications, including empty/boolean
+branches), `K` (keyword occurrences), `R` (property/required names),
 `E` (enum/const value nodes), and `U` (`uniqueItems:true` occurrences). Expanded
 depth must also fit `schema_depth`. Reject before compilation if
-`C = 1 + K + R + E` exceeds `schema_validation_steps`.
+`C = 1 + S + K + R + E` exceeds `schema_validation_steps`.
+For each expanded schema node with a multi-branch `allOf`, let `R_i` include
+all names below that node. Charge `M = sum(R_i²)` for first-use object-part
+collection and worst-case linear name insertion, including abandoned merges.
 
 For each candidate argument object, count `N` total JSON value nodes and:
 
 ```text
 Q = sum over every array a in the instance:
       len(a) * (len(a) - 1) / 2 * (1 + subtree_value_nodes(a))
-V = C * (1 + N) + U * Q
+V = C * (1 + N) + M + U * Q
 ```
 
 Reject before engine evaluation if `V` exceeds `schema_validation_steps`.
 This overcharges every expanded keyword/name and enum/const operand against
-the whole instance, plus worst-case pairwise deep comparisons for uniqueness.
+the whole instance, plus first-use name merging and worst-case pairwise deep
+comparisons for uniqueness.
 String and exact-number primitive costs have separate finite input bounds.
 Use only the engine's boolean validation API, not full error/evaluation trees.
 Set the draft explicitly, install a deny-all retriever, and disable resolver

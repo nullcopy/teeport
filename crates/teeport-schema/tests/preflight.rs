@@ -196,7 +196,8 @@ fn expansion_counts_paths_not_unique_targets_and_includes_unused_resources() {
     assert_eq!(counts.uniqueness, 1);
     assert_eq!(counts.depth, 3);
     assert_eq!(counts.reference_hops, 1);
-    assert_eq!(counts.compilation().unwrap(), 10);
+    assert_eq!(counts.schemas, 7);
+    assert_eq!(counts.compilation().unwrap(), 17);
 }
 
 #[test]
@@ -218,7 +219,7 @@ fn exponential_reference_dag_rejects_without_expansion_allocation() {
 
 #[test]
 fn compile_and_validation_budget_below_at_above_boundary() {
-    let input = br#"{"type":"object"}"#; // K=1, C=2; {} has N=1, V=4.
+    let input = br#"{"type":"object"}"#; // K=1, S=1, C=3; {} has N=1, V=6.
     assert_eq!(
         preflight(
             input,
@@ -230,7 +231,7 @@ fn compile_and_validation_budget_below_at_above_boundary() {
         .err(),
         Some(Error::Work)
     );
-    for steps in [2, 3] {
+    for steps in [3, 4, 5] {
         let schema = preflight(
             input,
             SchemaLimits {
@@ -246,7 +247,7 @@ fn compile_and_validation_budget_below_at_above_boundary() {
             Err(Error::Work)
         );
     }
-    for steps in [4, 5] {
+    for steps in [6, 7] {
         let schema = preflight(
             input,
             SchemaLimits {
@@ -270,11 +271,11 @@ fn nested_array_uniqueness_charge_is_exact_formula_not_a_timeout() {
     .unwrap();
     let counts = prepared.charges();
     let instance = parse(br#"{"a":[[1,2],[3,4]]}"#, JsonLimits::argument()).unwrap();
-    assert_eq!(counts.compilation().unwrap(), 5); // K=3, R=1.
+    assert_eq!(counts.compilation().unwrap(), 7); // K=3, R=1, S=2.
     assert_eq!(instance.nodes(), 8);
     // Outer Q=1*(1+7)=8; each inner Q=1*(1+3)=4.
-    assert_eq!(counts.validation(&instance).unwrap(), 5 * 9 + 16);
-    for (steps, result) in [(60, Err(Error::Work)), (61, Ok(true)), (62, Ok(true))] {
+    assert_eq!(counts.validation(&instance).unwrap(), 7 * 9 + 16);
+    for (steps, result) in [(78, Err(Error::Work)), (79, Ok(true)), (80, Ok(true))] {
         let schema = preflight(
             br#"{"type":"object","properties":{"a":{"uniqueItems":true}}}"#,
             SchemaLimits {
@@ -444,4 +445,72 @@ fn hashed_uniqueness_uses_mathematical_equality_not_numeric_spelling() {
             "{left}: {right}"
         );
     }
+}
+
+#[test]
+fn boolean_and_empty_branches_have_structural_cost_before_compilation() {
+    for branch in ["true", "false", "{}"] {
+        let schema = format!(
+            r#"{{"type":"object","anyOf":[{}]}}"#,
+            vec![branch; 128].join(",")
+        );
+        let prepared = preflight(schema.as_bytes(), SchemaLimits::default()).unwrap();
+        assert_eq!(prepared.charges().schemas, 129);
+        assert_eq!(prepared.charges().compilation().unwrap(), 132);
+        assert_eq!(
+            preflight(
+                schema.as_bytes(),
+                SchemaLimits {
+                    validation_steps: 131,
+                    ..SchemaLimits::default()
+                }
+            )
+            .err(),
+            Some(Error::Work)
+        );
+    }
+}
+
+#[test]
+fn first_allof_evaluation_reserves_quadratic_name_merging() {
+    let schema = br#"{"type":"object","allOf":[
+        {"properties":{"a":true,"b":{}},"required":["a"]},
+        {"properties":{"a":true,"c":{}},"required":["c"]}
+    ]}"#;
+    let prepared = preflight(schema, SchemaLimits::default()).unwrap();
+    let charges = prepared.charges();
+    assert_eq!(charges.schemas, 7);
+    assert_eq!(charges.names, 6);
+    assert_eq!(charges.name_merges, 36);
+    let input = br#"{"a":0,"c":0}"#;
+    let parsed = parse(input, JsonLimits::argument()).unwrap();
+    let budget = charges.validation(&parsed).unwrap();
+    let validator = preflight(
+        schema,
+        SchemaLimits {
+            validation_steps: budget - 1,
+            ..SchemaLimits::default()
+        },
+    )
+    .unwrap()
+    .compile()
+    .unwrap();
+    assert_eq!(
+        validator.is_valid(input, JsonLimits::argument()),
+        Err(Error::Work)
+    );
+    let validator = preflight(
+        schema,
+        SchemaLimits {
+            validation_steps: budget,
+            ..SchemaLimits::default()
+        },
+    )
+    .unwrap()
+    .compile()
+    .unwrap();
+    // The first call initializes ObjectBranches; subsequent calls cannot bypass
+    // the same conservative budget.
+    assert_eq!(validator.is_valid(input, JsonLimits::argument()), Ok(true));
+    assert_eq!(validator.is_valid(input, JsonLimits::argument()), Ok(true));
 }

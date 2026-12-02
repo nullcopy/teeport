@@ -33,10 +33,14 @@ impl Default for SchemaLimits {
 /// Expanded counts include each incoming application path and unused definitions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Charges {
+    /// Schema applications, including boolean and empty schemas.
+    pub schemas: u64,
     pub keywords: u64,
     pub names: u64,
     pub operands: u64,
     pub uniqueness: u64,
+    /// First-use allOf object-name collection and worst-case linear insertion.
+    pub name_merges: u64,
     pub depth: usize,
     pub reference_hops: usize,
 }
@@ -44,6 +48,7 @@ pub struct Charges {
 impl Charges {
     pub fn compilation(self) -> Result<u64, Error> {
         1u64.checked_add(self.keywords)
+            .and_then(|n| n.checked_add(self.schemas))
             .and_then(|n| n.checked_add(self.names))
             .and_then(|n| n.checked_add(self.operands))
             .ok_or(Error::Work)
@@ -52,6 +57,7 @@ impl Charges {
     pub fn validation(self, instance: &ParsedJson) -> Result<u64, Error> {
         self.compilation()?
             .checked_mul(1 + instance.nodes())
+            .and_then(|n| n.checked_add(self.name_merges))
             .and_then(|n| {
                 self.uniqueness
                     .checked_mul(instance.uniqueness_charge())
@@ -61,6 +67,7 @@ impl Charges {
     }
 
     fn add(&mut self, other: Self) -> Result<(), Error> {
+        self.schemas = self.schemas.checked_add(other.schemas).ok_or(Error::Work)?;
         self.keywords = self
             .keywords
             .checked_add(other.keywords)
@@ -73,6 +80,10 @@ impl Charges {
         self.uniqueness = self
             .uniqueness
             .checked_add(other.uniqueness)
+            .ok_or(Error::Work)?;
+        self.name_merges = self
+            .name_merges
+            .checked_add(other.name_merges)
             .ok_or(Error::Work)?;
         Ok(())
     }
@@ -162,6 +173,7 @@ struct Node<'a> {
     own: Charges,
     children: Vec<(usize, bool)>,
     reference: Option<&'a str>,
+    merges_names: bool,
 }
 
 struct Graph<'a> {
@@ -288,11 +300,13 @@ impl<'a> Graph<'a> {
         self.nodes.push(Node {
             value,
             own: Charges {
+                schemas: 1,
                 depth: 1,
                 ..Charges::default()
             },
             children: Vec::new(),
             reference: None,
+            merges_names: false,
         });
         let Some(object) = value.as_object() else {
             return Ok(id);
@@ -367,6 +381,9 @@ impl<'a> Graph<'a> {
                     let children = child.as_array().ok_or(Error::Schema)?;
                     if children.is_empty() || children.len() > self.limits.collection_entries {
                         return Err(Error::Schema);
+                    }
+                    if key == "allOf" && children.len() > 1 {
+                        self.nodes[id].merges_names = true;
                     }
                     for (index, schema) in children.iter().enumerate() {
                         let target =
@@ -514,6 +531,15 @@ impl<'a> Graph<'a> {
             if counts.compilation()? > self.limits.validation_steps {
                 return Err(Error::Work);
             }
+        }
+        if self.nodes[id].merges_names {
+            // ObjectBranches collects each branch before inserting names with a
+            // linear search. Count nested/ref-expanded names, including names
+            // eventually discarded when the optimization declines a branch.
+            counts.name_merges = counts
+                .name_merges
+                .checked_add(counts.names.checked_mul(counts.names).ok_or(Error::Work)?)
+                .ok_or(Error::Work)?;
         }
         if counts.compilation()? > self.limits.validation_steps {
             return Err(Error::Work);
