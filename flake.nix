@@ -203,6 +203,7 @@
         } ''
           cd "$src"
           python3 -m unittest discover -s tests/nvat -p 'test_*.py'
+          python3 tests/nvat/nvidia-crl/check_ledger.py
           touch "$out"
         '';
         helper-sandbox = import ./nix/check-helper-sandbox.nix {
