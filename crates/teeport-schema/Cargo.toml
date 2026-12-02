@@ -1,0 +1,17 @@
+[package]
+name = "teeport-schema"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+jsonschema.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_json_canonicalizer.workspace = true
+
+[dev-dependencies]
+num-bigint = "=0.4.8"
+num-rational = "=0.4.2"
