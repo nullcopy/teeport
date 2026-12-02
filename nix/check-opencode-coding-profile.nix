@@ -20,5 +20,6 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   python3 ${src}/tests/opencode/coding-profile/test_profile.py
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evidence
+  python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-3 --failure-evidence
   touch "$out"
 ''

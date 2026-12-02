@@ -1,0 +1,26 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "stdout_bytes": 537,
+  "stderr_bytes": 0,
+  "elapsed_ms": 4366,
+  "outer_limit_seconds": 320,
+  "stages": [
+    {
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stage": "source-verification",
+      "stdout_bytes": 0,
+      "elapsed_ms": 1808,
+      "timed_out": false
+    },
+    {
+      "exit_code": 1,
+      "stderr_bytes": 0,
+      "stage": "sdk",
+      "stdout_bytes": 26,
+      "elapsed_ms": 2451,
+      "timed_out": false
+    }
+  ]
+}

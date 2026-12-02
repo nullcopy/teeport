@@ -304,6 +304,65 @@ class SecondFailureEvidence(Coding):
         self.assertEqual(load("manifest.json")["missing_files"], [])
 
 
+class ThirdFailureEvidence(Coding):
+    """The immutable request has native strict:false; the fixture rejects it."""
+
+    def test_retained_native_strict_rejection(self):
+        self.assertEqual(self.summary["status"], "failed")
+        self.assertEqual(self.summary["requests"], 4)
+        self.assertEqual(len(self.requests), 4)
+        self.assertEqual([r["status"] for r in self.responses], [400, 200, 400, 200])
+        self.assertTrue(load("configuration.json") == configuration())
+        schemas = json.loads((HERE.parent / "schemas.json").read_text())
+        for item in PLAN["cases"]:
+            calls = [r for r in self.requests if r["phase"] == item["id"]]
+            self.assertEqual(len(calls), 2)
+            main, title = calls
+            self.assertEqual(main["body"]["model"], "coding-main")
+            self.assertEqual(title["body"]["model"], "coding-title")
+            self.assertTrue(main["fixture_rejected"])
+            self.assertNotIn("fixture_rejected", title)
+            tools = main["body"]["tools"]
+            self.assertEqual([t["function"]["name"] for t in tools], ["edit", "read", "shell", "write"])
+            for tool in tools:
+                self.assertEqual(set(tool), {"type", "function"})
+                self.assertEqual(tool["type"], "function")
+                self.assertEqual(set(tool["function"]), {"name", "description", "parameters", "strict"})
+                self.assertIs(tool["function"]["strict"], False)
+                self.assertTrue(tool["function"]["parameters"] == schemas[tool["function"]["name"]])
+            self.assertLessEqual(set(main["body"]), {
+                "model", "messages", "tools", "stream", "stream_options", "max_tokens", "parallel_tool_calls"})
+            self.assertEqual(sum(m["role"] == "tool" for m in main["body"]["messages"]), 0)
+            actual = self.cases[item["id"]]
+            self.assertEqual(actual["status"], "failed")
+            self.assertEqual(actual["title"], item["title"])
+            self.assertEqual(parts(actual["messages"]), [])
+            self.assertTrue(actual["files"] == item["initial_files"])
+            self.assertEqual([m["finish"] for m in actual["messages"] if m["type"] == "assistant"], ["error"])
+        for request in self.requests:
+            self.assertTrue(json.loads(request["body_utf8"]) == request["body"])
+            self.assertEqual(int(request["headers"]["content-length"]), len(request["body_utf8"].encode()))
+            self.assertEqual((request["method"], request["path"]), ("POST", "/v1/chat/completions"))
+        self.assertEqual(self.summary["deniedOrigins"], 3)
+        self.assertEqual(self.summary["deniedSensitiveRequests"], 0)
+        execution = load("execution.json")
+        self.assertEqual(execution["candidate"], 3)
+        self.assertEqual(execution["source_file_count"], 15759)
+        self.assertEqual(execution["exit_code"], 1)
+        self.assertFalse(execution["timed_out"])
+        outer = load("outer-execution.json")
+        self.assertEqual(outer["exit_code"], 1)
+        self.assertFalse(outer["timed_out"])
+        self.assertEqual(outer["outer_limit_seconds"], 320)
+        self.assertLess(outer["elapsed_ms"], 320000)
+        self.assertEqual([stage["stage"] for stage in outer["stages"]], ["source-verification", "sdk"])
+        self.assertEqual([stage["exit_code"] for stage in outer["stages"]], [0, 1])
+        for stage, maximum in zip(outer["stages"], [120000, 180000]):
+            self.assertFalse(stage["timed_out"])
+            self.assertLess(stage["elapsed_ms"], maximum)
+        self.assertEqual(load("manifest.json")["missing_files"], [])
+
+
 def main():
     global CAPTURE, HARNESS, PLAN
     parser = argparse.ArgumentParser(description=__doc__)
@@ -319,13 +378,14 @@ def main():
         HARNESS = HERE / ("candidate-3" if args.candidate_3 else "candidate-2")
         PLAN = json.loads((HARNESS / "plan.json").read_text())
         CAPTURE = HARNESS / "fixtures"
-    if args.candidate_3 and args.failure_evidence:
-        parser.error("No third-candidate failure classification is preregistered")
     if args.capture_dir:
         CAPTURE = args.capture_dir.resolve()
     suite = unittest.TestSuite()
     if args.failure_evidence:
-        if args.candidate_2:
+        if args.candidate_3:
+            cls = ThirdFailureEvidence
+            names = ["test_retained_native_strict_rejection", "test_frozen_integrity"]
+        elif args.candidate_2:
             cls = SecondFailureEvidence
             names = ["test_retained_permission_rejection", "test_frozen_integrity",
                      "test_profile_and_four_unmodified_source_schemas"]

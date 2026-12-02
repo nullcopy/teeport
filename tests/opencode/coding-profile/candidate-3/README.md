@@ -69,3 +69,36 @@ execution and 10 for independent oracles. Neither stage nor parent raw output
 is published; reports contain fixed classifications/counts and timings.
 The title barrier observes actual committed titles via `sessions.get`.
 No old transport suite or title-control sessions are part of this candidate.
+
+## Retained result: harness rejection, not workflow success
+
+The one authorized third-candidate capture contains **four POSTs, zero tool
+calls and zero completed tool rounds**. Both main requests are rejected by the
+fixture; both title requests succeed and their committed titles are observed.
+All original main requests offer exactly `edit`, `read`, `shell`, `write`,
+and all four parameter schemas match the accepted source corpus unchanged.
+Initial files remain unchanged, with no repaired or new artifact.
+
+The SDK emits native `function.strict: false`. The fixture's preregistered
+function-field allowlist omits `strict`, so it rejects the request before
+returning any tool call. The byte-preserved second candidate also contains this
+field. At the pin, `packages/ai/src/protocols/openai-chat.ts:420-428` explicitly
+emits it when strict mode is supported, and `:62` permits the boolean field.
+This is a harness allowlist error, not evidence of an upstream failure or a
+permission denial. The native-policy preflight succeeded but did not check
+the fixture's HTTP-declaration field allowlist.
+
+`fixtures/` retains the original request body bytes, headers, synthetic
+rejection/title responses, SDK error histories, initial files, committed titles
+and measured execution. The source check succeeded; SDK execution failed
+without timeout. The success-oracle stage was not entered because SDK execution
+failed. The outer composition took 4,366 ms and stayed within its 320-second cap.
+No fourth attempt is included or authorized. The failed fixture's allowlist is
+not relaxed after capture.
+
+```sh
+python3 tests/opencode/coding-profile/test_coding.py --candidate-3 --failure-evidence
+```
+
+That command verifies the retained failure. The unchanged success oracles
+(`--candidate-3` without `--failure-evidence`) fail as required.

@@ -1,0 +1,12 @@
+{
+  "status": "failed",
+  "phase": "create-3",
+  "requests": 4,
+  "deniedOrigins": 3,
+  "deniedSensitiveRequests": 0,
+  "deniedDestinations": [
+    "http://127.0.0.1:1234/api/v1/models",
+    "http://127.0.0.1:11434/api/tags",
+    "http://127.0.0.1:8000/health"
+  ]
+}

@@ -160,7 +160,7 @@ python3 tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evi
 The Nix static check uses unmodified `pkgs.bash` on PATH, without adding it as a
 native build input or requesting `bashInteractive`. An unavailable fixed-hash
 build dependency is an environment/build blocker, not a coding-test result.
-The current static derivation builds offline and verifies both retained failures,
+The second-candidate static derivation built offline and verified both retained failures,
 the exact second-candidate declaration set and the independent Bash oracles.
 This is evidence-check success, not coding-workflow success.
 
@@ -172,3 +172,11 @@ commands. The source-grounded preflight imports the pinned native policy matcher
 and shell scanner, checks 31 allow/deny decisions and records no SDK sessions or
 HTTP sends. See `candidate-3/README.md` for the rules, immutable source citations,
 preregistration and the measured 320-second parent composition.
+
+The one third-candidate capture fails at the fixture declaration allowlist:
+the original SDK emits `function.strict: false`, which the fixture omitted.
+It retains four POSTs, zero tool calls and two committed titles. This is a
+harness error, not an upstream or permission blocker; no capture is retried.
+All three failed corpora remain independent. The extended Nix static check
+verifies their failures; the parent will run it after review. No current
+third-candidate Nix build or coding-workflow pass is claimed.

@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "normalizations": [],
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "source_version": "2.4.3",
+  "bun_version": "1.4.4",
+  "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "sha256": {
+    "configuration.json": "5d5544b780def90fd83f380a93293321d3abb2b766c8d9cd75a9dbd413ae9c32",
+    "requests.json": "68d9075e72aa47e267fef5472510b3526d1ad8bbc4edc3f5813e2c5871ec0eff",
+    "responses.json": "0849947d4a018005c385b819c7c0f6a4a4cb95035f133fc86c9afbec1638f4c5",
+    "cases.json": "64d6d3d9c2c2a95c1e899ff3aaec5dd688c1d260f6b5116a301be31b486cee06",
+    "summary.json": "74ec2bde4e1bdf293560d23ef711cd39ca15a51a359948d57f9945bdc294dc5a",
+    "execution.json": "9c024827bfa85d49e23ceb89446100e18caf0fefdf299e81d577932d1a384686",
+    "outer-execution.json": "cd06f1bf85d3a17313c49aa1765bd05b50ec1ed2c286981020fdfe422c3e8019"
+  },
+  "missing_files": [],
+  "harness_sha256": {
+    "plan.json": "e2360a06c3099c7d55748f9175606a669f76cc02d79775b7a57cf6441f48000c",
+    "profile.json": "7a1e856eb6e7a2aca8a968dd1fbe0e8fb1c8aaf069576a95df920404e29833fd",
+    "sdk.ts": "8696508f4afa85131ae1b3db6992816c99a2e0988fef116051b25752dcd01768",
+    "../configuration.json": "47ef9f0a83ee7d775cc70513d761f5ba765ad940a86a888fde3f1f58278910bd",
+    "config.ts": "739639f38ca2fcaa46c5b30e5011873092fd5c026c0898aacf68adc8374b111b",
+    "dry-policy.ts": "3a14a5add172441b9709e8893fb021395bb9713624c673ac22e97276208ace9d",
+    "dry-policy-evidence.json": "836fdd07a10c3e07695063d15795a6e5afa75f56c16ebcc6a232a7324b7c32f7"
+  }
+}

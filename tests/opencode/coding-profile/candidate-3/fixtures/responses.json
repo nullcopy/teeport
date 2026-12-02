@@ -1,0 +1,34 @@
+[
+  {
+    "phase": "repair-3",
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "wire": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+  },
+  {
+    "phase": "repair-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-3\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Synthetic third addition repair\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-3\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-3\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-3",
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "wire": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+  },
+  {
+    "phase": "create-3",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-3\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Synthetic third script creation\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-3\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-3\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  }
+]
