@@ -63,6 +63,6 @@ lock, source/feature/license/advisory review, and real OpenCode schema/workflow
 inventory remain open. No timeout, dependency patch, removed constraint, or
 reduced workflow acceptance gate substitutes for this evidence.
 
-The scratch Cargo resolution uses ryu-js 1.0.4; the dependency manifest's candidate
-ryu-js 1.0.2 lock selection is not qualified by this run. The generated workspace
-lock is not part of this crate's commit.
+The integrated workspace lock selects ryu-js 1.0.2. All 35 tests pass with that
+selection on Rust 1.88.0. This does not close the open source-path and compiler
+resource gates above.

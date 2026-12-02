@@ -47,7 +47,7 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | libc 0.2.177 | Raw Linux `SYS_adjtimex` with `modes=0` through `libc::syscall`, plus elapsed-clock queries; D; no setters or capabilities | MIT/A2 | 1.63 |
 | jsonschema 0.64.0 | Selected unmodified schema engine; off + `arbitrary-precision`; no resolver/TLS/macros features; bounded supported subset and qualification conditions below | MIT | 1.85 |
 | k256 0.13.4 | Legacy secp256k1 point validation/ECDH; off: `std,arithmetic,ecdh`; do not enable Schnorr or use signing as protocol authentication | MIT/A2 | 1.65 |
-| aes-gcm 0.10.3 | AES-256-GCM envelopes; off: `aes,alloc`; caller supplies fresh 12-byte nonce from OS RNG | MIT/A2 | 1.56 |
+| aes-gcm 0.10.3 | AES-256-GCM envelopes; off: `aes,alloc,zeroize`; caller supplies fresh 12-byte nonce from OS RNG | MIT/A2 | 1.56 |
 | hkdf 0.12.4 | HKDF-SHA256 legacy key derivation; off; fixed protocol info | MIT/A2 | ? |
 | sha2 0.10.9 | SHA-256/384, HKDF and policy/evidence fingerprints; D | MIT/A2 | ? |
 | sha3 0.10.8 | **Keccak256** Ethereum-address derivation, not SHA3-256; D | MIT/A2 | ? |
