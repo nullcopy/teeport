@@ -1,0 +1,16 @@
+{
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "source_version": "2.4.3",
+  "bun_version": "1.4.4",
+  "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "synthetic": true,
+  "normalizations": [],
+  "sha256": {
+    "configuration.json": "4ea7149fb723960a31b057db0c43b775bea1247595f7c582721cde5c7e0a2713",
+    "automatic-configuration.json": "c306faf702d0fd5cb301fe068b8d3121fe389ab0d1cb1320a825fc3d41ae6e51",
+    "requests.json": "fc8c4cf47d5e675cdca1ceea5658504020efed9bbb390df8866a2c2723b549ac",
+    "responses.json": "1082b9aa20ee5a32fb41fd4b84152e3f6dcc7933b4942f6ea487e5bd5c644a45",
+    "messages.json": "76efdaf6eebcc4584137e4fe2392760504ca1bc2a1c675b0e511deb889fdd1f0",
+    "summary.json": "0c2953e8e48c5b35a45ac2e5a3ed982f632a6895fc7dbcdec10f58b5aeaf4146"
+  }
+}

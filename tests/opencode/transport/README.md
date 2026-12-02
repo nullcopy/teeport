@@ -1,0 +1,190 @@
+# Pinned OpenCode SDK: real offline HTTP transport
+
+This runs **unmodified OpenCode V2 2.4.3 source at
+`81e5d488bcc24575cf27c8fd5754b70f598ff27b`** through its embedded SDK,
+configuration, credentials, session runner, built-in read tool, native provider,
+HTTP client and SSE parser. A controlled loopback API supplies synthetic
+responses. **No model, attestation service or production Teeport daemon is
+called.** This is offline compatibility evidence, not TOOL-04/05, V14 release
+qualification, or an approved route.
+
+## Pins and isolation
+
+`provenance.json` identifies the immutable source archive, its complete
+non-`node_modules`/non-`.git` source-entry digest, and Bun **1.4.4**, as required
+by that source's `packageManager`. The runner verifies 15,759 source entries
+and the original lock before execution.
+
+`nix/check-opencode-transport.nix` installs the production SDK closure using
+the original `bun.lock`, `--frozen-lockfile`, and `--ignore-scripts`. Its
+recursive fixed-output hash is:
+
+```text
+sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=
+```
+
+The pinned upstream's declared dependency patches remain part of its original
+installation. No additional OpenCode, provider, cryptographic or attestation
+patch is applied. Nix performs its normal ELF-loader packaging for the pinned
+Bun binary. The OpenCode source and copied descriptions retain the MIT notice
+in [`../upstream/LICENSE`](../upstream/LICENSE); dependency license notices stay
+in their locked archives. This is not an aggregate license/advisory clearance.
+
+During execution, a private user/mount/network namespace contains only an
+enabled loopback interface. Private tmpfs mounts replace `/tmp` and `/run`;
+an empty view masks `/etc` and any root-ancestor instruction/config files.
+HOME, all XDG locations, SQLite files, cache and the synthetic project are
+ephemeral. Environment variables are allowlisted and executable paths are
+pinned. The SDK opens no service listener; only the fake API listens, at
+`127.0.0.1:8787` inside that namespace.
+
+The SDK's supported fetch hook denies nonfixture destinations **before**
+calling the HTTP client. Three stock local-provider discovery destinations are
+attempted during catalog initialization; they carry no fixture credentials or
+conversation canaries and are denied before socket sends. No existing local
+service, global account store, user project, proxy, NRAS or inference endpoint
+is accessed.
+
+## Explicit test profile
+
+`fixtures/configuration.json` is the complete tested **fake-API** profile, not
+a production configuration. `automatic-configuration.json` changes only
+automatic compaction.
+
+- The effective tool catalog is exactly the actual built-in `read` function
+  schema. Permissions allow only `fixture-1.txt`, `fixture-2.txt` and
+  `fixture-3.txt`. Other tools, including subagent, Code Mode, namespaces,
+  browser and external/MCP tools, are unavailable. No schema assertion is
+  removed or rewritten.
+- All ordinary, title, compaction and summary selections explicitly name the
+  Teeport custom provider, with text-only capability, no freeform format,
+  `maxTokensField: "max_tokens"`, and `parallel_tool_calls: false`.
+- `capabilities.reasoning: { supported: false }` explicitly prevents native
+  reasoning-control variants. This matters for the title path's minimal-variant
+  selection in `core/src/session/context.ts`. A scalar `reasoning_content`
+  returned by the fixture is still preserved on replay.
+- Prompt-cache body affinity, warming, model-catalog fetching, file watchers, Claude
+  instructions and project-config discovery are disabled. Global/system
+  configuration is absent inside the namespace.
+- Provider-level header/chunk deadlines are 1,000 ms and the whole-request
+  deadline is 5,000 ms, appropriate only for the local fixture. These are not
+  suggested deadlines for actual admitted inference.
+
+The profile does not qualify arbitrary tool permissions, attachments, plugins,
+alternative providers or existing sessions with unrelated configuration.
+OpenCode still sends opaque session/project HTTP headers to the local API;
+Teeport must terminate them rather than forward them upstream.
+
+## Captures and independent oracles
+
+`fixtures/` retains **47 actual HTTP POST requests**, original UTF-8 request
+bodies, parsed copies, headers, synthetic response bytes, SDK message state and
+the complete configurations. All prompts, results, reasoning, error responses
+and Bearer values are explicitly synthetic canaries. There are **no
+normalizations**, schema substitutions or stripped fields; original
+Content-Length and body bytes are checked together. `manifest.json` pins every
+fixture file. Generated IDs and timestamps describe that one run, not a frozen
+runtime clock.
+
+The 21 independent Python tests assert:
+
+- Four main generations with three actual serial built-in read executions and
+  paired tool results, followed by the UTF-8 answer.
+- Automatic title requests, actual manual and automatic summary compaction,
+  retained summary history, and explicit invocation of the built-in summary
+  agent. The explicit summary-agent invocation is not claimed as an observed
+  automatic summary trigger.
+- Public credential API addition, sequential A → B → A switching, SQLite
+  persistence across SDK restart, and a separate empty credential profile.
+  Invalid credentials produce one local 401; missing credentials produce one
+  unauthenticated local request and one 401, not an inference send.
+- Real native-provider wire forms for auto/none/required/named choices through
+  the pinned lower-level AI SDK. That additional choice test does not invent a
+  session-level choice-setting API.
+- Actual header and chunk stalls each exhaust **four** client attempts,
+  release no model content, and terminate inside the fixture deadline. Explicit
+  session interruption produces one send and no new model content.
+- A 503 is retried, a 400/401 is not, and a 503 with
+  **`x-should-retry: false` produces exactly one send**.
+- The actual exported retry policy, evaluated without sleeping, clamps an
+  enormous Retry-After to 900,000 ms, allows ten general retries, and then ends.
+
+Automatic compaction is triggered with deliberately synthetic usage accounting;
+this does not qualify token estimation, context budgets or billing.
+
+Five additional real SDK requests are negative profile controls:
+default `max_completion_tokens`, `reasoning_effort`, parallel calls, `stop`,
+and the original subagent `pattern` schema. They remain intact and incompatible.
+
+## Findings that remain gates
+
+The SDK accepts a complete stop event without `[DONE]`, and a `length` finish
+causes two automatic continuation generations before terminal failure. Neither
+behavior authorizes Teeport to accept an incomplete upstream generation or
+release a length completion.
+
+The malicious fixture deliberately sends one schema-invalid native tool call.
+OpenCode records a tool-input validation error and no completed malformed tool
+execution. This **does not** establish Teeport's zero-malformed-call release
+gate: no production Teeport output boundary is running here.
+
+For a completed HTTP failure response, the locally generated
+`x-should-retry: false` header is a tested way to retain a 5xx classification
+without a client resend. It must be an explicit local API decision, never an
+unreviewed forwarded upstream header. Header loss, transport failure and client
+timeouts can still cause ambiguous new requests; no response header can prevent
+a retry when that response never arrives. Aggregate admission/budget controls
+and the full ambiguous-send contract remain required. There is no claim of a
+global retry-disable configuration or idempotency/deduplication.
+
+The public credential API exercises the backend used for account storage, not
+the CLI `/connect` UI. Concurrent account switching, browser/CLI interaction,
+real daemon authentication, encrypted upstream transport, attestation,
+admission, production deadlines and live useful workflows remain unrun.
+
+## Reproduction and VM wiring
+
+The fixture check needs only Python:
+
+```sh
+python3 tests/opencode/transport/test_transport.py
+```
+
+Import the Nix expression with the repository's pinned `pkgs` and `src`.
+It returns the fixture check with `runtime`, `bun` and `runner` passthru values.
+In a disposable Linux VM with user namespaces enabled:
+
+```sh
+teeport-opencode-transport --output /tmp/sdk-capture
+```
+
+Use the packaged `${runner}/bin/teeport-opencode-transport`, not an installed
+user OpenCode command. It verifies source, runs the isolated real SDK and then
+all 21 oracles. The 180-second outer bound and 128-request cap are finite.
+Runtime source/profile failures deny the check; raw dependency/SDK errors,
+requests and credentials are never printed to the test log.
+
+For a workspace containing `teeport-codec`, the standalone probe feeds the
+**original captured request bytes** through its real parser:
+
+```sh
+python3 tests/opencode/transport/codec.py \
+  --workspace /path/to/teeport \
+  --requests /tmp/sdk-capture/requests.json \
+  --target /tmp/codec-capture-target \
+  --launcher /immutable/bin/teeport-helper-launcher \
+  --worker /immutable/bin/teeport-schema-worker
+```
+
+Run this inside the Rust 1.88 Nix shell. The result is **42 unchanged supported
+bodies accepted/prepared and five incompatible bodies rejected**, including
+actual isolated schema compilation when the immutable worker paths are supplied.
+No root Cargo manifest or codec source modification is required.
+
+Host namespace execution passes. `codec-evidence.json` scopes the preparation
+count to previously compiled codec/schema artifact digests and immutable
+workers; its exact source snapshot and candidate/reviewer identities are unset.
+It is diagnostic evidence, not a clean integrated-candidate rebuild, VM test or
+independent-builder report. A locked rebuild and rerun against the integrated
+candidate's immutable workers in the required VM remain mandatory. `freeze.py`
+can retain a newly reviewed synthetic capture; it is not an oracle generator.

@@ -1,0 +1,19 @@
+{
+  "scope": "compiled-artifact diagnostic, not integrated-candidate qualification",
+  "candidate_revision": null,
+  "source_snapshot_retained": false,
+  "independent_review": null,
+  "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "supported_bodies_accepted_and_prepared": 42,
+  "incompatible_bodies_rejected": 5,
+  "immutable_schema_worker": true,
+  "sha256": {
+    "probe_source": "ebf26cf559987f084d33d90d7810c2b0ef19ec9f64dd136fd37317840e37db4c",
+    "probe_binary": "5042a971ecdc7943a496935a3ef428f21621ef79c4375c8715fb49d93442fd70",
+    "codec_rlib": "5432c15a308544368a0613ab8dfdda7a6cc23ab7547674a46c0bd1f7c1da9c46",
+    "schema_rlib": "3815ee37c658cca2bf09f6579c7086531d1c37241a2083fd0100473ce5bb13c9",
+    "launcher": "65e40155076c1ef2a2181fc5638dd6aa94b5f68a9742d7aa8db6ae534a3bbae9",
+    "worker": "293134bd4f36a65b4fa8c25423676fd42e067a9d66c0e5b60a87bc6d4d0b6ff6",
+    "requests": "fc8c4cf47d5e675cdca1ceea5658504020efed9bbb390df8866a2c2723b549ac"
+  }
+}

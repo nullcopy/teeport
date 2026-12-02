@@ -1,0 +1,3156 @@
+{
+  "serial": [
+    {
+      "id": "msg_235ed8f470015uF6UCpMX2cePv",
+      "time": {
+        "created": 1796201090940
+      },
+      "text": "TEEPORT_PROMPT_CANARY: read the three synthetic fixture files.",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed8fbd001T06phpGfYXHDeR",
+      "time": {
+        "created": 1796201091015,
+        "firstToken": 1796201091056,
+        "streamed": 1796201091073,
+        "completed": 1796201091109
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_00000000000000000000000000000001",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "fixture-1.txt"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file fixture-1.txt, lines 1-1\n1: TEEPORT_RESULT_CANARY_1"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796201091059,
+            "ran": 1796201091070,
+            "completed": 1796201091107
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9030001oWUuOy501rLHTg",
+      "time": {
+        "created": 1796201091124,
+        "firstToken": 1796201091152,
+        "streamed": 1796201091158,
+        "completed": 1796201091163
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_00000000000000000000000000000002",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "fixture-2.txt"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file fixture-2.txt, lines 1-1\n1: TEEPORT_RESULT_CANARY_2"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796201091153,
+            "ran": 1796201091156,
+            "completed": 1796201091162
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9064001T6rpYZgusCQZ2D",
+      "time": {
+        "created": 1796201091174,
+        "firstToken": 1796201091180,
+        "streamed": 1796201091186,
+        "completed": 1796201091191
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_00000000000000000000000000000003",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "fixture-3.txt"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Read file fixture-3.txt, lines 1-1\n1: TEEPORT_RESULT_CANARY_3"
+              }
+            ],
+            "metadata": {
+              "truncated": false
+            }
+          },
+          "time": {
+            "created": 1796201091181,
+            "ran": 1796201091184,
+            "completed": 1796201091189
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed907f001JzJirVpZVJFOIY",
+      "time": {
+        "created": 1796201091201,
+        "firstToken": 1796201091206,
+        "streamed": 1796201091213,
+        "completed": 1796201091214
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9094001h3LpgDlWsQtcA3",
+      "time": {
+        "created": 1796201091220
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ],
+  "separateProfileCredentials": 0,
+  "persistedSyntheticCredentials": 2,
+  "automatic": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed93d8001ii6PTM1DUoXhet",
+      "metadata": {
+        "keepID": "msg_235ed93c8001EAQCuCWc0wV1ep",
+        "recent": "[User]: TEEPORT_AUTO_NEXT_CANARY"
+      },
+      "time": {
+        "created": 1796201092056
+      },
+      "status": "completed",
+      "reason": "auto",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed93e5001p27Gg54vItPH76",
+      "time": {
+        "created": 1796201092077,
+        "firstToken": 1796201092086,
+        "streamed": 1796201092091,
+        "completed": 1796201092092
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed93fe001OIKkOgA75vD1xf",
+      "time": {
+        "created": 1796201092094
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ],
+  "missing-done": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed9277001ZpUSMutIvHsk2Z",
+      "metadata": {
+        "keepID": "msg_235ed9251001IUxVoMvVuMoj2w",
+        "recent": "[User]: TEEPORT_RESTART_CANARY\n\n[Assistant]: TEEPORT_FINAL_CANARY π"
+      },
+      "time": {
+        "created": 1796201091710
+      },
+      "status": "completed",
+      "reason": "manual",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed929a001YV8NjA1XqPyPyK",
+      "time": {
+        "created": 1796201091738
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed929d001mWDri8AlIGaKID",
+      "time": {
+        "created": 1796201091750
+      },
+      "text": "TEEPORT_POST_COMPACTION_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed92ab00146miofMvuanNfJ",
+      "time": {
+        "created": 1796201091757,
+        "firstToken": 1796201091762,
+        "streamed": 1796201091765,
+        "completed": 1796201091766
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed92b9001Y7uhSt0dJGbrVU",
+      "time": {
+        "created": 1796201091769
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9432001584LXuQioUwYqf",
+      "time": {
+        "created": 1796201092183
+      },
+      "text": "TEEPORT_VARIANT_CANARY_missing-done",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed945d001FfiVyXvz8YMBdL",
+      "time": {
+        "created": 1796201092192,
+        "firstToken": 1796201092198,
+        "streamed": 1796201092203,
+        "completed": 1796201092204
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed946f001v8d2lndiNxEAD1",
+      "time": {
+        "created": 1796201092207
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ],
+  "length": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed9277001ZpUSMutIvHsk2Z",
+      "metadata": {
+        "keepID": "msg_235ed9251001IUxVoMvVuMoj2w",
+        "recent": "[User]: TEEPORT_RESTART_CANARY\n\n[Assistant]: TEEPORT_FINAL_CANARY π"
+      },
+      "time": {
+        "created": 1796201091710
+      },
+      "status": "completed",
+      "reason": "manual",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed929a001YV8NjA1XqPyPyK",
+      "time": {
+        "created": 1796201091738
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed929d001mWDri8AlIGaKID",
+      "time": {
+        "created": 1796201091750
+      },
+      "text": "TEEPORT_POST_COMPACTION_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed92ab00146miofMvuanNfJ",
+      "time": {
+        "created": 1796201091757,
+        "firstToken": 1796201091762,
+        "streamed": 1796201091765,
+        "completed": 1796201091766
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed92b9001Y7uhSt0dJGbrVU",
+      "time": {
+        "created": 1796201091769
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9432001584LXuQioUwYqf",
+      "time": {
+        "created": 1796201092183
+      },
+      "text": "TEEPORT_VARIANT_CANARY_missing-done",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed945d001FfiVyXvz8YMBdL",
+      "time": {
+        "created": 1796201092192,
+        "firstToken": 1796201092198,
+        "streamed": 1796201092203,
+        "completed": 1796201092204
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed946f001v8d2lndiNxEAD1",
+      "time": {
+        "created": 1796201092207
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9475001z0ua33Zpy211Pb",
+      "time": {
+        "created": 1796201092221
+      },
+      "text": "TEEPORT_VARIANT_CANARY_length",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9482001gZ2U1Q58TajP1w",
+      "time": {
+        "created": 1796201092228,
+        "firstToken": 1796201092233,
+        "streamed": 1796201092237,
+        "completed": 1796201092238
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed949000180mFnnxL7OakZm",
+      "time": {
+        "created": 1796201092240
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed9491001C6MYaoZuKogg9N",
+      "time": {
+        "created": 1796201092251,
+        "firstToken": 1796201092256,
+        "streamed": 1796201092260,
+        "completed": 1796201092260
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94a6002sTjcx1V3zfncEe",
+      "time": {
+        "created": 1796201092262
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed94a70013gyZgwRjgaRG6U",
+      "time": {
+        "created": 1796201092269,
+        "firstToken": 1796201092274,
+        "streamed": 1796201092278,
+        "completed": 1796201092279
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94ba001xnyEszoUAHazrD",
+      "time": {
+        "created": 1796201092282
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "output-limit",
+        "message": "Response still truncated after two output token limit continuations"
+      }
+    }
+  ],
+  "invalid-tool-input": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed9277001ZpUSMutIvHsk2Z",
+      "metadata": {
+        "keepID": "msg_235ed9251001IUxVoMvVuMoj2w",
+        "recent": "[User]: TEEPORT_RESTART_CANARY\n\n[Assistant]: TEEPORT_FINAL_CANARY π"
+      },
+      "time": {
+        "created": 1796201091710
+      },
+      "status": "completed",
+      "reason": "manual",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed929a001YV8NjA1XqPyPyK",
+      "time": {
+        "created": 1796201091738
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed929d001mWDri8AlIGaKID",
+      "time": {
+        "created": 1796201091750
+      },
+      "text": "TEEPORT_POST_COMPACTION_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed92ab00146miofMvuanNfJ",
+      "time": {
+        "created": 1796201091757,
+        "firstToken": 1796201091762,
+        "streamed": 1796201091765,
+        "completed": 1796201091766
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed92b9001Y7uhSt0dJGbrVU",
+      "time": {
+        "created": 1796201091769
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9432001584LXuQioUwYqf",
+      "time": {
+        "created": 1796201092183
+      },
+      "text": "TEEPORT_VARIANT_CANARY_missing-done",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed945d001FfiVyXvz8YMBdL",
+      "time": {
+        "created": 1796201092192,
+        "firstToken": 1796201092198,
+        "streamed": 1796201092203,
+        "completed": 1796201092204
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed946f001v8d2lndiNxEAD1",
+      "time": {
+        "created": 1796201092207
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9475001z0ua33Zpy211Pb",
+      "time": {
+        "created": 1796201092221
+      },
+      "text": "TEEPORT_VARIANT_CANARY_length",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9482001gZ2U1Q58TajP1w",
+      "time": {
+        "created": 1796201092228,
+        "firstToken": 1796201092233,
+        "streamed": 1796201092237,
+        "completed": 1796201092238
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed949000180mFnnxL7OakZm",
+      "time": {
+        "created": 1796201092240
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed9491001C6MYaoZuKogg9N",
+      "time": {
+        "created": 1796201092251,
+        "firstToken": 1796201092256,
+        "streamed": 1796201092260,
+        "completed": 1796201092260
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94a6002sTjcx1V3zfncEe",
+      "time": {
+        "created": 1796201092262
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed94a70013gyZgwRjgaRG6U",
+      "time": {
+        "created": 1796201092269,
+        "firstToken": 1796201092274,
+        "streamed": 1796201092278,
+        "completed": 1796201092279
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94ba001xnyEszoUAHazrD",
+      "time": {
+        "created": 1796201092282
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "output-limit",
+        "message": "Response still truncated after two output token limit continuations"
+      }
+    },
+    {
+      "id": "msg_235ed94c00011XDb8WQiDbU6dl",
+      "time": {
+        "created": 1796201092317
+      },
+      "text": "TEEPORT_VARIANT_CANARY_invalid-tool-input",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed94e2001eECi5qW081LyMi",
+      "time": {
+        "created": 1796201092325,
+        "firstToken": 1796201092330,
+        "streamed": 1796201092336,
+        "completed": 1796201092340
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_invalid",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "path": 1
+            },
+            "error": {
+              "type": "tool.execution",
+              "message": "Invalid arguments for tool \"read\":\n- path: Expected string\n\nArguments provided:\n{\n  \"path\": 1\n}\n\nUpdate the arguments and call the tool again."
+            }
+          },
+          "time": {
+            "created": 1796201092331,
+            "ran": 1796201092335,
+            "completed": 1796201092338
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94fc001rXtMNaTJaFQwnd",
+      "time": {
+        "created": 1796201092351,
+        "firstToken": 1796201092355,
+        "streamed": 1796201092359,
+        "completed": 1796201092359
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed950a0015Zegc5xqwWoBNw",
+      "time": {
+        "created": 1796201092362
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ],
+  "retry-once": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed9277001ZpUSMutIvHsk2Z",
+      "metadata": {
+        "keepID": "msg_235ed9251001IUxVoMvVuMoj2w",
+        "recent": "[User]: TEEPORT_RESTART_CANARY\n\n[Assistant]: TEEPORT_FINAL_CANARY π"
+      },
+      "time": {
+        "created": 1796201091710
+      },
+      "status": "completed",
+      "reason": "manual",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed929a001YV8NjA1XqPyPyK",
+      "time": {
+        "created": 1796201091738
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed929d001mWDri8AlIGaKID",
+      "time": {
+        "created": 1796201091750
+      },
+      "text": "TEEPORT_POST_COMPACTION_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed92ab00146miofMvuanNfJ",
+      "time": {
+        "created": 1796201091757,
+        "firstToken": 1796201091762,
+        "streamed": 1796201091765,
+        "completed": 1796201091766
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed92b9001Y7uhSt0dJGbrVU",
+      "time": {
+        "created": 1796201091769
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9432001584LXuQioUwYqf",
+      "time": {
+        "created": 1796201092183
+      },
+      "text": "TEEPORT_VARIANT_CANARY_missing-done",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed945d001FfiVyXvz8YMBdL",
+      "time": {
+        "created": 1796201092192,
+        "firstToken": 1796201092198,
+        "streamed": 1796201092203,
+        "completed": 1796201092204
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed946f001v8d2lndiNxEAD1",
+      "time": {
+        "created": 1796201092207
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9475001z0ua33Zpy211Pb",
+      "time": {
+        "created": 1796201092221
+      },
+      "text": "TEEPORT_VARIANT_CANARY_length",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9482001gZ2U1Q58TajP1w",
+      "time": {
+        "created": 1796201092228,
+        "firstToken": 1796201092233,
+        "streamed": 1796201092237,
+        "completed": 1796201092238
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed949000180mFnnxL7OakZm",
+      "time": {
+        "created": 1796201092240
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed9491001C6MYaoZuKogg9N",
+      "time": {
+        "created": 1796201092251,
+        "firstToken": 1796201092256,
+        "streamed": 1796201092260,
+        "completed": 1796201092260
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94a6002sTjcx1V3zfncEe",
+      "time": {
+        "created": 1796201092262
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed94a70013gyZgwRjgaRG6U",
+      "time": {
+        "created": 1796201092269,
+        "firstToken": 1796201092274,
+        "streamed": 1796201092278,
+        "completed": 1796201092279
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94ba001xnyEszoUAHazrD",
+      "time": {
+        "created": 1796201092282
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "output-limit",
+        "message": "Response still truncated after two output token limit continuations"
+      }
+    },
+    {
+      "id": "msg_235ed94c00011XDb8WQiDbU6dl",
+      "time": {
+        "created": 1796201092317
+      },
+      "text": "TEEPORT_VARIANT_CANARY_invalid-tool-input",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed94e2001eECi5qW081LyMi",
+      "time": {
+        "created": 1796201092325,
+        "firstToken": 1796201092330,
+        "streamed": 1796201092336,
+        "completed": 1796201092340
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_invalid",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "path": 1
+            },
+            "error": {
+              "type": "tool.execution",
+              "message": "Invalid arguments for tool \"read\":\n- path: Expected string\n\nArguments provided:\n{\n  \"path\": 1\n}\n\nUpdate the arguments and call the tool again."
+            }
+          },
+          "time": {
+            "created": 1796201092331,
+            "ran": 1796201092335,
+            "completed": 1796201092338
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94fc001rXtMNaTJaFQwnd",
+      "time": {
+        "created": 1796201092351,
+        "firstToken": 1796201092355,
+        "streamed": 1796201092359,
+        "completed": 1796201092359
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed950a0015Zegc5xqwWoBNw",
+      "time": {
+        "created": 1796201092362
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed950f001HLkd7RY8osWRgm",
+      "time": {
+        "created": 1796201092374
+      },
+      "text": "TEEPORT_VARIANT_CANARY_retry-once",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed951a001l1dAcWJ2Tw4EJD",
+      "time": {
+        "created": 1796201094607,
+        "firstToken": 1796201094614,
+        "streamed": 1796201094618,
+        "completed": 1796201094620
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9ddf0014NqUjTtDe9s08F",
+      "time": {
+        "created": 1796201094623
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    }
+  ],
+  "unretryable": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed9277001ZpUSMutIvHsk2Z",
+      "metadata": {
+        "keepID": "msg_235ed9251001IUxVoMvVuMoj2w",
+        "recent": "[User]: TEEPORT_RESTART_CANARY\n\n[Assistant]: TEEPORT_FINAL_CANARY π"
+      },
+      "time": {
+        "created": 1796201091710
+      },
+      "status": "completed",
+      "reason": "manual",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed929a001YV8NjA1XqPyPyK",
+      "time": {
+        "created": 1796201091738
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed929d001mWDri8AlIGaKID",
+      "time": {
+        "created": 1796201091750
+      },
+      "text": "TEEPORT_POST_COMPACTION_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed92ab00146miofMvuanNfJ",
+      "time": {
+        "created": 1796201091757,
+        "firstToken": 1796201091762,
+        "streamed": 1796201091765,
+        "completed": 1796201091766
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed92b9001Y7uhSt0dJGbrVU",
+      "time": {
+        "created": 1796201091769
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9432001584LXuQioUwYqf",
+      "time": {
+        "created": 1796201092183
+      },
+      "text": "TEEPORT_VARIANT_CANARY_missing-done",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed945d001FfiVyXvz8YMBdL",
+      "time": {
+        "created": 1796201092192,
+        "firstToken": 1796201092198,
+        "streamed": 1796201092203,
+        "completed": 1796201092204
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed946f001v8d2lndiNxEAD1",
+      "time": {
+        "created": 1796201092207
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9475001z0ua33Zpy211Pb",
+      "time": {
+        "created": 1796201092221
+      },
+      "text": "TEEPORT_VARIANT_CANARY_length",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9482001gZ2U1Q58TajP1w",
+      "time": {
+        "created": 1796201092228,
+        "firstToken": 1796201092233,
+        "streamed": 1796201092237,
+        "completed": 1796201092238
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed949000180mFnnxL7OakZm",
+      "time": {
+        "created": 1796201092240
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed9491001C6MYaoZuKogg9N",
+      "time": {
+        "created": 1796201092251,
+        "firstToken": 1796201092256,
+        "streamed": 1796201092260,
+        "completed": 1796201092260
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94a6002sTjcx1V3zfncEe",
+      "time": {
+        "created": 1796201092262
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed94a70013gyZgwRjgaRG6U",
+      "time": {
+        "created": 1796201092269,
+        "firstToken": 1796201092274,
+        "streamed": 1796201092278,
+        "completed": 1796201092279
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94ba001xnyEszoUAHazrD",
+      "time": {
+        "created": 1796201092282
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "output-limit",
+        "message": "Response still truncated after two output token limit continuations"
+      }
+    },
+    {
+      "id": "msg_235ed94c00011XDb8WQiDbU6dl",
+      "time": {
+        "created": 1796201092317
+      },
+      "text": "TEEPORT_VARIANT_CANARY_invalid-tool-input",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed94e2001eECi5qW081LyMi",
+      "time": {
+        "created": 1796201092325,
+        "firstToken": 1796201092330,
+        "streamed": 1796201092336,
+        "completed": 1796201092340
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_invalid",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "path": 1
+            },
+            "error": {
+              "type": "tool.execution",
+              "message": "Invalid arguments for tool \"read\":\n- path: Expected string\n\nArguments provided:\n{\n  \"path\": 1\n}\n\nUpdate the arguments and call the tool again."
+            }
+          },
+          "time": {
+            "created": 1796201092331,
+            "ran": 1796201092335,
+            "completed": 1796201092338
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94fc001rXtMNaTJaFQwnd",
+      "time": {
+        "created": 1796201092351,
+        "firstToken": 1796201092355,
+        "streamed": 1796201092359,
+        "completed": 1796201092359
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed950a0015Zegc5xqwWoBNw",
+      "time": {
+        "created": 1796201092362
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed950f001HLkd7RY8osWRgm",
+      "time": {
+        "created": 1796201092374
+      },
+      "text": "TEEPORT_VARIANT_CANARY_retry-once",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed951a001l1dAcWJ2Tw4EJD",
+      "time": {
+        "created": 1796201094607,
+        "firstToken": 1796201094614,
+        "streamed": 1796201094618,
+        "completed": 1796201094620
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9ddf0014NqUjTtDe9s08F",
+      "time": {
+        "created": 1796201094623
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9de6001aBGlKcvg4OeyLF",
+      "time": {
+        "created": 1796201094638
+      },
+      "text": "TEEPORT_VARIANT_CANARY_unretryable",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9df30010WuSbChlaBpvgf",
+      "time": {
+        "created": 1796201094646,
+        "completed": 1796201094654
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "provider.invalid-request",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 400,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"invalid_request_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e01001e2bdWWvVISz9hG",
+      "time": {
+        "created": 1796201094657
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "provider.invalid-request",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 400,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"invalid_request_error\"}}"
+        }
+      }
+    }
+  ],
+  "ambiguous-noretry": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed9277001ZpUSMutIvHsk2Z",
+      "metadata": {
+        "keepID": "msg_235ed9251001IUxVoMvVuMoj2w",
+        "recent": "[User]: TEEPORT_RESTART_CANARY\n\n[Assistant]: TEEPORT_FINAL_CANARY π"
+      },
+      "time": {
+        "created": 1796201091710
+      },
+      "status": "completed",
+      "reason": "manual",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed929a001YV8NjA1XqPyPyK",
+      "time": {
+        "created": 1796201091738
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed929d001mWDri8AlIGaKID",
+      "time": {
+        "created": 1796201091750
+      },
+      "text": "TEEPORT_POST_COMPACTION_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed92ab00146miofMvuanNfJ",
+      "time": {
+        "created": 1796201091757,
+        "firstToken": 1796201091762,
+        "streamed": 1796201091765,
+        "completed": 1796201091766
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed92b9001Y7uhSt0dJGbrVU",
+      "time": {
+        "created": 1796201091769
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9432001584LXuQioUwYqf",
+      "time": {
+        "created": 1796201092183
+      },
+      "text": "TEEPORT_VARIANT_CANARY_missing-done",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed945d001FfiVyXvz8YMBdL",
+      "time": {
+        "created": 1796201092192,
+        "firstToken": 1796201092198,
+        "streamed": 1796201092203,
+        "completed": 1796201092204
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed946f001v8d2lndiNxEAD1",
+      "time": {
+        "created": 1796201092207
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9475001z0ua33Zpy211Pb",
+      "time": {
+        "created": 1796201092221
+      },
+      "text": "TEEPORT_VARIANT_CANARY_length",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9482001gZ2U1Q58TajP1w",
+      "time": {
+        "created": 1796201092228,
+        "firstToken": 1796201092233,
+        "streamed": 1796201092237,
+        "completed": 1796201092238
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed949000180mFnnxL7OakZm",
+      "time": {
+        "created": 1796201092240
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed9491001C6MYaoZuKogg9N",
+      "time": {
+        "created": 1796201092251,
+        "firstToken": 1796201092256,
+        "streamed": 1796201092260,
+        "completed": 1796201092260
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94a6002sTjcx1V3zfncEe",
+      "time": {
+        "created": 1796201092262
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed94a70013gyZgwRjgaRG6U",
+      "time": {
+        "created": 1796201092269,
+        "firstToken": 1796201092274,
+        "streamed": 1796201092278,
+        "completed": 1796201092279
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94ba001xnyEszoUAHazrD",
+      "time": {
+        "created": 1796201092282
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "output-limit",
+        "message": "Response still truncated after two output token limit continuations"
+      }
+    },
+    {
+      "id": "msg_235ed94c00011XDb8WQiDbU6dl",
+      "time": {
+        "created": 1796201092317
+      },
+      "text": "TEEPORT_VARIANT_CANARY_invalid-tool-input",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed94e2001eECi5qW081LyMi",
+      "time": {
+        "created": 1796201092325,
+        "firstToken": 1796201092330,
+        "streamed": 1796201092336,
+        "completed": 1796201092340
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_invalid",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "path": 1
+            },
+            "error": {
+              "type": "tool.execution",
+              "message": "Invalid arguments for tool \"read\":\n- path: Expected string\n\nArguments provided:\n{\n  \"path\": 1\n}\n\nUpdate the arguments and call the tool again."
+            }
+          },
+          "time": {
+            "created": 1796201092331,
+            "ran": 1796201092335,
+            "completed": 1796201092338
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94fc001rXtMNaTJaFQwnd",
+      "time": {
+        "created": 1796201092351,
+        "firstToken": 1796201092355,
+        "streamed": 1796201092359,
+        "completed": 1796201092359
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed950a0015Zegc5xqwWoBNw",
+      "time": {
+        "created": 1796201092362
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed950f001HLkd7RY8osWRgm",
+      "time": {
+        "created": 1796201092374
+      },
+      "text": "TEEPORT_VARIANT_CANARY_retry-once",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed951a001l1dAcWJ2Tw4EJD",
+      "time": {
+        "created": 1796201094607,
+        "firstToken": 1796201094614,
+        "streamed": 1796201094618,
+        "completed": 1796201094620
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9ddf0014NqUjTtDe9s08F",
+      "time": {
+        "created": 1796201094623
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9de6001aBGlKcvg4OeyLF",
+      "time": {
+        "created": 1796201094638
+      },
+      "text": "TEEPORT_VARIANT_CANARY_unretryable",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9df30010WuSbChlaBpvgf",
+      "time": {
+        "created": 1796201094646,
+        "completed": 1796201094654
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "provider.invalid-request",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 400,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"invalid_request_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e01001e2bdWWvVISz9hG",
+      "time": {
+        "created": 1796201094657
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "provider.invalid-request",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 400,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"invalid_request_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e07001zVxrPCxj0wWKIi",
+      "time": {
+        "created": 1796201094671
+      },
+      "text": "TEEPORT_VARIANT_CANARY_ambiguous-noretry",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9e14001JTwRBla7EMtQgO",
+      "time": {
+        "created": 1796201094679,
+        "completed": 1796201094685
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "provider.internal",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 503,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"server_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e1f001Q0xWYOoVzGNN0g",
+      "time": {
+        "created": 1796201094687
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "provider.internal",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 503,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"server_error\"}}"
+        }
+      }
+    }
+  ],
+  "cancel": [
+    {
+      "type": "compaction",
+      "id": "msg_235ed9277001ZpUSMutIvHsk2Z",
+      "metadata": {
+        "keepID": "msg_235ed9251001IUxVoMvVuMoj2w",
+        "recent": "[User]: TEEPORT_RESTART_CANARY\n\n[Assistant]: TEEPORT_FINAL_CANARY π"
+      },
+      "time": {
+        "created": 1796201091710
+      },
+      "status": "completed",
+      "reason": "manual",
+      "model": {
+        "id": "fixture-compaction",
+        "providerID": "teeport"
+      },
+      "summary": "## Goal\nSynthetic fixture task.\n## Constraints & Preferences\nSynthetic fixture only.\n## Progress\n### Done\n- Read three fixtures.\n### In Progress\n- Nothing.\n### Blocked\n- Nothing.\n## Key Decisions\n- No inference.\n## Next Steps\n1. Return a synthetic answer.\n## Critical Context\nSynthetic fixture.",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed929a001YV8NjA1XqPyPyK",
+      "time": {
+        "created": 1796201091738
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed929d001mWDri8AlIGaKID",
+      "time": {
+        "created": 1796201091750
+      },
+      "text": "TEEPORT_POST_COMPACTION_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed92ab00146miofMvuanNfJ",
+      "time": {
+        "created": 1796201091757,
+        "firstToken": 1796201091762,
+        "streamed": 1796201091765,
+        "completed": 1796201091766
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed92b9001Y7uhSt0dJGbrVU",
+      "time": {
+        "created": 1796201091769
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9432001584LXuQioUwYqf",
+      "time": {
+        "created": 1796201092183
+      },
+      "text": "TEEPORT_VARIANT_CANARY_missing-done",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed945d001FfiVyXvz8YMBdL",
+      "time": {
+        "created": 1796201092192,
+        "firstToken": 1796201092198,
+        "streamed": 1796201092203,
+        "completed": 1796201092204
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed946f001v8d2lndiNxEAD1",
+      "time": {
+        "created": 1796201092207
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9475001z0ua33Zpy211Pb",
+      "time": {
+        "created": 1796201092221
+      },
+      "text": "TEEPORT_VARIANT_CANARY_length",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9482001gZ2U1Q58TajP1w",
+      "time": {
+        "created": 1796201092228,
+        "firstToken": 1796201092233,
+        "streamed": 1796201092237,
+        "completed": 1796201092238
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed949000180mFnnxL7OakZm",
+      "time": {
+        "created": 1796201092240
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed9491001C6MYaoZuKogg9N",
+      "time": {
+        "created": 1796201092251,
+        "firstToken": 1796201092256,
+        "streamed": 1796201092260,
+        "completed": 1796201092260
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94a6002sTjcx1V3zfncEe",
+      "time": {
+        "created": 1796201092262
+      },
+      "text": "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces.",
+      "type": "synthetic"
+    },
+    {
+      "id": "msg_235ed94a70013gyZgwRjgaRG6U",
+      "time": {
+        "created": 1796201092269,
+        "firstToken": 1796201092274,
+        "streamed": 1796201092278,
+        "completed": 1796201092279
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "length",
+      "rawFinish": "length",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94ba001xnyEszoUAHazrD",
+      "time": {
+        "created": 1796201092282
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "output-limit",
+        "message": "Response still truncated after two output token limit continuations"
+      }
+    },
+    {
+      "id": "msg_235ed94c00011XDb8WQiDbU6dl",
+      "time": {
+        "created": 1796201092317
+      },
+      "text": "TEEPORT_VARIANT_CANARY_invalid-tool-input",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed94e2001eECi5qW081LyMi",
+      "time": {
+        "created": 1796201092325,
+        "firstToken": 1796201092330,
+        "streamed": 1796201092336,
+        "completed": 1796201092340
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_tp_invalid",
+          "name": "read",
+          "executed": false,
+          "state": {
+            "status": "error",
+            "input": {
+              "path": 1
+            },
+            "error": {
+              "type": "tool.execution",
+              "message": "Invalid arguments for tool \"read\":\n- path: Expected string\n\nArguments provided:\n{\n  \"path\": 1\n}\n\nUpdate the arguments and call the tool again."
+            }
+          },
+          "time": {
+            "created": 1796201092331,
+            "ran": 1796201092335,
+            "completed": 1796201092338
+          }
+        }
+      ],
+      "finish": "tool-calls",
+      "rawFinish": "tool_calls",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed94fc001rXtMNaTJaFQwnd",
+      "time": {
+        "created": 1796201092351,
+        "firstToken": 1796201092355,
+        "streamed": 1796201092359,
+        "completed": 1796201092359
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed950a0015Zegc5xqwWoBNw",
+      "time": {
+        "created": 1796201092362
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed950f001HLkd7RY8osWRgm",
+      "time": {
+        "created": 1796201092374
+      },
+      "text": "TEEPORT_VARIANT_CANARY_retry-once",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed951a001l1dAcWJ2Tw4EJD",
+      "time": {
+        "created": 1796201094607,
+        "firstToken": 1796201094614,
+        "streamed": 1796201094618,
+        "completed": 1796201094620
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "TEEPORT_FINAL_CANARY π"
+        }
+      ],
+      "finish": "stop",
+      "rawFinish": "stop",
+      "cost": 0,
+      "tokens": {
+        "input": 100,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9ddf0014NqUjTtDe9s08F",
+      "time": {
+        "created": 1796201094623
+      },
+      "type": "idle",
+      "outcome": "succeeded"
+    },
+    {
+      "id": "msg_235ed9de6001aBGlKcvg4OeyLF",
+      "time": {
+        "created": 1796201094638
+      },
+      "text": "TEEPORT_VARIANT_CANARY_unretryable",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9df30010WuSbChlaBpvgf",
+      "time": {
+        "created": 1796201094646,
+        "completed": 1796201094654
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "provider.invalid-request",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 400,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"invalid_request_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e01001e2bdWWvVISz9hG",
+      "time": {
+        "created": 1796201094657
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "provider.invalid-request",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 400,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"invalid_request_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e07001zVxrPCxj0wWKIi",
+      "time": {
+        "created": 1796201094671
+      },
+      "text": "TEEPORT_VARIANT_CANARY_ambiguous-noretry",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9e14001JTwRBla7EMtQgO",
+      "time": {
+        "created": 1796201094679,
+        "completed": 1796201094685
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "provider.internal",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 503,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"server_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e1f001Q0xWYOoVzGNN0g",
+      "time": {
+        "created": 1796201094687
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "provider.internal",
+        "message": "synthetic_dispatch_outcome_unknown",
+        "status": 503,
+        "response": {
+          "body": "{\"error\":{\"message\":\"synthetic_dispatch_outcome_unknown\",\"type\":\"server_error\"}}"
+        }
+      }
+    },
+    {
+      "id": "msg_235ed9e25001cbO3ryhG24yqKk",
+      "time": {
+        "created": 1796201094701
+      },
+      "text": "TEEPORT_CANCEL_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9e32001Mhyo5U8QVvuffx",
+      "time": {
+        "created": 1796201094709,
+        "completed": 1796201094725
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-main",
+        "providerID": "teeport"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "aborted",
+        "message": "Step interrupted"
+      }
+    },
+    {
+      "id": "msg_235ed9e48001gW1xB27xtXt4SH",
+      "time": {
+        "created": 1796201094728
+      },
+      "type": "idle",
+      "outcome": "interrupted"
+    }
+  ],
+  "header-timeout": [
+    {
+      "id": "msg_235ed9e790013rLbf6Rglpompv",
+      "time": {
+        "created": 1796201094785
+      },
+      "text": "TEEPORT_TIMEOUT_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ed9e85001NjM1rwqUg6wal0",
+      "time": {
+        "created": 1796201111076,
+        "completed": 1796201112080
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-timeout",
+        "providerID": "teeport",
+        "variant": "default"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "provider.transport",
+        "message": "Timed out waiting for response headers"
+      }
+    },
+    {
+      "id": "msg_235ede212001i48IHsKkUxG4u2",
+      "time": {
+        "created": 1796201112082
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "provider.transport",
+        "message": "Timed out waiting for response headers"
+      }
+    }
+  ],
+  "header-timeout-elapsed-ms": 17308,
+  "chunk-timeout": [
+    {
+      "id": "msg_235ede218001id733RMtGxzFL3",
+      "time": {
+        "created": 1796201112094
+      },
+      "text": "TEEPORT_TIMEOUT_CANARY",
+      "type": "user"
+    },
+    {
+      "id": "msg_235ede220001CLJVR50lZMfqSu",
+      "time": {
+        "created": 1796201128089,
+        "completed": 1796201129096
+      },
+      "type": "assistant",
+      "agent": "build",
+      "model": {
+        "id": "fixture-timeout",
+        "providerID": "teeport",
+        "variant": "default"
+      },
+      "content": [],
+      "finish": "error",
+      "error": {
+        "type": "provider.transport",
+        "message": "Timed out waiting for response data",
+        "status": 200
+      }
+    },
+    {
+      "id": "msg_235ee248a001hzCn0ownE39WSR",
+      "time": {
+        "created": 1796201129098
+      },
+      "type": "idle",
+      "outcome": "failed",
+      "error": {
+        "type": "provider.transport",
+        "message": "Timed out waiting for response data",
+        "status": 200
+      }
+    }
+  ],
+  "chunk-timeout-elapsed-ms": 17014,
+  "missingCredentialSends": 1,
+  "retryPolicy": [
+    {
+      "attempt": 2,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 3,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 4,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 5,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 6,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 7,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 8,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 9,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 10,
+      "delay": 900000,
+      "retry": true
+    },
+    {
+      "attempt": 11,
+      "delay": 900000,
+      "retry": true
+    },
+    null
+  ]
+}
