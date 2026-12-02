@@ -1,9 +1,19 @@
 //! Bounded legacy SSE framing. A complete transport is not authenticated origin.
 
 use serde::Deserialize;
+use teeport_crypto::{open_field, EnvelopeSet, FieldLimits, ReplyKey};
 use thiserror::Error;
+use zeroize::Zeroizing;
 
 const SAFE_INTEGER: u64 = (1 << 53) - 1;
+
+fn present_nonnull<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
 
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum Error {
@@ -36,13 +46,95 @@ impl Default for Limits {
 
 /// Encrypted fields remain untrusted until every envelope and the codec pass.
 pub struct EncryptedGeneration {
-    pub fragments: Vec<EncryptedFragment>,
-    pub usage: Option<Usage>,
+    fragments: Vec<EncryptedFragment>,
+    usage: Option<Usage>,
 }
 
-pub struct EncryptedFragment {
-    pub channel: Channel,
-    pub envelope: String,
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum DecryptionError {
+    #[error("encrypted generation rejected")]
+    Invalid,
+    #[error("generation resource limit exceeded")]
+    Limit,
+    #[error("unqualified reasoning channel")]
+    ReasoningChannel,
+}
+
+/// Exactly one reasoning wire name is selected by route qualification.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub enum ReasoningChannel {
+    Disabled,
+    Reasoning,
+    ReasoningContent,
+}
+
+/// Decrypted channels still require codec, admission-lease and release checks.
+/// This type deliberately has no Debug, Display or serialization implementation.
+pub struct DecryptedGeneration {
+    content: Zeroizing<String>,
+    reasoning: Zeroizing<String>,
+    usage: Option<Usage>,
+}
+
+impl DecryptedGeneration {
+    pub fn content(&self) -> &str {
+        &self.content
+    }
+
+    pub fn reasoning(&self) -> &str {
+        &self.reasoning
+    }
+
+    pub fn usage(&self) -> Option<&Usage> {
+        self.usage.as_ref()
+    }
+}
+
+impl EncryptedGeneration {
+    /// Decrypt only after clean transport EOF. Any field error drops all plaintext.
+    pub fn decrypt(
+        self,
+        reply_key: &ReplyKey,
+        field_limits: FieldLimits,
+        max_plaintext_bytes: usize,
+        max_envelopes: usize,
+        reasoning_channel: ReasoningChannel,
+    ) -> Result<DecryptedGeneration, DecryptionError> {
+        if max_plaintext_bytes == 0 || max_envelopes == 0 {
+            return Err(DecryptionError::Limit);
+        }
+        let mut seen = EnvelopeSet::new(max_envelopes).map_err(|_| DecryptionError::Limit)?;
+        let mut content = Zeroizing::new(String::new());
+        let mut reasoning = Zeroizing::new(String::new());
+        let mut total = 0usize;
+        for fragment in self.fragments {
+            let target = match (fragment.channel, reasoning_channel) {
+                (Channel::Content, _) => &mut content,
+                (Channel::Reasoning, ReasoningChannel::Reasoning)
+                | (Channel::ReasoningContent, ReasoningChannel::ReasoningContent) => &mut reasoning,
+                _ => return Err(DecryptionError::ReasoningChannel),
+            };
+            let opened = open_field(reply_key, &fragment.envelope, field_limits, &mut seen)
+                .map_err(|_| DecryptionError::Invalid)?;
+            total = total
+                .checked_add(opened.plaintext().len())
+                .ok_or(DecryptionError::Limit)?;
+            if total > max_plaintext_bytes {
+                return Err(DecryptionError::Limit);
+            }
+            target.push_str(opened.plaintext());
+        }
+        Ok(DecryptedGeneration {
+            content,
+            reasoning,
+            usage: self.usage,
+        })
+    }
+}
+
+struct EncryptedFragment {
+    channel: Channel,
+    envelope: String,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -58,7 +150,9 @@ pub struct Usage {
     pub prompt_tokens: u64,
     pub completion_tokens: u64,
     pub total_tokens: u64,
+    #[serde(default, deserialize_with = "present_nonnull")]
     pub prompt_tokens_details: Option<PromptDetails>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     pub completion_tokens_details: Option<CompletionDetails>,
 }
 
@@ -90,6 +184,18 @@ impl Usage {
         if values.into_iter().any(|v| v > SAFE_INTEGER) {
             return Err(Error::Protocol);
         }
+        if self.prompt_tokens.checked_add(self.completion_tokens) != Some(self.total_tokens)
+            || self
+                .prompt_tokens_details
+                .as_ref()
+                .is_some_and(|v| v.cached_tokens > self.prompt_tokens)
+            || self
+                .completion_tokens_details
+                .as_ref()
+                .is_some_and(|v| v.reasoning_tokens > self.completion_tokens)
+        {
+            return Err(Error::Protocol);
+        }
         Ok(())
     }
 }
@@ -97,29 +203,47 @@ impl Usage {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Event {
+    #[serde(default, deserialize_with = "present_nonnull")]
     id: Option<String>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     model: Option<String>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     created: Option<u64>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     object: Option<String>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     system_fingerprint: Option<String>,
     choices: Vec<Choice>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     usage: Option<Usage>,
-    cost: Option<serde_json::Number>,
+    #[serde(default, deserialize_with = "present_nonnull")]
+    cost: Option<Box<serde_json::value::RawValue>>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     venice_parameters: Option<VeniceParameters>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct VeniceParameters {
+    #[serde(default, deserialize_with = "present_nonnull")]
     enable_e2ee: Option<bool>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     enable_web_search: Option<String>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     include_venice_system_prompt: Option<bool>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     enable_web_citations: Option<bool>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     enable_web_scraping: Option<bool>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     include_search_results_in_stream: Option<bool>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     return_search_results_as_documents: Option<bool>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     web_search_citations: Option<Vec<EmptyCitation>>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     strip_thinking_response: Option<bool>,
+    #[serde(default, deserialize_with = "present_nonnull")]
     disable_thinking: Option<bool>,
 }
 
@@ -167,6 +291,7 @@ struct Choice {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Delta {
+    #[serde(default, deserialize_with = "present_nonnull")]
     role: Option<String>,
     content: Option<String>,
     reasoning: Option<String>,
@@ -408,7 +533,18 @@ impl Parser {
             self.created = Some(created);
         }
         if let Some(ref cost) = event.cost {
-            if !cost.as_f64().is_some_and(|v| v.is_finite() && v >= 0.0) {
+            let literal = cost.get();
+            if !literal.starts_with(|c: char| c == '-' || c.is_ascii_digit()) {
+                return Err(Error::Protocol);
+            }
+            let negative_nonzero = literal.starts_with('-')
+                && literal
+                    .split(['e', 'E'])
+                    .next()
+                    .unwrap_or("")
+                    .bytes()
+                    .any(|byte| matches!(byte, b'1'..=b'9'));
+            if negative_nonzero || !literal.parse::<f64>().is_ok_and(|value| value.is_finite()) {
                 return Err(Error::Protocol);
             }
         }
@@ -549,6 +685,70 @@ mod tests {
     }
 
     #[test]
+    fn literal_costs_cannot_hide_negative_values_or_object_types() {
+        for cost in [
+            "-1e-9999",
+            r#"{"$serde_json::private::Number":"0"}"#,
+            r#""0""#,
+            "null",
+        ] {
+            let event = format!(
+                r#"{{"choices":[{{"index":0,"delta":{{}},"finish_reason":"stop"}}],"cost":{cost}}}"#
+            );
+            assert!(parse(format!("{}{}", framed(&event), framed("[DONE]")).as_bytes()).is_err());
+        }
+        for cost in ["0", "-0", "-0.0e10", "0.01", "1e-9999"] {
+            let event = format!(
+                r#"{{"choices":[{{"index":0,"delta":{{}},"finish_reason":"stop"}}],"cost":{cost}}}"#
+            );
+            assert!(parse(format!("{}{}", framed(&event), framed("[DONE]")).as_bytes()).is_ok());
+        }
+    }
+
+    #[test]
+    fn optional_metadata_is_nonnullable_but_channels_can_be_null() {
+        for extra in [
+            r#","id":null"#,
+            r#","model":null"#,
+            r#","object":null"#,
+            r#","created":null"#,
+            r#","system_fingerprint":null"#,
+            r#","usage":null"#,
+            r#","venice_parameters":null"#,
+            r#","venice_parameters":{"enable_e2ee":null}"#,
+        ] {
+            let event = format!(
+                r#"{{"choices":[{{"index":0,"delta":{{}},"finish_reason":"stop"}}]{extra}}}"#
+            );
+            assert!(parse(format!("{}{}", framed(&event), framed("[DONE]")).as_bytes()).is_err());
+        }
+        let event = r#"{"choices":[{"index":0,"delta":{"content":null,"reasoning":null,"reasoning_content":null},"finish_reason":"stop"}]}"#;
+        assert!(parse(format!("{}{}", framed(event), framed("[DONE]")).as_bytes()).is_ok());
+    }
+
+    #[test]
+    fn inconsistent_usage_rejects_both_terminal_and_separate_events() {
+        for usage in [
+            r#"{"prompt_tokens":1,"completion_tokens":2,"total_tokens":99}"#,
+            r#"{"prompt_tokens":1,"completion_tokens":2,"total_tokens":3,"prompt_tokens_details":{"cached_tokens":2}}"#,
+            r#"{"prompt_tokens":1,"completion_tokens":2,"total_tokens":3,"completion_tokens_details":{"reasoning_tokens":3}}"#,
+        ] {
+            let separate = format!(r#"{{"choices":[],"usage":{usage}}}"#);
+            assert!(parse(
+                format!("{}{}{}", terminal(), framed(&separate), framed("[DONE]")).as_bytes()
+            )
+            .is_err());
+            let terminal_usage = format!(
+                r#"{{"choices":[{{"index":0,"delta":{{}},"finish_reason":"stop"}}],"usage":{usage}}}"#
+            );
+            assert!(
+                parse(format!("{}{}", framed(&terminal_usage), framed("[DONE]")).as_bytes())
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
     fn metadata_cannot_switch_and_controls_cannot_weaken() {
         let first = framed(r#"{"id":"a","created":1,"choices":[{"index":0,"delta":{}}]}"#);
         for extra in [
@@ -679,5 +879,65 @@ mod tests {
         )
         .unwrap();
         assert_eq!(parser.feed(b"abc"), Err(Error::Limit));
+    }
+
+    #[test]
+    fn completed_transport_decrypts_independent_fields_and_preserves_reasoning() {
+        use teeport_crypto::seal_field;
+        let reply = ReplyKey::generate().unwrap();
+        let limits = FieldLimits::new(4096).unwrap();
+        let content = seal_field(
+            &reply.public_key(),
+            r#"{"kind":"text","text":"ok"}"#,
+            limits,
+        )
+        .unwrap();
+        let reasoning = seal_field(&reply.public_key(), "synthetic reasoning", limits).unwrap();
+        let event = format!(
+            r#"{{"choices":[{{"index":0,"delta":{{"content":"{content}","reasoning_content":"{reasoning}"}},"finish_reason":"stop"}}]}}"#
+        );
+        let input = format!("{}{}", framed(&event), framed("[DONE]"));
+        let generation = parse(input.as_bytes())
+            .unwrap()
+            .decrypt(&reply, limits, 1024, 4, ReasoningChannel::ReasoningContent)
+            .unwrap();
+        assert_eq!(generation.content(), r#"{"kind":"text","text":"ok"}"#);
+        assert_eq!(generation.reasoning(), "synthetic reasoning");
+        assert!(parse(input.as_bytes())
+            .unwrap()
+            .decrypt(&reply, limits, 1024, 4, ReasoningChannel::Disabled)
+            .is_err());
+        assert!(parse(input.as_bytes())
+            .unwrap()
+            .decrypt(&reply, limits, 1, 4, ReasoningChannel::ReasoningContent)
+            .is_err());
+    }
+
+    #[test]
+    fn shared_replay_set_and_late_crypto_failure_reject_the_whole_generation() {
+        use teeport_crypto::seal_field;
+        let reply = ReplyKey::generate().unwrap();
+        let limits = FieldLimits::new(4096).unwrap();
+        let envelope = seal_field(&reply.public_key(), "synthetic text", limits).unwrap();
+        let replay = format!(
+            r#"{{"choices":[{{"index":0,"delta":{{"content":"{envelope}","reasoning":"{envelope}"}},"finish_reason":"stop"}}]}}"#
+        );
+        assert!(
+            parse(format!("{}{}", framed(&replay), framed("[DONE]")).as_bytes())
+                .unwrap()
+                .decrypt(&reply, limits, 1024, 4, ReasoningChannel::Reasoning)
+                .is_err()
+        );
+        let wrong = ReplyKey::generate().unwrap();
+        let bad = seal_field(&wrong.public_key(), "cannot authenticate", limits).unwrap();
+        let first = format!(r#"{{"choices":[{{"index":0,"delta":{{"content":"{envelope}"}}}}]}}"#);
+        let last = format!(
+            r#"{{"choices":[{{"index":0,"delta":{{"content":"{bad}"}},"finish_reason":"stop"}}]}}"#
+        );
+        let input = format!("{}{}{}", framed(&first), framed(&last), framed("[DONE]"));
+        assert!(parse(input.as_bytes())
+            .unwrap()
+            .decrypt(&reply, limits, 1024, 4, ReasoningChannel::Disabled)
+            .is_err());
     }
 }

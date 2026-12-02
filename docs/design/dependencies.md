@@ -41,7 +41,7 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | reqwest 0.12.24 | Explicit-origin evidence/inference HTTP; off: `rustls-tls-manual-roots,json,stream`; distinct clients; disable redirects/proxies/cookies | MIT/A2 | 1.64 |
 | rustls 0.23.35 | TLS configuration/trust; off: `ring,std,tls12`; no dangerous certificate verifier or TLS key logging | Apache-2.0 OR ISC OR MIT | 1.71 |
 | serde 1.0.228 | Typed closed configuration/wire records; D + `derive` | MIT/A2 | 1.56 |
-| serde_json 1.0.149 | JSON; D + `float_roundtrip,arbitrary_precision`; preserve original numeric tokens for schema validation; no `unbounded_depth`; duplicate detection remains necessary | MIT/A2 | 1.68 |
+| serde_json 1.0.149 | JSON; D + `float_roundtrip,arbitrary_precision,raw_value`; preserve original numeric tokens for schema validation and enforce literal types at raw-number boundaries; no `unbounded_depth`; duplicate detection remains necessary | MIT/A2 | 1.68 |
 | toml 0.9.8 | Strict typed TOML configuration; off: `std,serde,parse`; no `unbounded`, display, environment merge or includes | MIT/A2 | 1.76 |
 | serde_json_canonicalizer 0.3.2 | RFC 8785 JCS transcript serialization; no feature switches; bounded validated I-JSON input only, not a replacement for exact-decimal validation | MIT | ? |
 | libc 0.2.177 | Raw Linux `SYS_adjtimex` with `modes=0` through `libc::syscall`, plus elapsed-clock queries; D; no setters or capabilities | MIT/A2 | 1.63 |
