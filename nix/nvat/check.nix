@@ -43,7 +43,7 @@ pkgs.stdenv.mkDerivation {
   '';
   doCheck = true;
   checkPhase = ''
-    strace -f -qq -e trace=network,openat -o native-probe.trace \
+    timeout 30s strace -f -qq -e trace=network,open,openat,openat2 -o native-probe.trace \
       ./native-probe \
       > native-probe.log 2> native-probe.stderr
     test ! -s native-probe.stderr
@@ -56,7 +56,11 @@ pkgs.stdenv.mkDerivation {
         r"PASS checks=[0-9]+ admission=not_tested\n", result
     ), "native_probe_output_invalid"
     trace = pathlib.Path("native-probe.trace").read_text()
-    assert not re.search(r"\b(?:socket|connect|sendto|sendmsg|recvfrom|recvmsg)\(", trace), "network_syscall"
+    calls = re.findall(r"^\s*(?:[0-9]+\s+)?([A-Za-z0-9_]+)\(", trace, re.MULTILINE)
+    assert calls, "trace_missing"
+    # The selected trace contains only file opens and the complete network
+    # syscall class. Any other call is a network attempt, including failures.
+    assert set(calls) <= {"open", "openat", "openat2"}, "network_syscall"
     assert not re.search(r"libnvidia-ml|/dev/nvidia|libnvidia-nscq|libnvidia-core", trace), "gpu_access"
     print(result, end="")
     print("PASS network_syscalls=0 gpu_library_device_opens=0 native_stderr_bytes=0")

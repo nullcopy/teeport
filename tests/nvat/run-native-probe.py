@@ -40,7 +40,7 @@ def main():
     subprocess.run(command, check=True)
     trace = work / "native-probe.trace"
     result = subprocess.run([
-        "strace", "-f", "-qq", "-e", "trace=network,openat",
+        "strace", "-f", "-qq", "-e", "trace=network,open,openat,openat2",
         "-o", str(trace), str(executable),
     ], capture_output=True, text=True, timeout=30)
     # Never forward native exceptions, diagnostics or input excerpts.
@@ -53,7 +53,8 @@ def main():
     ):
         raise RuntimeError("native_probe_output_invalid")
     observations = trace.read_text()
-    if re.search(r"\b(?:socket|connect|sendto|sendmsg|recvfrom|recvmsg)\(", observations):
+    calls = re.findall(r"^\s*(?:[0-9]+\s+)?([A-Za-z0-9_]+)\(", observations, re.MULTILINE)
+    if not calls or not set(calls) <= {"open", "openat", "openat2"}:
         raise RuntimeError("native_probe_network_syscall")
     if re.search(r"libnvidia-ml|/dev/nvidia|libnvidia-nscq|libnvidia-core", observations):
         raise RuntimeError("native_probe_gpu_access")
