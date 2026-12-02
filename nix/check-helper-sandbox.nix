@@ -1,4 +1,5 @@
 { pkgs, rustPlatform, schemaWorkers ? null, codecTests ? null, apiTests ? null
+, providerTests ? null
 , opencodeSchemas ? null, opencodeFixtures ? null }:
 let
   # Minimal closure for transport and process-confinement probes.
@@ -117,6 +118,15 @@ pkgs.testers.runNixOSTest {
         ];
       };
     };
+    systemd.services.provider-supervision-probe = pkgs.lib.mkIf (providerTests != null && schemaWorkers != null) {
+      serviceConfig = config.systemd.services.helper-sandbox-probe.serviceConfig // {
+        ExecStart = "${providerTests}/bin/provider-isolated-tests --ignored --test-threads=1";
+        Environment = [
+          "TEEPORT_TEST_SCHEMA_LAUNCHER=${schemaWorkers}/bin/teeport-helper-launcher"
+          "TEEPORT_TEST_SCHEMA_WORKER=${schemaWorkers}/bin/teeport-schema-worker"
+        ];
+      };
+    };
   };
   testScript = ''
     machine.start()
@@ -140,6 +150,13 @@ pkgs.testers.runNixOSTest {
     journal = machine.succeed("journalctl -u api-supervision-probe.service --no-pager")
     assert "2 passed; 0 failed; 0 ignored" in journal
     for canary in ["request_canary", "content_canary", "reasoning_canary", "argument_canary"]:
+        assert canary not in journal
+  '' + pkgs.lib.optionalString (providerTests != null && schemaWorkers != null) ''
+    machine.succeed("systemctl start provider-supervision-probe.service")
+    journal = machine.succeed("journalctl -u provider-supervision-probe.service --no-pager")
+    assert "2 passed; 0 failed; 0 ignored" in journal
+    for canary in ["system_content_canary", "tool_result_canary", "history_reasoning_canary",
+                   "schema_description_canary", "generated_argument_canary", "pair_canary"]:
         assert canary not in journal
   '' + pkgs.lib.optionalString (opencodeSchemas != null && opencodeFixtures != null) ''
     machine.succeed("systemctl start opencode-schema-probe.service")

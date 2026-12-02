@@ -4734,6 +4734,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "teeport-provider"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "teeport-codec",
+ "teeport-crypto",
+ "teeport-foundation",
+ "teeport-schema",
+ "teeport-wire",
+ "zeroize",
+]
+
+[[package]]
 name = "teeport-schema"
 version = "0.1.0"
 dependencies = [
