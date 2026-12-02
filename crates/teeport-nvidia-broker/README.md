@@ -18,13 +18,13 @@ public raw-reply parser, or synthetic clock interface.
    policy identity must match the expected pins. These reads rely on Runner's
    required trusted read-only Nix store.
 
-The closed administrator configuration optionally includes
-`ocsp_cache: {"path": "/nix/store/…/manifest.json", "sha256": "…"}`.
-Omission retains missing-cache denial. Null, unknown descriptor members,
-non-store paths and malformed or zero digests reject. The configuration pin
-covers this reference; requests cannot select or replace it. Only the pinned
-native helper loads and authenticates the manifest and DER bytes. Accepting
-the reference establishes neither a cache hit nor successful GPU appraisal.
+   The closed administrator configuration optionally includes
+   `ocsp_cache: {"path": "/nix/store/…/manifest.json", "sha256": "…"}`.
+   Omission retains missing-cache denial. Null, unknown descriptor members,
+   non-store paths and malformed or zero digests reject. The configuration pin
+   covers this reference; requests cannot select or replace it. Only the pinned
+   native helper loads and authenticates the manifest and DER bytes. Accepting
+   the reference establishes neither a cache hit nor successful GPU appraisal.
 
 3. Supply `Evidence::new(exact_string)`, an original `teeport_crypto::Challenge`,
    and `ExpectedDevices::new(identities)` to `Broker::diagnose`. Expected device
