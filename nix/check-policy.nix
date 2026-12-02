@@ -33,6 +33,8 @@ in
 pkgs.testers.runNixOSTest {
   name = "teeport-policy-filesystem";
   nodes.machine = { ... }: {
+    # Only the disposable overlay is writable; its shared lower store stays read-only.
+    boot.readOnlyNixStore = false;
     virtualisation = {
       memorySize = 1536;
       # Adversarial entries are created only in a disposable guest overlay.
