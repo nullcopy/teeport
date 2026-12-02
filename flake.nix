@@ -21,6 +21,20 @@
         cargo = toolchain;
         rustc = toolchain;
       };
+      clockProbe = rustPlatform.buildRustPackage {
+        pname = "teeport-clock-probe";
+        version = "0.1.0";
+        src = pkgs.lib.cleanSource self;
+        cargoLock.lockFile = ./Cargo.lock;
+        cargoBuildFlags = [ "--package=teeport-foundation" "--example=clock_probe" ];
+        doCheck = false;
+        strictDeps = true;
+        installPhase = ''
+          mkdir -p "$out/bin"
+          cp target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/examples/clock_probe \
+            "$out/bin/clock-probe"
+        '';
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -28,7 +42,10 @@
       };
 
       checks.${system} = {
-        clock-sandbox = import ./nix/check-clock-sandbox.nix { inherit pkgs; };
+        clock-sandbox = import ./nix/check-clock-sandbox.nix {
+          inherit pkgs;
+          rustProbe = clockProbe;
+        };
 
         components = rustPlatform.buildRustPackage {
           pname = "teeport-components";
