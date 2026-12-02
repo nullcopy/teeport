@@ -4743,12 +4743,15 @@ dependencies = [
 name = "teeport-policy"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "libc",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "teeport-attestation",
  "teeport-crypto",
  "teeport-foundation",
+ "teeport-runtime",
  "thiserror 2.0.17",
 ]
 
