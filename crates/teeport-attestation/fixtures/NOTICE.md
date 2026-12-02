@@ -10,6 +10,13 @@ It is exactly the pinned official decoder's consumed quote and encoder's output.
 The original 5006-byte `tdx_quote` includes 70 trailing bytes and is a rejection
 fixture. No signed field or signature differs in the exact prefix.
 
+`dstack_legacy_quote_exact` is the first 4936 bytes of the hex-decoded `quote`
+field in `quote-report.json`. It also matches the official encoder's output;
+the source field includes 70 trailing bytes. Its signatures and current TCB
+authenticate against the stored `tdx_quote_outdated_collateral.json` at fixed
+UTC second `1771500000`. The collateral filename is upstream's name, not an
+appraisal of this different quote.
+
 `quote-report.json` and `tdx-lite-getquote.json` are byte-exact files from
 `Dstack-TEE/dstack@dad8326f89a76e60e5d4b61c424a3329c92f60e9`,
 `dstack/verifier/fixtures/`. The source repository license is Apache-2.0;
