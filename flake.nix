@@ -109,6 +109,14 @@
       };
 
       checks.${system} = {
+        vbios-rim = import ./nix/nvat/vbios-rim-qualification.nix {
+          inherit pkgs;
+          native = nvatNative;
+        };
+        nvidia-ocsp-history = import ./tests/nvat/nvidia-ocsp/replay.nix {
+          inherit pkgs;
+          native = nvatNative;
+        };
         opencode-transport = opencodeTransport;
         opencode-transport-vm = import ./nix/check-opencode-transport-vm.nix {
           inherit pkgs rustPlatform;

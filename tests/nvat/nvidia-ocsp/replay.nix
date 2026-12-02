@@ -1,9 +1,11 @@
-{ native }:
+{ native
+, pkgs ? import (builtins.getFlake (toString ../../..)).inputs.nixpkgs {
+    system = "x86_64-linux";
+  }
+}:
 let
-  root = builtins.getFlake (toString ../../..);
-  pkgs = import root.inputs.nixpkgs { system = "x86_64-linux"; };
-  tool = import ./build.nix { inherit native; };
-  immutable = import ./freeze.nix { corpus = ./corpus; };
+  tool = import ./build.nix { inherit native pkgs; };
+  immutable = import ./freeze.nix { inherit pkgs; corpus = ./corpus; };
   driver = pkgs.writeShellScript "public-nvidia-ocsp-historical-replay" ''
     exec ${tool}/bin/python3 -I ${./replay.py} ${tool}/bin/collateral ${immutable} ${./corpus}
   '';

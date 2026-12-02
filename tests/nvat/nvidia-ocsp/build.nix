@@ -1,9 +1,12 @@
-{ native }:
+{ native
+, pkgs ? import (builtins.getFlake (toString ../../..)).inputs.nixpkgs {
+    system = "x86_64-linux";
+  }
+}:
 let
-  root = builtins.getFlake (toString ../../..);
-  pkgs = import root.inputs.nixpkgs { system = "x86_64-linux"; };
   base = import ../../../nix/nvat/offline-helper.nix {
-    inherit pkgs; native = builtins.storePath native;
+    inherit pkgs;
+    native = if builtins.hasContext (toString native) then native else builtins.storePath native;
   };
 in base.overrideAttrs (old: {
   pname = "teeport-public-nvidia-ocsp-collateral";

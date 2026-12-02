@@ -1,7 +1,9 @@
-{ corpus }:
+{ corpus
+, pkgs ? import (builtins.getFlake (toString ../../..)).inputs.nixpkgs {
+    system = "x86_64-linux";
+  }
+}:
 let
-  root = builtins.getFlake (toString ../../..);
-  pkgs = import root.inputs.nixpkgs { system = "x86_64-linux"; };
   source = builtins.path { path = corpus; name = "public-nvidia-ocsp-captured"; };
 in pkgs.runCommand "public-nvidia-ocsp-original-der" {
   nativeBuildInputs = [ pkgs.python3 ];
