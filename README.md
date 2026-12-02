@@ -8,6 +8,10 @@ A local, self-hostable Venice legacy-E2EE relay for OpenCode.
 implemented.** The design documents define acceptance criteria; they do not
 describe verified production capabilities.
 
+[Phase 2 qualification is blocked](docs/qualification/phase2.md): no route has
+established the required authenticated CPU–GPU relationship. Teeport is not
+ready to deploy.
+
 Teeport runs beside the OpenCode server, within the same trusted plaintext
 boundary. OpenCode supplies a Venice API key with each request. Teeport is
 designed to verify required attestation evidence independently, encode the
@@ -77,7 +81,8 @@ cannot compensate for a failed requirement or an untested useful workflow.
 ## Contributing
 
 See [Contributing](CONTRIBUTING.md) for requirements and documentation checks.
-The Rust workspace is a scaffold; it does not yet contain buildable crates.
+The Rust workspace contains offline-tested cryptographic, stream-parser,
+configuration/clock and schema components, not a runnable inference service.
 
 ## License
 
