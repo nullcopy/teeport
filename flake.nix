@@ -28,6 +28,8 @@
       };
 
       checks.${system} = {
+        clock-sandbox = import ./nix/check-clock-sandbox.nix { inherit pkgs; };
+
         components = rustPlatform.buildRustPackage {
           pname = "teeport-components";
           version = "0.1.0";
