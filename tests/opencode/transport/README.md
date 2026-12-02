@@ -170,13 +170,42 @@ events contain a numeric monotonic `elapsed_ms` and a fixed status. An SDK
 subprocess timeout reports `sdk_timeout`, exits 124, and never prints captured
 stdout/stderr or the exception. All result and summary reports are flushed too.
 Oracle reports are validated against known identifiers and numeric aggregates
-before printing. Source verification precedes the SDK's 180-second subprocess
-bound; an enclosing service deadline covers that preflight too. No deadline is
-adjusted by these measurements.
+before printing.
+
+The stages have independent fixed subprocess bounds:
+
+| Stage | Bound |
+| --- | --- |
+| Full source-tree verification | 120 seconds |
+| SDK execution | 180 seconds |
+| Oracle checking | 10 seconds |
+
+Before any SDK spawn, the runner must receive a successful exit from
+`source.py --verify-tree <source>`. That child invokes the same full
+`verify` implementation: all 15,759 source entries, source digest, original
+lock bytes and Bun package-manager pin are mandatory. It is silent on success.
+The runner captures and discards its native diagnostics. Failure or timeout
+stops the run before SDK execution; there is no skip flag or cached receipt.
+`source.py --archive <archive>` remains the separate, mutually exclusive
+provenance-generation mode.
+
+A 320-second enclosing **test-only** service budget composes these allocations
+as 120 + 180 + 10 + 10 seconds of margin. The SDK's 180-second allocation is
+unchanged; the additional aggregate allowance accounts for mandatory preflight,
+not more SDK time. Production worker, broker and request limits are unaffected.
+The title regression's fixed outer budget is also 320 seconds per invocation.
+Any stage timeout exits 124 with a fixed stage-specific code; oracle timeout
+does not constitute a successful check.
+
+The 200-second service-timeout failure and original captureless oracle failure
+remain unresolved. The measured 45,136 ms preflight establishes a composition
+problem, not a causal explanation or closure of those failures.
 
 `test_runner.py` tests stage ordering, flushing, timeout privacy, rejection of
-unknown report identifiers, and unique result selection without launching an
-SDK or namespace. The title regression selects its process, oracle and summary
+unknown report identifiers, mandatory successful verification before SDK
+execution, independently bounded failures, and unique result selection without
+launching an SDK or namespace. `test_source.py` checks both CLI modes using
+synthetic trees. The title regression selects its process, oracle and summary
 reports by fixed keys, not by the number or order of stage-event lines.
 
 ### Title completion boundary
@@ -228,7 +257,7 @@ teeport-opencode-transport --output /tmp/sdk-capture
 
 Use the packaged `${runner}/bin/teeport-opencode-transport`, not an installed
 user OpenCode command. It verifies source, runs the isolated real SDK and then
-all 21 oracles. The 180-second outer bound and 128-request cap are finite.
+all 21 oracles. The fixed 120/180/10-second stage bounds and 128-request cap are finite.
 Runtime source/profile failures deny the check; raw dependency/SDK errors,
 requests and credentials are never printed to the test log.
 

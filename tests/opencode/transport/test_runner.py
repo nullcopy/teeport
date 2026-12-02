@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import run
-from title_regression import select_reports
+from title_regression import RUNNER_TIMEOUT_SECONDS, select_reports
 
 CANARY = "PRIVATE_RUNNER_CANARY"
 
@@ -25,31 +25,37 @@ class FlushedOutput(io.StringIO):
 
 
 class Runner(unittest.TestCase):
-    def invoke(self, verify=None, child=None):
+    def invoke(self, child):
         output = FlushedOutput()
         errors = io.StringIO()
         with tempfile.TemporaryDirectory() as temporary:
             argv = ["run.py", "--source", temporary, "--bun", str(Path(temporary) / "bun"),
                     "--tools-path", temporary, "--output", str(Path(temporary) / "capture")]
-            with patch.object(sys, "argv", argv), patch.object(run.source, "verify", side_effect=verify), \
-                    patch.object(run.subprocess, "run", side_effect=child) as execute, \
+            with patch.object(sys, "argv", argv), patch.object(run.subprocess, "run", side_effect=child) as execute, \
                     contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
-                with self.assertRaises(SystemExit) as stopped:
+                try:
                     run.main()
+                except SystemExit as stopped:
+                    code = stopped.code
+                else:
+                    code = 0
             self.assertNotIn(CANARY, output.getvalue())
             self.assertEqual(errors.getvalue(), "")
             self.assertEqual(output.flushed_lines, output.getvalue().splitlines())
-            return stopped.exception.code, [json.loads(line) for line in output.flushed_lines], execute
+            return code, [json.loads(line) for line in output.flushed_lines], execute
 
     def test_sdk_timeout_has_flushed_boundaries_and_fixed_124(self):
-        def timeout(*args, **kwargs):
+        def timeout(command, **kwargs):
+            if "--verify-tree" in command:
+                self.assertEqual(kwargs["timeout"], 120)
+                return subprocess.CompletedProcess(command, 0, CANARY.encode(), CANARY.encode())
             self.assertEqual(kwargs["timeout"], 180)
             self.assertEqual(json.loads(sys.stdout.flushed_lines[-1]), {"phase": "sdk", "event": "start"})
             raise subprocess.TimeoutExpired(CANARY, 180, output=CANARY.encode(), stderr=CANARY.encode())
 
         code, reports, execute = self.invoke(child=timeout)
         self.assertEqual(code, 124)
-        self.assertEqual(execute.call_count, 1)
+        self.assertEqual(execute.call_count, 2)
         self.assertEqual(reports[-1], {"exit_code": 124, "error_code": "sdk_timeout"})
         ends = [r for r in reports if r.get("event") == "end"]
         self.assertEqual([(r["phase"], r["status"]) for r in ends],
@@ -58,11 +64,78 @@ class Runner(unittest.TestCase):
         self.assertFalse(any(r.get("phase") == "oracle" for r in reports))
 
     def test_source_failure_stays_private_and_never_starts_sdk(self):
-        code, reports, execute = self.invoke(verify=ValueError(CANARY))
+        code, reports, execute = self.invoke(child=[
+            subprocess.CompletedProcess([], 1, CANARY.encode(), CANARY.encode()),
+        ])
         self.assertEqual(code, 1)
-        execute.assert_not_called()
+        self.assertEqual(execute.call_count, 1)
+        self.assertIn("--verify-tree", execute.call_args.args[0])
         self.assertEqual(reports[0], {"phase": "source-verification", "event": "start"})
         self.assertEqual(reports[1]["status"], "failed")
+        self.assertFalse(any(r.get("phase") == "sdk" for r in reports))
+
+    def test_source_timeout_is_private_124_and_never_starts_sdk(self):
+        def timeout(command, **kwargs):
+            self.assertIn("--verify-tree", command)
+            self.assertEqual(kwargs["timeout"], 120)
+            self.assertEqual(json.loads(sys.stdout.flushed_lines[-1]),
+                             {"phase": "source-verification", "event": "start"})
+            raise subprocess.TimeoutExpired(CANARY, 120, output=CANARY.encode(), stderr=CANARY.encode())
+
+        code, reports, execute = self.invoke(child=timeout)
+        self.assertEqual(code, 124)
+        self.assertEqual(execute.call_count, 1)
+        self.assertEqual(reports[-1], {"exit_code": 124, "error_code": "source_verification_timeout"})
+        self.assertFalse(any(r.get("phase") == "sdk" for r in reports))
+
+    def test_successful_verification_is_required_before_sdk_and_oracle(self):
+        stages = []
+
+        def child(command, **kwargs):
+            if "--verify-tree" in command:
+                self.assertEqual(command[:2], [sys.executable, "-I"])
+                self.assertEqual(Path(command[2]), run.HERE / "source.py")
+                stage, timeout = "source-verification", 120
+            elif command[0] == "unshare":
+                self.assertEqual(stages, ["source-verification"])
+                stage, timeout = "sdk", 180
+            else:
+                self.assertEqual(stages, ["source-verification", "sdk"])
+                stage, timeout = "oracle", 10
+            self.assertEqual(kwargs["timeout"], timeout)
+            self.assertEqual(json.loads(sys.stdout.flushed_lines[-1]), {"phase": stage, "event": "start"})
+            stages.append(stage)
+            output = json.dumps({"oracle_tests": 21, "failed_methods": [],
+                                 "phase_counts": {}, "elapsed_ms": {}}).encode() if stage == "oracle" else b""
+            return subprocess.CompletedProcess(command, 0, output, b"")
+
+        code, reports, execute = self.invoke(child=child)
+        self.assertEqual(code, 0)
+        self.assertEqual(execute.call_count, 3)
+        self.assertEqual(stages, ["source-verification", "sdk", "oracle"])
+        process, oracle, summary = select_reports(b"\n".join(json.dumps(report).encode() for report in reports))
+        self.assertEqual((process["exit_code"], oracle["oracle_exit_code"], summary["oracle_tests"]), (0, 0, 21))
+
+    def test_oracle_timeout_is_private_124_not_a_successful_check(self):
+        def child(command, **kwargs):
+            if "--summary-only" in command:
+                self.assertEqual(kwargs["timeout"], 10)
+                raise subprocess.TimeoutExpired(CANARY, 10, output=CANARY.encode(), stderr=CANARY.encode())
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        code, reports, execute = self.invoke(child=child)
+        self.assertEqual(code, 124)
+        self.assertEqual(execute.call_count, 3)
+        self.assertEqual(reports[-1], {"oracle_exit_code": 124, "error_code": "oracle_timeout"})
+        self.assertEqual(reports[-2]["status"], "timeout")
+        self.assertFalse(any(r.get("oracle_exit_code") == 0 or "oracle_tests" in r for r in reports))
+
+    def test_stage_and_aggregate_bounds_are_fixed(self):
+        self.assertEqual((run.SOURCE_VERIFICATION_TIMEOUT_SECONDS, run.SDK_TIMEOUT_SECONDS,
+                          run.ORACLE_TIMEOUT_SECONDS, RUNNER_TIMEOUT_SECONDS), (120, 180, 10, 320))
+        self.assertEqual(RUNNER_TIMEOUT_SECONDS, sum((
+            run.SOURCE_VERIFICATION_TIMEOUT_SECONDS, run.SDK_TIMEOUT_SECONDS, run.ORACLE_TIMEOUT_SECONDS, 10,
+        )))
 
     def test_unknown_phase_is_rejected_without_echo(self):
         output = io.StringIO()
@@ -73,6 +146,7 @@ class Runner(unittest.TestCase):
 
     def test_untrusted_oracle_report_stays_private(self):
         children = [
+            subprocess.CompletedProcess([], 0, b"", b""),
             subprocess.CompletedProcess([], 0, CANARY.encode(), CANARY.encode()),
             subprocess.CompletedProcess([], 1, json.dumps({
                 "oracle_tests": 21, "failed_methods": [CANARY],
@@ -98,11 +172,11 @@ class Runner(unittest.TestCase):
             select_reports(json.dumps({"exit_code": 0, "oracle_exit_code": 0, "oracle_tests": 21}).encode())
 
     def test_source_and_oracle_start_are_flushed_before_work(self):
-        def verify(*args):
-            self.assertEqual(json.loads(sys.stdout.flushed_lines[-1]),
-                             {"phase": "source-verification", "event": "start"})
-
         def child(command, **kwargs):
+            if "--verify-tree" in command:
+                self.assertEqual(json.loads(sys.stdout.flushed_lines[-1]),
+                                 {"phase": "source-verification", "event": "start"})
+                return subprocess.CompletedProcess(command, 0, b"", b"")
             phase = "sdk" if command[0] == "unshare" else "oracle"
             self.assertEqual(json.loads(sys.stdout.flushed_lines[-1]), {"phase": phase, "event": "start"})
             output = b"" if phase == "sdk" else json.dumps({
@@ -111,9 +185,9 @@ class Runner(unittest.TestCase):
             }).encode()
             return subprocess.CompletedProcess([], 0 if phase == "sdk" else 1, output, b"")
 
-        code, _reports, execute = self.invoke(verify=verify, child=child)
+        code, _reports, execute = self.invoke(child=child)
         self.assertEqual(code, "transport oracle failed")
-        self.assertEqual(execute.call_count, 2)
+        self.assertEqual(execute.call_count, 3)
 
 
 if __name__ == "__main__":

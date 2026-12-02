@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
+RUNNER_TIMEOUT_SECONDS = 320
 
 
 def select_reports(output):
@@ -43,7 +44,7 @@ def main():
                 [sys.executable, str(HERE / "run.py"), "--source", str(args.source),
                  "--bun", str(args.bun), "--tools-path", args.tools_path,
                  "--output", str(output), "--title-scheduling-regression", mode],
-                capture_output=True, timeout=210, check=False,
+                capture_output=True, timeout=RUNNER_TIMEOUT_SECONDS, check=False,
             )
             # Never echo subprocess output or assertion payloads.
             try:

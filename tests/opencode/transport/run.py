@@ -6,10 +6,12 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-import source
 from test_transport import PHASES, Transport
 
 HERE = Path(__file__).resolve().parent
+SOURCE_VERIFICATION_TIMEOUT_SECONDS = 120
+SDK_TIMEOUT_SECONDS = 180
+ORACLE_TIMEOUT_SECONDS = 10
 
 
 def emit(value):
@@ -60,10 +62,21 @@ def main():
     verification_started = time.monotonic()
     stage_event("source-verification", "start")
     try:
-        source.verify(args.source)
-    except Exception:
+        verification = subprocess.run(
+            [sys.executable, "-I", str(HERE / "source.py"), "--verify-tree", str(args.source.resolve())],
+            cwd="/", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=SOURCE_VERIFICATION_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        stage_event("source-verification", "end", verification_started, "timeout")
+        emit({"exit_code": 124, "error_code": "source_verification_timeout"})
+        raise SystemExit(124) from None
+    except OSError:
         stage_event("source-verification", "end", verification_started, "failed")
         raise SystemExit(1) from None
+    if verification.returncode != 0:
+        stage_event("source-verification", "end", verification_started, "failed")
+        raise SystemExit(1)
     stage_event("source-verification", "end", verification_started, "success")
     verification_elapsed_ms = round((time.monotonic() - verification_started) * 1000)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -115,7 +128,7 @@ exec "$@"
     stage_event("sdk", "start")
     try:
         result = subprocess.run(command, cwd="/", env=environment,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=SDK_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
         stage_event("sdk", "end", sdk_started, "timeout")
         emit({"exit_code": 124, "error_code": "sdk_timeout"})
@@ -130,9 +143,14 @@ exec "$@"
         raise SystemExit(1)
     oracle_started = time.monotonic()
     stage_event("oracle", "start")
-    checked = subprocess.run([sys.executable, str(HERE / "test_transport.py"), "--capture-dir", str(args.output),
-                              "--summary-only"],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        checked = subprocess.run([sys.executable, str(HERE / "test_transport.py"), "--capture-dir", str(args.output),
+                                  "--summary-only"],
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=ORACLE_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        stage_event("oracle", "end", oracle_started, "timeout")
+        emit({"oracle_exit_code": 124, "error_code": "oracle_timeout"})
+        raise SystemExit(124) from None
     stage_event("oracle", "end", oracle_started, "success" if checked.returncode == 0 else "failed")
     emit({"oracle_exit_code": checked.returncode,
           "oracle_elapsed_ms": round((time.monotonic() - oracle_started) * 1000)})

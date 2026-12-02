@@ -50,8 +50,13 @@ def verify(root):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--archive", type=Path)
+    mode.add_argument("--verify-tree", type=Path)
     args = parser.parse_args()
+    if args.verify_tree is not None:
+        verify(args.verify_tree)
+        parser.exit(0)
     upstream = json.loads((HERE.parent / "provenance.json").read_text())
     assert sha(args.archive.read_bytes()) == upstream["archive_sha256"]
     with tarfile.open(args.archive) as archive:
