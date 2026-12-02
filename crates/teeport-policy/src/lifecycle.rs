@@ -1,6 +1,5 @@
-//! Private admission state machine. Authenticated proof assembly has no
-//! production constructor until the complete verification orchestrator exists.
-#![allow(dead_code)]
+//! Test-only lifecycle scaffolding, not a production admission implementation.
+//! Synthetic proof markers exercise context, expiry and single-use invariants.
 
 use crate::{Error, PolicyDigest};
 use std::time::Duration;
@@ -23,18 +22,16 @@ struct Context {
     generation: u64,
 }
 
-// No value of this type exists in a production build. In particular policy
-// JSON, parsed quotes, diagnostics and provider flags cannot construct proofs.
+// This entire module is compiled only under cfg(test).
 enum Authentication {
-    #[cfg(test)]
     Fixture,
 }
 struct Authenticated<T> {
     context: Context,
     not_before: Duration,
     expires: Duration,
-    claim: T,
-    authentication: Authentication,
+    _claim: T,
+    _authentication: Authentication,
 }
 struct Cpu;
 struct KeyNonce;
@@ -42,7 +39,6 @@ struct Workload;
 struct GpuState;
 enum Relationship {
     BootBound,
-    SessionBound,
 }
 struct ConfidentialServingPath;
 struct VerifiedEvidence {
@@ -89,48 +85,6 @@ struct Boundary<'a> {
     floor: &'a PolicyFloorRecord,
     sample: ClockSample,
     cancellation: Cancellation,
-}
-struct BoundarySnapshot {
-    floor: PolicyFloorRecord,
-    sample: ClockSample,
-    policy_digest: PolicyDigest,
-    epoch: u64,
-    generation: u64,
-    cancellation: Cancellation,
-}
-
-impl BoundarySnapshot {
-    /// Capture belongs inside the runtime-generation dispatch/release gate.
-    /// Only administrator-owned file and host-clock reads create this snapshot.
-    fn capture(
-        installed: &mut crate::InstalledPolicy,
-        generation: u64,
-        cancellation: Cancellation,
-    ) -> Result<Self, Error> {
-        let (sample, floor) = installed.sample_boundary()?;
-        Ok(Self {
-            floor,
-            sample,
-            policy_digest: installed.digest(),
-            epoch: installed.policy().epoch(),
-            generation,
-            cancellation,
-        })
-    }
-    fn bind<'a>(&'a self, context: &'a Context) -> Result<Boundary<'a>, Error> {
-        if self.policy_digest != context.policy
-            || self.epoch != context.epoch
-            || self.generation != context.generation
-        {
-            return Err(Error::ContextMismatch);
-        }
-        Ok(Boundary {
-            context,
-            floor: &self.floor,
-            sample: self.sample,
-            cancellation: self.cancellation,
-        })
-    }
 }
 #[derive(Clone, Copy)]
 enum Cancellation {
@@ -364,8 +318,8 @@ mod tests {
             context: context.clone(),
             not_before: seconds(900),
             expires: seconds(expiry),
-            claim,
-            authentication: Authentication::Fixture,
+            _claim: claim,
+            _authentication: Authentication::Fixture,
         }
     }
     fn evidence(c: &Context, expiry: u64) -> VerifiedEvidence {

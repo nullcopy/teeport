@@ -62,13 +62,13 @@ bounds do not replace evidence-acquisition limits.
 ## Admission integration boundary
 
 There is no exported `VerifiedEvidence`, `AdmittedRoute`, proof constructor,
-diagnostic-to-admission conversion or inference dispatch API. The private
-lifecycle framework requires distinct authenticated CPU, key/nonce, workload,
-GPU-state, CPU–GPU-relationship and confidential-serving-path proof types.
-Production authentication witnesses are uninhabited; synthetic witnesses exist
-only under `cfg(test)`.
+diagnostic-to-admission conversion or inference dispatch API. The lifecycle
+framework is test-only scaffolding compiled exclusively under `cfg(test)`.
+Distinct synthetic CPU, key/nonce, workload, GPU-state, CPU–GPU-relationship and
+confidential-serving-path markers exercise invariants, not actual authentication.
+No lifecycle handles or proof witnesses exist in production builds.
 
-The private framework consumes handles and leases once. Dispatch and release
+The test-only framework consumes handles and leases once. Dispatch and release
 check context, account/request partition, key, challenge, evidence/verifier
 identity, policy epoch/digest/generation, floor, clock health and cancellation.
 Dispatch uses a maximum 60-second initial window. A separate fixed in-flight

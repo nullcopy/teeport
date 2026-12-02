@@ -18,6 +18,7 @@
 
 mod diagnostic;
 mod files;
+#[cfg(test)]
 mod lifecycle;
 mod profiles;
 mod schema;
