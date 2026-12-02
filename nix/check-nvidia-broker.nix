@@ -75,6 +75,7 @@ let
       };
       systemd.services.nvidia-broker-time-ready = {
         requires = [ "chronyd.service" ];
+        wants = [ "network-online.target" ];
         after = [
           "chronyd.service"
           "network-online.target"
