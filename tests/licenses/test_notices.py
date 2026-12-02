@@ -9,6 +9,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("notice_collection", ROOT / "nix/licenses/collect.py")
@@ -348,6 +349,141 @@ class Materialization(unittest.TestCase):
         source["files"][0]["url"] = source["files"][0]["url"].replace("b" * 40, "main")
         with self.assertRaises(notices.NoticeError):
             notices.validate_manifest(self.manifest)
+
+    def swap_after_verification(self, target, replacement):
+        original = notices.verified_file
+        calls = []
+
+        def verify(path, expected, maximum):
+            snapshot = original(path, expected, maximum)
+            if Path(path) == target:
+                self.assertEqual(target.stat().st_size, len(replacement))
+                target.write_bytes(replacement)
+                calls.append(path)
+            return snapshot
+
+        return mock.patch.object(notices, "verified_file", side_effect=verify), calls
+
+    def test_git_same_length_swap_consumes_verified_snapshot(self):
+        data = b"Original pinned git notice.\n"
+        path = self.directory / "git-notice"
+        path.write_bytes(data)
+        self.manifest["sources"].append({
+            "id": "git-fixture", "kind": "git-files",
+            "repository": "https://github.com/example/fixture", "revision": "b" * 40,
+            "files": [{
+                "path": "LICENSE", "sha256": notices.sha256(data), "bytes": len(data),
+                "kind": "license-text",
+                "url": "https://raw.githubusercontent.com/example/fixture/" + "b" * 40 + "/LICENSE",
+            }],
+        })
+        patch, calls = self.swap_after_verification(path, b"x" * len(data))
+        with patch:
+            receipt = self.materialize(file_map={"git-fixture:LICENSE": str(path)})
+        self.assertEqual(len(calls), 1)
+        item = next(r for r in receipt["files"] if r["source"] == "git-fixture")
+        self.assertEqual((self.directory / "output" / item["file"]).read_bytes(), data)
+        self.assertEqual(item["source_file_sha256"], notices.sha256(data))
+        self.assertEqual(item["sha256"], notices.sha256(data))
+
+    def test_supplement_same_length_swap_consumes_verified_snapshot(self):
+        path = self.add_supplement()
+        data = path.read_bytes()
+        patch, calls = self.swap_after_verification(path, b"x" * len(data))
+        with patch:
+            receipt = self.materialize()
+        self.assertEqual(len(calls), 1)
+        item = next(r for r in receipt["files"] if r["source"] == "upstream-test")
+        self.assertEqual((self.directory / "output" / item["file"]).read_bytes(), data)
+        self.assertEqual(item["source_file_sha256"], notices.sha256(data))
+        self.assertEqual(item["sha256"], notices.sha256(data))
+        self.assertIs(receipt["legal_clearance"], False)
+
+    def test_archive_same_length_swap_parses_verified_snapshot(self):
+        def archive_bytes(entries):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode="w") as archive:
+                for name, data in entries.items():
+                    info = tarfile.TarInfo("fixture-1.0.0/" + name)
+                    info.size = len(data)
+                    archive.addfile(info, io.BytesIO(data))
+            return buffer.getvalue()
+
+        original = archive_bytes(self.entries)
+        changed = dict(self.entries)
+        changed["src/lib.rs"] = changed["src/lib.rs"].replace(b"Copyright", b"Copywrong")
+        replacement = archive_bytes(changed)
+        self.assertEqual(len(original), len(replacement))
+        self.assertNotEqual(original, replacement)
+        self.archive.write_bytes(original)
+        self.manifest["sources"][0]["sha256"] = notices.sha256(original)
+        patch, calls = self.swap_after_verification(self.archive, replacement)
+        with patch:
+            receipt = self.materialize()
+        self.assertEqual(len(calls), 1)
+        item = next(r for r in receipt["files"] if r["source_path"] == "src/lib.rs")
+        expected = self.entries["src/lib.rs"].split(b"pub fn")[0]
+        self.assertEqual((self.directory / "output" / item["file"]).read_bytes(), expected)
+        self.assertEqual(item["source_file_sha256"], notices.sha256(self.entries["src/lib.rs"]))
+        self.assertEqual(item["sha256"], notices.sha256(expected))
+
+    def test_snapshot_rejects_same_length_mutation_during_read(self):
+        original = notices.os.fstat
+        inode = self.archive.stat().st_ino
+        calls = []
+
+        def mutate(fd):
+            if original(fd).st_ino != inode:
+                return original(fd)
+            calls.append(fd)
+            if len(calls) == 2:
+                data = self.archive.read_bytes()
+                self.archive.write_bytes(b"x" * len(data))
+            return original(fd)
+
+        with mock.patch.object(notices.os, "fstat", side_effect=mutate):
+            self.fails()
+        self.assertEqual(len(calls), 2)
+
+    def test_snapshot_rejects_symlinks_and_parent_path_escapes(self):
+        link = self.directory / "linked"
+        link.symlink_to(self.archive)
+        parent = self.directory / "parent-link"
+        parent.symlink_to(self.directory, target_is_directory=True)
+        for path in [link, parent / self.archive.name,
+                     self.directory / ".." / self.directory.name / self.archive.name]:
+            with self.subTest(path=path):
+                with self.assertRaises((notices.NoticeError, OSError)):
+                    self.materialize(archive_map={"crate-fixture-1.0.0": str(path)})
+                self.assertFalse((self.directory / "output").exists())
+
+    def test_snapshot_rejects_nonregular_and_oversized_inputs(self):
+        fifo = self.directory / "fifo"
+        notices.os.mkfifo(fifo)
+        for path, maximum in [(fifo, 100), (self.directory, 100), (self.archive, 1)]:
+            with self.subTest(path=path):
+                with self.assertRaises((notices.NoticeError, OSError)):
+                    notices.verified_file(path, "0" * 64, maximum)
+
+    def test_snapshot_rejects_replacement_during_acquisition(self):
+        original = notices.os.fstat
+        inode = self.archive.stat().st_ino
+        calls = []
+
+        def replace(fd):
+            result = original(fd)
+            if result.st_ino != inode:
+                return result
+            calls.append(fd)
+            if len(calls) == 2:
+                replacement = self.directory / "replacement"
+                replacement.write_bytes(self.archive.read_bytes())
+                replacement.replace(self.archive)
+            return result
+
+        with mock.patch.object(notices.os, "fstat", side_effect=replace):
+            self.fails()
+        self.assertEqual(len(calls), 2)
 
     def test_unknown_maps_and_escaping_notice_paths_deny(self):
         with self.assertRaises(notices.NoticeError):

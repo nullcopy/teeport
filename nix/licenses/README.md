@@ -120,6 +120,13 @@ The receipt records the checked inventory's lock fingerprint separately from
 the manifest's source snapshot, so a local-package-only lock update does not
 pretend to be the original resolution.
 
+Source files are acquired through descriptor-relative opens that reject
+symlinks in every path component and parent traversal. Only regular files are
+accepted. Reads produce bounded in-memory snapshots (256 MiB per archive,
+16 MiB per git file or supplement). File identity, size and modification/change
+timestamps must remain stable during acquisition. The exact snapshot bytes are
+hashed and consumed; archive parsing never reopens the source path.
+
 Archive hashes are checked before reading members. Selected notice hashes,
 original crate VCS/repository declarations, package license metadata and git
 file hashes are checked again. Symlink/nonregular tar members, duplicate paths,
@@ -151,7 +158,10 @@ deployment notice inventory, or a legal qualification check.
 
 ## Executed materialization qualification
 
-The 21 synthetic offline tests and the standalone Nix build pass. The full
+The 28 offline tests and the standalone Nix build pass. Tests include
+same-length source replacements after verification through git, supplemental
+and archive materialization paths, plus mutation, symlink, traversal,
+nonregular-file and size-limit rejection. The full
 cached-input run also checked an all-feature dependency inventory. Nix and
 that offline run produced identical bytes for all 9,764 notice, declaration and
 header files (11,318,632 bytes). The receipts differ only in whether a separate

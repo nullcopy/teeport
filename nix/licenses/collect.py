@@ -3,9 +3,12 @@
 
 import argparse
 import hashlib
+import io
 import json
+import os
 import pathlib
 import re
+import stat
 import subprocess
 import sys
 import tarfile
@@ -183,14 +186,37 @@ def validate_manifest(manifest):
 
 
 def verified_file(path, expected, maximum):
-    size = 0
-    digest = hashlib.sha256()
-    with pathlib.Path(path).open("rb") as file:
-        while chunk := file.read(65536):
-            size += len(chunk)
-            require(size <= maximum, "input_size")
-            digest.update(chunk)
-    require(digest.hexdigest() == expected, "input_digest")
+    """Return only the bounded bytes hashed from one stable regular-file fd."""
+    path = pathlib.Path(path)
+    require(".." not in path.parts, "input_path")
+    parts = path.parts[1:] if path.is_absolute() else path.parts
+    require(bool(parts), "input_path")
+    directory = os.open("/" if path.is_absolute() else ".",
+                        os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for component in parts[:-1]:
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+                            | os.O_CLOEXEC, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                     | os.O_CLOEXEC, dir_fd=directory)
+        with os.fdopen(fd, "rb") as file:
+            before = os.fstat(file.fileno())
+            require(stat.S_ISREG(before.st_mode), "input_kind")
+            require(before.st_size <= maximum, "input_size")
+            data = file.read(maximum + 1)
+            require(len(data) <= maximum, "input_size")
+            after = os.fstat(file.fileno())
+            current = os.stat(parts[-1], dir_fd=directory, follow_symlinks=False)
+            identity = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_size,
+                                  s.st_mtime_ns, s.st_ctime_ns)
+            require(identity(before) == identity(after) == identity(current)
+                    and len(data) == before.st_size, "input_mutation")
+        require(sha256(data) == expected, "input_digest")
+        return data
+    finally:
+        os.close(directory)
 
 
 def leading_notice(data, name, complete=True):
@@ -257,14 +283,14 @@ class Bundle:
 
 
 def collect_archive(source, archive_path, bundle):
-    verified_file(archive_path, source["sha256"], MAX_ARCHIVE)
+    snapshot = verified_file(archive_path, source["sha256"], MAX_ARCHIVE)
     expected = {n["path"]: n for n in source["notices"]}
     expected.update({n["path"]: n for n in source.get("evidence_files", [])})
     found = set()
     seen = set()
     vcs_bytes = None
     package_bytes = None
-    with tarfile.open(archive_path) as archive:
+    with tarfile.open(fileobj=io.BytesIO(snapshot)) as archive:
         for member in archive:
             if member.isdir():
                 continue
@@ -342,8 +368,7 @@ def collect_git(source, checkout, file_map, bundle):
         else:
             require(checkout is not None, "missing_git_input")
             path = checkout / item["path"]
-        verified_file(path, item["sha256"], MAX_NOTICE)
-        data = path.read_bytes()
+        data = verified_file(path, item["sha256"], MAX_NOTICE)
         require(len(data) == item["bytes"], "notice_size")
         if item["kind"] == "source-license-header":
             data = leading_notice(data, item["path"])
@@ -436,8 +461,7 @@ def materialize(manifest, manifest_dir, destination, archive_dirs=(), archive_ma
                             "archive_license_file")
         for supplement in manifest["supplements"]:
             path = pathlib.Path(manifest_dir) / supplement["file"]
-            verified_file(path, supplement["sha256"], MAX_NOTICE)
-            data = path.read_bytes()
+            data = verified_file(path, supplement["sha256"], MAX_NOTICE)
             require(len(data) == supplement["bytes"], "supplement_size")
             bundle.add(f"upstream/{supplement['id']}/{supplement['path']}", data,
                        supplement["id"], supplement["path"], supplement["sha256"],
