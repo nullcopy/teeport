@@ -54,7 +54,9 @@ pkgs.testers.runNixOSTest {
       LimitCORE = 0;
       MemoryMax = "2G";
       TasksMax = 128;
-      TimeoutStartSec = 200;
+      # Source verification (120s), SDK (180s), oracles (10s), setup margin (10s).
+      # This aggregate test budget does not change any request or worker limit.
+      TimeoutStartSec = 320;
       TimeoutStopSec = 2;
       KillMode = "control-group";
     };
@@ -95,12 +97,30 @@ pkgs.testers.runNixOSTest {
     };
   };
   testScript = ''
+    import json
+
     machine.start()
     machine.wait_for_unit("multi-user.target")
     machine.succeed("systemctl start opencode-transport.service")
-    journal = machine.succeed("journalctl -u opencode-transport.service --no-pager")
+    journal = machine.succeed("journalctl -u opencode-transport.service --no-pager --output=cat")
+    reports = [json.loads(line) for line in journal.splitlines() if line.startswith("{")]
+    events = [report for report in reports if "phase" in report]
+    assert [(event["phase"], event["event"]) for event in events] == [
+        (phase, event)
+        for phase in ["source-verification", "sdk", "oracle"]
+        for event in ["start", "end"]
+    ]
+    assert all(
+        event["status"] == "success"
+        for event in events
+        if event["event"] == "end"
+    )
     assert '"exit_code": 0' in journal
     assert '"oracle_exit_code": 0' in journal
+    assert any(
+        report.get("oracle_tests") == 21 and report.get("failed_methods") == []
+        for report in reports
+    )
     machine.succeed("systemctl start opencode-transport-codec.service")
     journal = machine.succeed("journalctl -u opencode-transport-codec.service --no-pager")
     assert "SDK codec bodies: accepted=42 incompatible=5 isolated=true" in journal
