@@ -58,6 +58,10 @@ Namespace flags on `clone` reject; `clone3` returns ENOSYS because classic
 seccomp cannot inspect its pointed-to flags. Ordinary thread creation through
 libc's clone fallback is tested.
 The filter rejects x32 calls. It is not a general syscall allowlist.
+Asynchronous notification-owner changes and `F_SETFL O_ASYNC` are denied.
+`ioctl` and io_uring submission interfaces are denied so they cannot supply
+alternate signal authority. Compatibility of official supplied-evidence
+verifiers with these restrictions requires their own tests.
 It also denies thread-directed signal syscalls, which may be incompatible with
 some native runtimes; each official helper closure needs compatibility tests.
 

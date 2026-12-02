@@ -59,6 +59,32 @@ fn worker(config: PathBuf) {
             Some(libc::EPERM)
         );
     }
+    let mut notification_pipe = [0; 2];
+    assert_eq!(unsafe { libc::pipe(notification_pipe.as_mut_ptr()) }, 0);
+    for command in [libc::F_SETOWN, 15, 10] {
+        // F_SETOWN_EX, F_SETSIG
+        assert_eq!(
+            unsafe { libc::fcntl(notification_pipe[0], command, libc::getppid()) },
+            -1
+        );
+        assert_eq!(
+            std::io::Error::last_os_error().raw_os_error(),
+            Some(libc::EPERM)
+        );
+    }
+    assert_eq!(
+        unsafe { libc::fcntl(notification_pipe[0], libc::F_SETFL, libc::O_ASYNC) },
+        -1
+    );
+    assert_eq!(
+        std::io::Error::last_os_error().raw_os_error(),
+        Some(libc::EPERM)
+    );
+    for fd in notification_pipe {
+        unsafe {
+            libc::close(fd);
+        }
+    }
     assert_eq!(unsafe { libc::setsid() }, -1);
     assert_eq!(unsafe { libc::setpgid(0, 0) }, -1);
     assert_eq!(

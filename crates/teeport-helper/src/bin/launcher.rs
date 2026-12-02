@@ -217,6 +217,27 @@ fn deny_escape() -> Result<(), ()> {
         });
         filter.push(stmt(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
         filter.push(stmt(load, 0));
+        // File notification ownership is another signal authority. Prevent
+        // asynchronous I/O notifications from targeting the supervisor.
+        filter.push(jump(libc::SYS_fcntl as u32, 0, 12));
+        filter.push(stmt(load, 24)); // seccomp_data.args[1]: command
+                                     // Linux UAPI commands absent from the selected libc bindings.
+        const F_SETOWN_EX: u32 = 15;
+        const F_SETSIG: u32 = 10;
+        for command in [libc::F_SETOWN as u32, F_SETOWN_EX, F_SETSIG] {
+            filter.push(jump(command, 0, 1));
+            filter.push(stmt(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
+        }
+        filter.push(jump(libc::F_SETFL as u32, 0, 3));
+        filter.push(stmt(load, 32)); // seccomp_data.args[2]: flags
+        filter.push(libc::sock_filter {
+            code: (libc::BPF_JMP | libc::BPF_JSET | libc::BPF_K) as u16,
+            jt: 0,
+            jf: 1,
+            k: libc::O_ASYNC as u32,
+        });
+        filter.push(stmt(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
+        filter.push(stmt(load, 0));
         for syscall in [
             libc::SYS_setsid,
             libc::SYS_setpgid,
@@ -230,6 +251,12 @@ fn deny_escape() -> Result<(), ()> {
             libc::SYS_setns,
             libc::SYS_rt_sigqueueinfo,
             libc::SYS_rt_tgsigqueueinfo,
+            // ioctl notification-owner variants and asynchronous submission
+            // interfaces cannot bypass the argument-checked fcntl boundary.
+            libc::SYS_ioctl,
+            libc::SYS_io_uring_setup,
+            libc::SYS_io_uring_enter,
+            libc::SYS_io_uring_register,
         ] {
             filter.push(jump(syscall as u32, 0, 1));
             filter.push(stmt(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));

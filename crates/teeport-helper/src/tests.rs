@@ -5,8 +5,7 @@ fn binaries() -> &'static (PathBuf, PathBuf) {
     static BINARIES: OnceLock<(PathBuf, PathBuf)> = OnceLock::new();
     BINARIES.get_or_init(|| {
         // Private test build, using the same compiler/environment as Cargo.
-        let dir = PathBuf::from("/tmp/opencode")
-            .join(format!("teeport-helper-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("teeport-helper-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let worker = dir.join("worker");
@@ -121,4 +120,15 @@ fn exit_crash_timeout_and_descendant_cleanup() {
         Some(libc::ESRCH)
     );
     assert!(start.elapsed() < Duration::from_secs(2));
+}
+
+#[test]
+fn notification_authority_is_denied_and_supervisor_reaps_descendants() {
+    let reply = runner(Duration::from_secs(2)).run(b"a").unwrap();
+    let pid = i32::from_be_bytes(reply.try_into().unwrap());
+    assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+    assert_eq!(
+        std::io::Error::last_os_error().raw_os_error(),
+        Some(libc::ESRCH)
+    );
 }
