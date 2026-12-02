@@ -160,6 +160,22 @@ Relevant immutable source contracts:
 - [dstack TDX attestation](https://github.com/Dstack-TEE/dstack/blob/dad8326f89a76e60e5d4b61c424a3329c92f60e9/docs/attestation-tdx.md)
 - [Gateway backend scope](https://github.com/Dstack-TEE/private-ai-gateway/blob/65ee9f24bda3f9ea2b525f3d5081cc780e848d6f/src/http/app/backend.rs)
 
+### Unblocking the implementation sequence
+
+| Blocking input or behavior | Required next evidence | Affected gate |
+| --- | --- | --- |
+| CPU–GPU attachment and serving scope | Authentic bound boot/runtime device evidence or independently reviewed stronger enforcement, exact nonce/key binding, and provenance-backed workload approval | P2-02/P2-03/P2-06/P2-07 and G2 |
+| GPU state semantics | NVIDIA-authoritative architecture/version-specific CC-On and DevTools-off definitions, authentic corresponding fixtures and independent approval | V04 and G2 |
+| Full CPU/boot and revocation corpus | Matching complete image bundle and authentic issuer-applicable target-revocation fixtures; no generated substitute approval | V02/V03 and G2 |
+| Complete GPU appraisal | Authentic OCSP coverage, matching RIMs and required signing-key material, with whole-lease validity | V04 and G2 |
+| Ambiguous OpenCode reexecution | Supported upstream no-reexecution control, newly pinned source and actual fault qualification across all request paths | V11/V14 and G3 |
+
+These inputs do not complete the remaining implementation. Authenticated proof
+assembly, functional admitted slice, daemon wiring, production Nix package and
+module, independent-builder comparison, legal/source-offer review and final
+live workflows remain required in roadmap order. No daemon/module deployment
+or inference qualification may substitute for the blocked positive G2 gate.
+
 ## Verifier integration gates
 
 Unmodified dstack-verifier 0.6.3 at the selected revision builds with Rust 1.88;
