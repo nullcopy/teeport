@@ -58,7 +58,12 @@ redirect, decompressor or retry middleware exists on this path.
   unchecked resolver in the connection path, reconnect or address fallback.
 - Only HTTP 200 is accepted. Informational responses and every redirect deny.
   Header bytes, status line and header count are checked incrementally before
-  delivery to Hyper; Hyper additionally has explicit parser caps.
+  delivery to Hyper; Hyper additionally has explicit parser caps. The complete
+  bounded raw header block is held and parsed with unmodified `httparse` before
+  any bytes reach Hyper. Exactly one canonical decimal Content-Length or one
+  case-insensitive `Transfer-Encoding: chunked` is required. Duplicate/list
+  lengths, duplicate/list/unsupported transfer codings, CL+TE, non-CRLF headers
+  and EOF-delimited responses reject before Hyper can normalize fields.
 - Content types match the endpoint's closed `Media` selection. JSON optionally
   permits `charset=utf-8`. Duplicate content types, non-identity content encoding,
   declared trailers and actual trailers deny.

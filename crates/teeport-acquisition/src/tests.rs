@@ -26,6 +26,10 @@ impl Drop for Fixture {
 }
 impl Fixture {
     async fn new(response: Vec<u8>, stall: bool) -> Self {
+        let fragment = response.len().max(1);
+        Self::fragmented(response, stall, fragment).await
+    }
+    async fn fragmented(response: Vec<u8>, stall: bool, fragment: usize) -> Self {
         let ca_key = KeyPair::generate().unwrap();
         let mut ca_params = CertificateParams::new(vec![]).unwrap();
         ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
@@ -86,8 +90,15 @@ impl Fixture {
                     }
                 }
                 captured.lock().unwrap().push(request);
-                let _ = tls.write_all(&response).await;
-                let _ = tls.flush().await;
+                for bytes in response.chunks(fragment) {
+                    if tls.write_all(bytes).await.is_err() {
+                        break;
+                    }
+                    if tls.flush().await.is_err() {
+                        break;
+                    }
+                    tokio::task::yield_now().await;
+                }
                 if stall {
                     // Close/drop from the client must promptly terminate this read.
                     let _ = tls.read(&mut buf).await;
@@ -727,4 +738,118 @@ async fn cancelled_contexts_cannot_replenish_stalled_resolver_work() {
     })
     .await
     .unwrap();
+}
+
+#[tokio::test]
+async fn raw_ambiguous_or_unsupported_framing_never_acquires() {
+    let cases: &[(&str, &[u8])] = &[
+        (
+            "Content-Length: 2\r\nTransfer-Encoding: chunked\r\n",
+            b"2\r\n{}\r\n0\r\n\r\n",
+        ),
+        (
+            "Transfer-Encoding: chunked\r\nContent-Length: 2\r\n",
+            b"2\r\n{}\r\n0\r\n\r\n",
+        ),
+        ("Content-Length: 2\r\nContent-Length: 2\r\n", b"{}"),
+        ("Content-Length: 2\r\ncOnTeNt-LeNgTh: 2\r\n", b"{}"),
+        ("Content-Length: 2\r\nContent-Length: 3\r\n", b"{}"),
+        ("Content-Length: 2, 2\r\n", b"{}"),
+        ("Content-Length: 02\r\n", b"{}"),
+        ("Content-Length: +2\r\n", b"{}"),
+        ("Content-Length: 18446744073709551616\r\n", b"{}"),
+        ("Transfer-Encoding: gzip\r\n", b"{}"),
+        (
+            "Transfer-Encoding: gzip, chunked\r\n",
+            b"2\r\n{}\r\n0\r\n\r\n",
+        ),
+        (
+            "Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n",
+            b"2\r\n{}\r\n0\r\n\r\n",
+        ),
+        (
+            "Transfer-Encoding: chunked, chunked\r\n",
+            b"2\r\n{}\r\n0\r\n\r\n",
+        ),
+        (
+            "Transfer-Encoding: chunked; x=y\r\n",
+            b"2\r\n{}\r\n0\r\n\r\n",
+        ),
+        ("", b"{}"),
+    ];
+    for (headers, body) in cases {
+        // Test both coalesced and byte-fragmented TLS response delivery.
+        for fragment in [usize::MAX, 1] {
+            let f = Fixture::fragmented(response(headers, body), false, fragment).await;
+            let t = f.transport();
+            assert!(t
+                .venice(&t.start().unwrap(), &f.venice(), &segment())
+                .await
+                .is_err());
+            assert_eq!(f.connections.load(Ordering::SeqCst), 1);
+        }
+    }
+    for wire in [
+        b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n".as_slice(),
+        b"HTTP/1.1 200 OK\r\nContent-Type: application/json\nContent-Length: 2\r\n\r\n{}"
+            .as_slice(),
+    ] {
+        let f = Fixture::new(wire.to_vec(), false).await;
+        let t = f.transport();
+        assert!(t
+            .venice(&t.start().unwrap(), &f.venice(), &segment())
+            .await
+            .is_err());
+    }
+    for (headers, body) in [
+        ("Content-Length: 2\r\n", b"{}".as_slice()),
+        (
+            "Transfer-Encoding: ChUnKeD\r\n",
+            b"2\r\n{}\r\n0\r\n\r\n".as_slice(),
+        ),
+    ] {
+        let f = Fixture::fragmented(response(headers, body), false, 1).await;
+        let t = f.transport();
+        assert_eq!(
+            t.venice(&t.start().unwrap(), &f.venice(), &segment())
+                .await
+                .unwrap()
+                .bytes,
+            b"{}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn invalid_raw_header_never_reaches_hyper_even_across_every_split() {
+    use std::{
+        io,
+        pin::Pin,
+        task::{Context as TaskContext, Poll},
+    };
+    use tokio::io::{AsyncRead, ReadBuf};
+    struct Fragmented<'a>(&'a [u8], usize);
+    impl AsyncRead for Fragmented<'_> {
+        fn poll_read(
+            self: Pin<&mut Self>,
+            _: &mut TaskContext<'_>,
+            out: &mut ReadBuf<'_>,
+        ) -> Poll<io::Result<()>> {
+            let this = self.get_mut();
+            let count = this.0.len().min(this.1).min(out.remaining());
+            out.put_slice(&this.0[..count]);
+            this.0 = &this.0[count..];
+            Poll::Ready(Ok(()))
+        }
+    }
+    let wire = response("Content-Length: 2\r\nContent-Length: 2\r\n", b"{}");
+    let t = Transport::new(Limits::default()).unwrap();
+    for fragment in 1..=wire.len() {
+        let c = t.start().unwrap();
+        let mut bounded =
+            crate::wire::Bounded::new(Fragmented(&wire, fragment), 16384, 64, 10000, &c, 10000);
+        let mut delivered = Vec::new();
+        assert!(bounded.read_to_end(&mut delivered).await.is_err());
+        assert!(delivered.is_empty());
+    }
 }
