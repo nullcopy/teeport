@@ -70,7 +70,7 @@ These results do not establish functional admission.
 | Acquisition | 19 controlled-TLS tests, one compile-fail doctest; all 19 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and final closure qualification |
 | Local API | 20 tests, four compile-fail doctests and two real encrypted-wire/schema-worker VM tests; independent source review passed; every error generates a local no-retry hint | Original-byte HTTP reception, listener/dispatch, cancellation and release integration; ambiguous client retries |
 | Provider pairing | 11 tests, seven compile-fail doctests and two actual protected-transcript/schema-worker VM tests; independent source review passed | Admission-bound dispatch, actual HTTP EOF/deadlines and release checks |
-| Resource runtime | 35 tests and two compile-fail doctests; independent source review passed | HTTP/helper integration, policy/route checks and actual complete-response replay |
+| Resource runtime | 37 tests and two compile-fail doctests; deterministic queue-registration and panic-cleanup controls; independent source review and affected-crate reproduction passed | Combined qualification, HTTP/helper integration, policy/route checks and actual complete-response replay |
 | Policy | 39 default tests, 12 compile-fail doctests; nine privileged and two historical QVL-negative VM cases; independent source review passed | Genuine positive bound-key/workload fixtures, authenticated proof assembly and dispatch/release integration |
 | NVIDIA appraiser | 61 native checks and 26 framed containment cases; explicit RIM interval/lease checks and actual GPU signature/path/nonce/device findings | Authenticated NVIDIA OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and complete appraisal |
 | NVIDIA Rust broker | Ten tests, three compile-fail doctests; five genuine-time real-worker tests, including configured empty-cache denial; independent source review passed | Final driver reproduction, complete authenticated GPU findings and admission integration |
@@ -165,8 +165,18 @@ The subsequent serialized combined flake fails the runtime contention test's
 `AlreadyRunning`. The runtime suite reports 32 passes and three failures.
 The contention helper assumes queue progress after 1,000 scheduler yields;
 the failure completes in 0.01 seconds, not at the production queue deadline.
-Test synchronization and failure cleanup require investigation. No production
-limit, singleton check or capacity assertion is waived.
+The failed run is retained separately from the test-only correction below.
+No production limit, singleton check or capacity assertion is waived.
+
+The [test-only synchronization correction](../../tests/runtime/synchronization/README.md)
+requires 64 receipts after actual first-`Pending` polls acquire real queue
+permits, within one absolute unchanged two-second queue budget. Executor
+teardown precedes serialization unlock, including on panic. Deterministic
+controls reject yield-count readiness and preserve singleton ownership until
+the last task drops. Independent source review and 37 unit tests/two doctests
+pass. Production code, dependencies, clocks, capacities and deadlines are
+unchanged. This does not constitute a combined-flake pass or explain the
+separate SDK intermittency.
 
 ## Inputs required to admit a route
 

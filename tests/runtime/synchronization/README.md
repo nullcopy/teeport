@@ -69,24 +69,22 @@ Pinned compiler: `rustc 1.88.0 (6b00bc388 2025-06-23)`.
   four workers and the production queue deadline remained two seconds.
 - Rust 2021 formatting passed.
 
-The direct offline registry cache lacked `serdect`; no test ran on that attempt.
-The executed locked/offline tests used the already-existing Nix vendor tree,
-without fetching or changing dependencies:
+Two setup attempts executed no tests: an unavailable offline dependency cache
+and a pressure-launcher initialization failure. The successful locked/offline
+tests used the existing pinned Nix vendor tree without fetching or changing
+dependencies. An independent invocation without a C compiler also executed no
+tests; the run with the existing compiler passed. Portable reproduction with
+the locked dependencies available:
 
 ```sh
-env CARGO_HOME=/tmp/opencode/teeport-cargo \
-  CARGO_TARGET_DIR=/tmp/opencode/teeport-runtime-synchronization-target \
-  nix develop --offline --no-update-lock-file -c cargo \
-  --config /nix/store/834zbzgbrh23iac4smbr31jypcxvng0a-cargo-vendor-dir/.cargo/config.toml \
-  --config 'source.vendored-sources.directory="/nix/store/834zbzgbrh23iac4smbr31jypcxvng0a-cargo-vendor-dir"' \
-  test --locked --offline --all-features -p teeport-runtime
+nix develop --command cargo fetch --locked
+nix develop --command cargo test --locked --offline --all-features -p teeport-runtime
 ```
 
-The pressure launcher needed an explicit Linux multiprocessing `fork` context;
-its initial stdin/forkserver setup failed before starting the focused test.
 There was one executed pressure test, not a retry loop.
 
 The evidence does not claim a full-flake rerun or a general proof under arbitrary
 host starvation. A missed real queue deadline still fails the test. Independent
-review and parent integration remain required. No SDK, coding, broker, network,
+source review and an independent 37-unit/two-doctest run pass. Combined
+qualification remains required. No SDK, coding, broker, network,
 VM or full-flake workload is run by this change.
