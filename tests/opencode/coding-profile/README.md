@@ -104,3 +104,32 @@ The parent VM can run `runner --output PATH` and inspect the sanitized result.
 Actual schema-worker/codec integration, sandbox qualification, independent
 review, retry safety, live useful workflows and every frozen release gate remain
 separate obligations.
+
+## Second configured candidate
+
+`candidate-2/profile.json` specifies a native configuration change:
+append `"-opencode.tools"` to the original `plugins` array. The SDK resolves this
+stock module disable before registering tools. A tool-name permission deny
+would not work because `worktree_remove` uses the `edit` permission action.
+`candidate-2/SOURCE-PROOF.md` cites the pinned implementation and documentation.
+There is no custom plugin, SDK patch or HTTP/schema filtering.
+
+`candidate-2/plan.json` preregisters two new synthetic cases, fresh project
+paths/canaries, exactly four offered tools and ten total POSTs. Its harness
+rejects extra tools, unsupported fields or sends without altering their capture.
+The first candidate's profile, harness and four-POST failure fixtures remain
+unchanged and independently checked.
+
+The runner's mandatory independent subprocess budgets are 120 seconds for full
+source/lock verification, 180 for SDK execution and 10 for oracles. Parent VM
+wiring must provide a 320-second outer limit. The reusable transport verifier
+is imported in the bounded verification subprocess; its files are not edited.
+
+The second capture uses `runner --candidate-2 --output NEW_PATH`.
+Only an explicitly authorized attempt may run. Static checks do not start SDK
+sessions. `test_coding.py --candidate-2` checks the second candidate against the
+unchanged success criteria; `--failure-evidence` remains specific to the first.
+
+The Nix static check uses unmodified `pkgs.bash` on PATH, without adding it as a
+native build input or requesting `bashInteractive`. An unavailable fixed-hash
+build dependency is an environment/build blocker, not a coding-test result.

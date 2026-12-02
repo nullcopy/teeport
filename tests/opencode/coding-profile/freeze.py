@@ -12,8 +12,10 @@ FILES = ["configuration.json", "requests.json", "responses.json", "cases.json", 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("capture", type=Path)
+    parser.add_argument("--candidate-2", action="store_true")
     args = parser.parse_args()
-    target = HERE / "fixtures"
+    harness = HERE / "candidate-2" if args.candidate_2 else HERE
+    target = harness / "fixtures"
     target.mkdir(exist_ok=False)
     digests = {}
     missing = []
@@ -29,8 +31,9 @@ def main():
         "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b", "source_version": "2.4.3",
         "bun_version": "1.4.4", "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
         "sha256": digests, "missing_files": missing,
-        "harness_sha256": {name: hashlib.sha256((HERE / name).read_bytes()).hexdigest()
-                           for name in ["plan.json", "configuration.json", "sdk.ts"]},
+        "harness_sha256": {name: hashlib.sha256((harness / name).read_bytes()).hexdigest()
+                           for name in (["plan.json", "profile.json", "sdk.ts", "../configuration.json"]
+                                        if args.candidate_2 else ["plan.json", "configuration.json", "sdk.ts"])},
     }
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 

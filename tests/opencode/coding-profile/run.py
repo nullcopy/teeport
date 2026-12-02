@@ -1,18 +1,37 @@
 #!/usr/bin/env python3
 """Single bounded SDK capture in a private user/mount/network namespace."""
 import argparse
-import importlib.util
 import json
 import os
 from pathlib import Path
 import signal
 import subprocess
 import sys
+import time
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("transport_source", HERE.parent / "transport/source.py")
-source = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(source)
+SOURCE_VERIFICATION_TIMEOUT_SECONDS = 120
+SDK_TIMEOUT_SECONDS = 180
+ORACLE_TIMEOUT_SECONDS = 10
+
+
+def bounded(command, *, timeout, stage, **kwargs):
+    started = time.monotonic()
+    print(json.dumps({"stage": stage, "event": "start"}), flush=True)
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               start_new_session=True, **kwargs)
+    timed_out = False
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        os.killpg(process.pid, signal.SIGKILL)
+        stdout, stderr = process.communicate()
+    result = {"exit_code": process.returncode, "timed_out": timed_out,
+              "stdout_bytes": len(stdout), "stderr_bytes": len(stderr),
+              "elapsed_ms": round((time.monotonic() - started) * 1000)}
+    print(json.dumps({"stage": stage, "event": "end", **result}), flush=True)
+    return result, stdout
 
 
 def main():
@@ -22,9 +41,14 @@ def main():
     parser.add_argument("--bash", type=Path, required=True)
     parser.add_argument("--tools-path", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--candidate-2", action="store_true")
     args = parser.parse_args()
     try:
-        source.verify(args.source)
+        verification, _ = bounded(
+            [sys.executable, "-I", str(HERE / "verify_tree.py"), "--source", str(args.source.resolve())],
+            timeout=SOURCE_VERIFICATION_TIMEOUT_SECONDS, stage="source-verification", cwd="/")
+        if verification["exit_code"] != 0:
+            return 1
         # Refuse reuse: every run keeps its original attempt, including failures.
         args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
     except Exception:
@@ -65,28 +89,22 @@ ip link set lo up
 cd /tmp/teeport-test/project
 exec "$@"
 """
+    harness = HERE / "candidate-2" if args.candidate_2 else HERE
     command = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--propagation", "private",
-               "sh", "-c", setup, "opencode-coding", str(args.bun.resolve()), str(HERE / "sdk.ts")]
-    process = subprocess.Popen(command, cwd="/", env=environment, stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, start_new_session=True)
-    timed_out = False
-    try:
-        stdout, stderr = process.communicate(timeout=150)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        os.killpg(process.pid, signal.SIGKILL)
-        stdout, stderr = process.communicate()
-    result = {"exit_code": process.returncode, "timed_out": timed_out,
-              "stdout_bytes": len(stdout), "stderr_bytes": len(stderr),
-              "source_file_count": 15759}
+               "sh", "-c", setup, "opencode-coding", str(args.bun.resolve()), str(harness / "sdk.ts")]
+    result, _ = bounded(command, cwd="/", env=environment, timeout=SDK_TIMEOUT_SECONDS, stage="sdk")
+    result.update(source_file_count=15759, source_verification_elapsed_ms=verification["elapsed_ms"],
+                  candidate=2 if args.candidate_2 else 1)
     (args.output / "execution.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, sort_keys=True))
-    if process.returncode:
+    if result["exit_code"]:
         return 1
-    checked = subprocess.run([sys.executable, str(HERE / "test_coding.py"), "--capture-dir", str(args.output)],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
-    print(checked.stdout.decode() if checked.returncode == 0 else '{"status":"oracle_failed"}')
-    return checked.returncode
+    command = [sys.executable, str(HERE / "test_coding.py"), "--capture-dir", str(args.output)]
+    if args.candidate_2:
+        command.append("--candidate-2")
+    checked, _ = bounded(command, timeout=ORACLE_TIMEOUT_SECONDS, stage="oracle")
+    print(json.dumps({"status": "oracle_pass" if checked["exit_code"] == 0 else "oracle_failed"}))
+    return 0 if checked["exit_code"] == 0 else 1
 
 
 if __name__ == "__main__":

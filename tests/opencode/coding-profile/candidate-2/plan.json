@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "scope": "second configured mocked-model candidate; first rejected candidate remains independent",
+  "expected_posts": 10,
+  "expected_main_posts_per_case": 4,
+  "expected_title_posts_per_case": 1,
+  "expected_rounds_per_case": 3,
+  "post_cap": 10,
+  "tools": ["read", "edit", "write", "shell"],
+  "cases": [
+    {
+      "id": "repair-2",
+      "prompt": "TEEPORT_REPAIR2_PROMPT_CANARY: read repair-2/sum.sh, repair integer addition, and verify it.",
+      "title": "Synthetic second addition repair",
+      "final": "TEEPORT_REPAIR2_FINAL_CANARY: addition repaired and verified.",
+      "initial_files": {
+        "repair-2/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT2_SOURCE_CANARY\nsum() { echo \"$(($1 - $2))\"; }\n",
+        "repair-2/verify.sh": "#!/usr/bin/env bash\nset -eu\nsource ./sum.sh\n[[ \"$(sum 2 3)\" == \"5\" ]]\n[[ \"$(sum -4 9)\" == \"5\" ]]\n[[ \"$(sum 1000 -1)\" == \"999\" ]]\nprintf 'TEEPORT_REPAIR2_VERIFIED_CANARY\\n'\n"
+      },
+      "expected_files": {
+        "repair-2/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT2_SOURCE_CANARY\nsum() { echo \"$(($1 + $2))\"; }\n"
+      },
+      "rounds": [
+        {"name": "read", "arguments": {"path": "repair-2/sum.sh"}, "result_canary": "TEEPORT_EDIT2_SOURCE_CANARY"},
+        {"name": "edit", "arguments": {"path": "repair-2/sum.sh", "oldString": "$1 - $2", "newString": "$1 + $2"}, "result_canary": "repair-2/sum.sh"},
+        {"name": "shell", "arguments": {"command": "bash verify.sh", "workdir": "/tmp/teeport-test/project/repair-2", "timeout": 5000}, "result_canary": "TEEPORT_REPAIR2_VERIFIED_CANARY"}
+      ]
+    },
+    {
+      "id": "create-2",
+      "prompt": "TEEPORT_CREATE2_PROMPT_CANARY: read create-2/spec.txt, write create-2/greet.sh, and verify it.",
+      "title": "Synthetic second script creation",
+      "final": "TEEPORT_CREATE2_FINAL_CANARY: greeting script created and verified.",
+      "initial_files": {
+        "create-2/spec.txt": "TEEPORT_WRITE2_SPEC_CANARY\nCreate greet.sh as a Bash script printing exactly TEEPORT_NEW2_ARTIFACT_CANARY π followed by one newline.\n",
+        "create-2/verify.sh": "#!/usr/bin/env bash\nset -eu\n[[ \"$(bash ./greet.sh)\" == 'TEEPORT_NEW2_ARTIFACT_CANARY π' ]]\nprintf 'TEEPORT_CREATE2_VERIFIED_CANARY\\n'\n"
+      },
+      "expected_files": {
+        "create-2/greet.sh": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW2_ARTIFACT_CANARY π'\n"
+      },
+      "rounds": [
+        {"name": "read", "arguments": {"path": "create-2/spec.txt"}, "result_canary": "TEEPORT_WRITE2_SPEC_CANARY"},
+        {"name": "write", "arguments": {"path": "create-2/greet.sh", "content": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW2_ARTIFACT_CANARY π'\n"}, "result_canary": "create-2/greet.sh"},
+        {"name": "shell", "arguments": {"command": "bash verify.sh", "workdir": "/tmp/teeport-test/project/create-2", "timeout": 5000}, "result_canary": "TEEPORT_CREATE2_VERIFIED_CANARY"}
+      ]
+    }
+  ]
+}

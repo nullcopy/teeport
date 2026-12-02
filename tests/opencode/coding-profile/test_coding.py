@@ -10,7 +10,16 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 CAPTURE = HERE / "fixtures"
+HARNESS = HERE
 PLAN = json.loads((HERE / "plan.json").read_text())
+
+
+def configuration():
+    result = json.loads((HERE / "configuration.json").read_text())
+    if HARNESS != HERE:
+        profile = json.loads((HARNESS / "profile.json").read_text())
+        result["plugins"].append("-" + profile["disable_builtin"])
+    return result
 
 
 def load(name):
@@ -58,7 +67,7 @@ class Coding(unittest.TestCase):
         self.assertEqual(PLAN["expected_rounds_per_case"], 3)
         self.assertEqual(len(self.requests), 10)
         self.assertEqual(len(self.responses), 10)
-        self.assertEqual(Counter(r["phase"] for r in self.requests), {"repair": 5, "create": 5})
+        self.assertEqual(Counter(r["phase"] for r in self.requests), {c["id"]: 5 for c in PLAN["cases"]})
         self.assertEqual(self.summary["status"], "completed")
         self.assertTrue(all(not r.get("fixture_rejected") for r in self.requests))
         for request in self.requests:
@@ -71,7 +80,7 @@ class Coding(unittest.TestCase):
 
     def test_profile_and_four_unmodified_source_schemas(self):
         actual = load("configuration.json")
-        self.assertTrue(actual == json.loads((HERE / "configuration.json").read_text()))
+        self.assertTrue(actual == configuration())
         schemas = json.loads((HERE.parent / "schemas.json").read_text())
         allowed = {"model", "messages", "tools", "tool_choice", "parallel_tool_calls", "stream",
                    "stream_options", "max_tokens", "temperature", "top_p", "n"}
@@ -158,7 +167,7 @@ class Coding(unittest.TestCase):
         self.assertEqual([c["function"]["name"] for c in calls], ["read", "edit", "shell", "read", "write", "shell"])
 
     def test_frozen_integrity(self):
-        if CAPTURE != HERE / "fixtures":
+        if CAPTURE != HARNESS / "fixtures":
             return
         manifest = load("manifest.json")
         self.assertEqual(manifest["normalizations"], [])
@@ -166,8 +175,8 @@ class Coding(unittest.TestCase):
         self.assertEqual(manifest["runtime_nar_hash"], "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=")
         for name, digest in manifest["sha256"].items():
             self.assertEqual(hashlib.sha256((CAPTURE / name).read_bytes()).hexdigest(), digest)
-        for name in ["plan.json", "configuration.json", "sdk.ts"]:
-            self.assertEqual(hashlib.sha256((HERE / name).read_bytes()).hexdigest(), manifest["harness_sha256"][name])
+        for name, digest in manifest["harness_sha256"].items():
+            self.assertEqual(hashlib.sha256((HARNESS / name).read_bytes()).hexdigest(), digest)
 
 
 class FailureEvidence(Coding):
@@ -231,13 +240,20 @@ class IndependentVerifiers(unittest.TestCase):
 
 
 def main():
-    global CAPTURE
+    global CAPTURE, HARNESS, PLAN
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture-dir", type=Path)
     parser.add_argument("--oracles-only", action="store_true")
     parser.add_argument("--failure-evidence", action="store_true",
                         help="Verify retained failed evidence, not coding compatibility")
+    parser.add_argument("--candidate-2", action="store_true")
     args = parser.parse_args()
+    if args.candidate_2:
+        HARNESS = HERE / "candidate-2"
+        PLAN = json.loads((HARNESS / "plan.json").read_text())
+        CAPTURE = HARNESS / "fixtures"
+        if args.failure_evidence:
+            parser.error("failure-evidence is for the first candidate")
     if args.capture_dir:
         CAPTURE = args.capture_dir.resolve()
     suite = unittest.TestSuite()
