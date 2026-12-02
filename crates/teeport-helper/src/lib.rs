@@ -159,6 +159,7 @@ impl Runner {
             command.arg(config);
         }
         let child = command
+            .current_dir("/")
             .env_clear()
             .env("LANG", "C")
             .env("TZ", "UTC")

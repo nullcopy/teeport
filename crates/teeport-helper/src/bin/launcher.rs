@@ -30,6 +30,10 @@ fn limit(resource: libc::__rlimit_resource_t, value: u64) -> Result<(), ()> {
 }
 
 fn run() -> Result<i32, ()> {
+    // SAFETY: process-local mask, before forking or handling any input.
+    unsafe {
+        libc::umask(0o077);
+    }
     let mut args = std::env::args_os().skip(1);
     let worker = args.next().ok_or(())?;
     let config = args.next();
