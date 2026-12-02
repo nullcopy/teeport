@@ -1,11 +1,12 @@
-{ pkgs, driver }:
+{ pkgs, driver, fixtureEpoch }:
 pkgs.testers.runNixOSTest {
   name = "teeport-ocsp-helper-integration";
   nodes.machine = { ... }: {
     virtualisation.memorySize = 1536;
-    systemd.services.ocsp-helper-check.serviceConfig = {
+    services.timesyncd.enable = false;
+    systemd.services."ocsp-helper-check@".serviceConfig = {
       Type = "oneshot";
-      ExecStart = driver;
+      ExecStart = "${driver} %i";
       DynamicUser = true;
       NoNewPrivileges = true;
       CapabilityBoundingSet = "";
@@ -43,12 +44,18 @@ pkgs.testers.runNixOSTest {
   testScript = ''
     machine.start()
     machine.wait_for_unit("multi-user.target")
-    status, _ = machine.execute("systemctl start ocsp-helper-check.service")
-    journal = machine.succeed("journalctl -u ocsp-helper-check.service --no-pager")
-    print(journal)
-    assert status == 0
-    assert "offline appraiser cases=26" in journal
-    assert "configured offline OCSP helper cases=9 admission=false" in journal
-    assert "not-for-helper" not in journal
+    # Only this static-negative VM uses an untrusted historical clock. The
+    # contained helper reads the real guest clock; no helper clock is injected.
+    for phase, offset, count in [("fresh", 60, 10), ("expired", 7260, 2), ("cached", 60, 10)]:
+        machine.succeed(f"date --set=@{${toString fixtureEpoch} + offset}")
+        status, _ = machine.execute(f"systemctl start ocsp-helper-check@{phase}.service")
+        journal = machine.succeed(f"journalctl -u ocsp-helper-check@{phase}.service --no-pager")
+        print(journal)
+        assert status == 0
+        assert f"configured offline OCSP helper cases={count} admission=false fixture_clock=untrusted phase={phase}" in journal
+        if phase != "expired":
+            assert "offline appraiser cases=26" in journal
+        assert "not-for-helper" not in journal
+    print("configured fixture cached-delay regression=pass untrusted_clock=true admission=false")
   '';
 }

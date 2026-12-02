@@ -7,8 +7,9 @@ fetches, NRAS requests, credentials or inference operations are used.
 | Executed check | Result |
 | --- | --- |
 | Native helper policy/RIM tests | 61 pass |
-| Original framed helper cases, unchanged launcher and contained VM | 26 pass |
-| Configured production cache, framed helper and contained VM | 9 denial cases pass |
+| Original framed helper cases, unchanged launcher and contained VM | 26 pass in each of two frozen-clock runs |
+| Configured production cache, framed helper and contained VM | 10 pass in each of two frozen-clock runs |
+| Cached-artifact delay regression | Pass; identical immutable artifacts and two expired-clock controls |
 | Raw OCSP authentication harness | 68 pass |
 | Production cache loader, contained VM | 11 pass |
 | Production adapter object | Exact three SDK production PEMs present; development PEM absent |
@@ -26,7 +27,44 @@ fingerprint binds exact request, configuration, policy, helper and manifest
 hashes and all UTC interval/lease bounds. OCSP and RIM call counts saturate at
 64; excess calls deny.
 
-The nine configured cases are:
+## Untrusted static fixture clock
+
+This dedicated negative-cache VM uses the untrusted historical epoch
+2026-12-02 08:00:00 UTC. Acquisition bounds, `thisUpdate`, `nextUpdate` and signed
+`producedAt` derive only from that explicit epoch, never the artifact build
+clock. OpenSSL's signing-only `OCSP_NOTIME` flag preserves the explicitly set
+`producedAt`; production verification flags and freshness checks are unchanged.
+
+The root VM driver disables time synchronization and sets the real guest clock
+to epoch +60 seconds before starting the contained service. Requests use actual
+guest `time.time()` and the helper uses actual guest `std::time`. The test checks
+a bounded 60-second execution window and reply appraisal timestamps. There is
+no helper clock injection.
+
+The VM runs three phases against the same prebuilt immutable files:
+
+1. **Fresh fixture clock:** all 26 original and 10 configured cases execute.
+2. **Two-hour delay:** advance the guest clock by 7200 seconds. The foreign
+   signature and malformed DER cases must now deny with `collateral_expired`,
+   zero OCSP callbacks and no full SDK invocation. Report signature/path/time
+   checks still pass, so certificate expiry cannot substitute for cache expiry.
+3. **Cached fixture clock:** restore epoch +60 seconds and repeat all 26 + 10
+   cases without regenerating or modifying artifacts. Foreign signatures and
+   malformed DER must again reach their intended verification gates.
+
+These are 74 framed invocations: 52 original, 20 configured and two expired
+controls. Manifest acquisition bounds are checked against each actual request:
+fresh entries must cover its full lease, stale entries must already be expired,
+and the future-acquisition entry must lie beyond its upper bound.
+
+This clock is not healthy or trusted. These tests establish static negative DER,
+signature and freshness behavior only, not current revocation, clock health or
+admission. The healthy broker VM and production clock handling are outside this
+test's clock setup.
+
+## Configured cases
+
+The ten configured cases are:
 
 1. Empty cache: full SDK invocation and cache-miss denial.
 2. Wrong subject pair: full SDK invocation and cache-miss denial.
@@ -41,6 +79,8 @@ The nine configured cases are:
 8. Explicit `null`: configuration denial without protocol output.
 9. Individually bounded RIM/cache objects exceeding the combined budget:
    configuration denial without protocol output.
+10. Future acquisition interval: request-time binding denies before full SDK
+    invocation, distinctly from the stale-acquisition case.
 
 TESTONLY signing uses an official key/certificate from the pinned OpenSSL
 archive. It does not create NVIDIA-authorized OCSP material or add a production
@@ -66,7 +106,7 @@ nix build --impure --no-link --print-out-paths \
   --argstr native "$NVAT_NATIVE" --argstr launcher "$TEEPORT_LAUNCHER"
 ```
 
-The new VM uses the same private-network/device, read-only system, dynamic
+The contained service uses the same private-network/device, read-only system, dynamic
 user, empty-capability, syscall, cgroup and time restrictions as the existing
 framed-helper VM. Authentic NVIDIA positive OCSP bundles and complete GPU
 admission remain unestablished.

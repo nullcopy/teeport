@@ -20,8 +20,9 @@ void write(const std::string& path, const std::string& bytes) {
 }
 int main(int argc, char** argv) {
     try {
-        need(argc == 4);
+        need(argc == 5);
         const std::string output = argv[1], historical = argv[2], keys = argv[3];
+        const auto now = time_t(integer(Json::parse(argv[4])));
         auto options = std::make_shared<nv::SdkOptions>();
         options->logger = std::make_shared<Silent>();
         need(nv::init(options) == nv::Error::Ok);
@@ -51,14 +52,17 @@ int main(int argc, char** argv) {
         need(request && id && OCSP_request_add0_id(request.get(), id));
         unsigned char nonce[32]; std::fill(std::begin(nonce), std::end(nonce), 'N');
         need(OCSP_request_add1_nonce(request.get(), nonce, 32) == 1);
-        const auto now = std::time(nullptr);
         std::unique_ptr<ASN1_TIME, decltype(&ASN1_TIME_free)> updated(ASN1_TIME_set(nullptr, now-10), ASN1_TIME_free);
         std::unique_ptr<ASN1_TIME, decltype(&ASN1_TIME_free)> next(ASN1_TIME_set(nullptr, now+3600), ASN1_TIME_free);
         nv::nv_unique_ptr<OCSP_BASICRESP> basic(OCSP_BASICRESP_new());
         need(basic && OCSP_basic_add1_status(basic.get(), id, V_OCSP_CERTSTATUS_GOOD, -1,
             nullptr, updated.get(), next.get()));
+        auto* produced = const_cast<ASN1_GENERALIZEDTIME*>(OCSP_resp_get0_produced_at(basic.get()));
+        need(produced && ASN1_GENERALIZEDTIME_set(produced, now));
+        // Signing uses the explicit untrusted fixture epoch, not the build clock.
         need(OCSP_basic_add1_nonce(basic.get(), nonce, 32) == 1 &&
-            OCSP_basic_sign(basic.get(), signer.get(), key.get(), EVP_sha384(), nullptr, 0) == 1);
+            OCSP_basic_sign(basic.get(), signer.get(), key.get(), EVP_sha384(), nullptr,
+                           OCSP_NOTIME) == 1);
         nv::nv_unique_ptr<OCSP_RESPONSE> response(OCSP_response_create(OCSP_RESPONSE_STATUS_SUCCESSFUL, basic.get()));
         need(bool(response));
         auto descriptor = [&](const std::string& name, const std::string& bytes) {
@@ -81,6 +85,8 @@ int main(int argc, char** argv) {
         manifest("miss.json", changed);
         changed = record; changed["acquired_lower"] = now-4000; changed["acquired_upper"] = now-3999;
         manifest("stale.json", changed);
+        changed = record; changed["acquired_lower"] = now+4000; changed["acquired_upper"] = now+4001;
+        manifest("future.json", changed);
         changed = record; changed["response"] = descriptor("malformed.der", "not DER");
         manifest("der.json", changed);
         write(output + "/empty.json", R"({"schema":"teeport.nvidia.ocsp-cache.v1","pairs":[]})");
