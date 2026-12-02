@@ -14,6 +14,14 @@ async function main() {
   const requests: any[] = []
   const responses: any[] = []
   const checks: Record<string, unknown> = {}
+  const titleScheduling = process.env.OPENCODE_TEST_TITLE_SCHEDULING
+  const titleGates = new Map<string, { entered: boolean, wait: Promise<void>, release: () => void }>()
+  const holdTitle = (sessionID: string) => {
+    let release!: () => void
+    const wait = new Promise<void>((resolve) => { release = resolve })
+    titleGates.set(sessionID, { entered: false, wait, release })
+  }
+  const releaseTitle = (sessionID: string) => titleGates.get(sessionID)?.release()
   let deniedOrigins = 0
   let deniedSensitiveRequests = 0
   const deniedDestinations: string[] = []
@@ -137,6 +145,18 @@ async function main() {
     models: { fetch: false, snapshot: false },
     fs: { filewatcher: false, fff: false },
     log: { emit: () => {} },
+    ...(titleScheduling ? { plugins: [{
+      id: "teeport-title-scheduling-regression",
+      async setup(ctx: any) {
+        await ctx.session.hook("title", async (event: any) => {
+          const gate = titleGates.get(event.sessionID)
+          if (gate) {
+            gate.entered = true
+            await gate.wait
+          }
+        })
+      },
+    }] } : {}),
     fetch: async (input: any, init: any) => {
       const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url)
       if (url.origin !== address) {
@@ -151,6 +171,21 @@ async function main() {
     },
   }
   let sdk = await OpenCode.create(options)
+  const titleBarrier = async (sessionID: string) => {
+    const deadline = performance.now() + 30000
+    while (true) {
+      const remaining = Math.ceil(deadline - performance.now())
+      ensure(remaining > 0, "title-completion-deadline")
+      const session = await sdk.sessions.get({ sessionID }, { signal: AbortSignal.timeout(remaining) })
+      if (session.title === "Synthetic title") return
+      await Bun.sleep(Math.min(10, remaining))
+    }
+  }
+  const checkHeldTitle = async (sessionID: string) => {
+    ensure(titleGates.get(sessionID)?.entered, "title-hook-not-entered")
+    const current = await sdk.sessions.get({ sessionID }, { signal: AbortSignal.timeout(3000) })
+    ensure(current.title !== "Synthetic title", "title-was-not-held")
+  }
   const catalogReady = async () => {
     for (let n = 0; n < 100; n++) {
       const available = await sdk.model.list({ location: { directory: project } })
@@ -172,10 +207,20 @@ async function main() {
       await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
     }
     phase = "serial"
+    if (titleScheduling) holdTitle(session.id)
     await prompt("TEEPORT_PROMPT_CANARY: read the three synthetic fixture files.")
+    if (titleScheduling) await checkHeldTitle(session.id)
+    if (titleScheduling !== "unbarriered") {
+      releaseTitle(session.id)
+      await titleBarrier(session.id)
+    }
     checks.serial = await sdk.sessions.context({ sessionID: session.id })
     ensure(requests.some((r) => r.body.model === "fixture-main"), "missing-main-request")
     phase = "reasoning"
+    if (titleScheduling === "unbarriered") {
+      releaseTitle(session.id)
+      await titleBarrier(session.id)
+    }
     await prompt("TEEPORT_REASONING_PROMPT_CANARY")
     phase = "reasoning-replay"
     await prompt("TEEPORT_REPLAY_PROMPT_CANARY")
@@ -247,8 +292,12 @@ async function main() {
     checks.cancel = await sdk.sessions.context({ sessionID: session.id })
     phase = "summary-agent"
     const summarySession = await sdk.sessions.create({ location: { directory: project }, agent: "summary" })
+    if (titleScheduling === "barrier") holdTitle(summarySession.id)
     await sdk.sessions.prompt({ sessionID: summarySession.id, text: "TEEPORT_SUMMARY_CANARY" })
     await sdk.experimental.session.wait({ sessionID: summarySession.id }, { signal: AbortSignal.timeout(3000) })
+    if (titleScheduling === "barrier") await checkHeldTitle(summarySession.id)
+    releaseTitle(summarySession.id)
+    await titleBarrier(summarySession.id)
     for (const variant of ["header-timeout", "chunk-timeout"]) {
       phase = variant
       const timeoutSession = await sdk.sessions.create({ location: { directory: project }, title: "Synthetic timeout",

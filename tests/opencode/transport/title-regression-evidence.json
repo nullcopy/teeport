@@ -1,0 +1,35 @@
+{
+  "scope": "Controlled host namespace scheduling regression, not VM qualification or causal closure of a captureless failure",
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "bun_version": "1.4.4",
+  "sdk_harness_sha256": "aeeaa3b389f474a21444e343a25ad4aa1012dff912e7d13c2016847d3d88e362",
+  "repetitions": 3,
+  "requests_per_run": 47,
+  "oracles_per_run": 21,
+  "header_timeout_attempts_per_run": 4,
+  "chunk_timeout_attempts_per_run": 4,
+  "unbarriered": {
+    "failed_methods": ["test_complete_case_inventory"],
+    "phase_count_changes": {"serial": 4, "reasoning": 2},
+    "other_phase_counts_unchanged": true,
+    "pre_request_hook_held_through_main_idle": ["serial"]
+  },
+  "barrier": {
+    "failed_methods": [],
+    "phase_counts_unchanged": true,
+    "pre_request_hook_held_through_main_idle": ["serial", "summary-agent"]
+  },
+  "requests_sha256": {
+    "1-unbarriered": "450fcaa6fbc0200994bb349236b0130b19a7b311225687dc4fe97cc80422a76f",
+    "1-barrier": "3a8ebb90465672803f0c402e2339d273833ce5a9de402f63059e334fce04d25f",
+    "2-unbarriered": "7fa83701efc6de3b270e9599d4aa522ed5ede0d39b3d5731fe01b6672bde0368",
+    "2-barrier": "742295e3aa62d817a3631e472824d2c9e1b5c3377218056f1b22dc2e1ac371f8",
+    "3-unbarriered": "44d9a86cb4ba8a8fafe51e4cacd896a9de821151a0921b86b432c8b2174834ae",
+    "3-barrier": "630070c4f6092964abfc533442960806a841e03ef4ad4c90b473b9cd7d9ed6a4"
+  },
+  "raw_capture_files_vendored": false,
+  "original_fixtures_modified": false,
+  "sdk_source_modified": false,
+  "production_deadlines_modified": false
+}

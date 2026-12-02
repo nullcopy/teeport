@@ -164,6 +164,45 @@ elapsed times. Unknown phases are counted under `unknown_phase`; incomplete
 captures report `oracle_setup_error`. Assertion text, exceptions, request
 content and credentials are not printed. The packaged runner uses this mode.
 
+### Title completion boundary
+
+The pinned SDK's title generation is background work. In
+`packages/core/src/session/runner/llm.ts` it runs in a service-scoped `FiberMap`;
+`session/session.ts` implements `wait` using only `execution.awaitIdle`.
+The wait endpoint returns when the agent execution is idle, not when its
+title is committed. The title generator commits the selected title through
+`SessionEvent.Renamed` in `session/title.ts`.
+
+Before advancing the `serial` and `summary-agent` phases, the harness separately
+polls supported `sessions.get` until the synthetic title is committed, with
+a 30-second bound. This is a completion predicate, not a fixed delay. Request
+phase labels are captured on arrival and are never rewritten. Duplicate or
+retried requests still fail the unchanged inventory assertions.
+
+`title_regression.py` exercises a supported SDK `session.hook("title")` that
+blocks before the HTTP request without modifying the event or SDK source.
+Its unbarriered control holds the first title until main execution is idle,
+advances to `reasoning`, then releases the hook. Its barrier case holds both
+initial and summary-agent titles through main idle, releases each hook, and
+awaits the title commit before advancing. Both cases must retain exactly 47
+requests and the original schemas; the unbarriered case must fail only
+`test_complete_case_inventory` with `serial: 4` and `reasoning: 2`.
+
+```sh
+python3 tests/opencode/transport/title_regression.py \
+  --source /immutable/opencode-source \
+  --bun /immutable/bin/bun \
+  --tools-path /immutable/test-tools/bin \
+  --output /tmp/title-regression --repetitions 3
+```
+
+This is a controlled scheduling regression, not a reproduction or causal
+explanation of an earlier VM failure whose capture is unavailable. Full VM
+qualification is a separate gate. `title-regression-evidence.json` records
+the three controlled pairs, unchanged inventory, and original capture hashes.
+The raw regression captures are not vendored; the original frozen fixtures
+remain unchanged.
+
 Import the Nix expression with the repository's pinned `pkgs` and `src`.
 It returns the fixture check with `runtime`, `bun` and `runner` passthru values.
 In a disposable Linux VM with user namespaces enabled:

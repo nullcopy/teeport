@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--bun", type=Path, required=True)
     parser.add_argument("--tools-path", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--title-scheduling-regression", choices=("barrier", "unbarriered"))
     args = parser.parse_args()
     source.verify(args.source)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -35,6 +36,8 @@ def main():
         "DO_NOT_TRACK": "1",
         "NO_COLOR": "1",
     }
+    if args.title_scheduling_regression:
+        environment["OPENCODE_TEST_TITLE_SCHEDULING"] = args.title_scheduling_regression
     setup = """
 set -eu
 mount -t tmpfs tmpfs /run
