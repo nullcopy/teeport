@@ -8,7 +8,7 @@ let
     pname = "teeport-opencode-schema-probes";
     version = "0.1.0";
     inherit src;
-    cargoLock.lockFile = ../Cargo.lock;
+    cargoLock = import ./cargo-lock.nix;
     postPatch = ''
       cp tests/opencode/probe.rs crates/teeport-schema/examples/opencode_schema_probe.rs
     '';

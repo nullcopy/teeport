@@ -45,6 +45,10 @@
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
       };
+      opencodeSchemas = import ./nix/check-opencode-schemas.nix {
+        inherit pkgs rustPlatform;
+        src = pkgs.lib.cleanSource self;
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -52,6 +56,7 @@
       };
 
       checks.${system} = {
+        opencode-schemas = opencodeSchemas;
         attestation = rustPlatform.buildRustPackage {
           pname = "teeport-offline-attestation";
           version = "0.1.0";
@@ -85,7 +90,8 @@
           touch "$out"
         '';
         helper-sandbox = import ./nix/check-helper-sandbox.nix {
-          inherit pkgs rustPlatform codecTests;
+          inherit pkgs rustPlatform codecTests opencodeSchemas;
+          opencodeFixtures = "${self}/tests/opencode";
           schemaWorkers = schemaResources.workers;
         };
         schema-resources = schemaResources;

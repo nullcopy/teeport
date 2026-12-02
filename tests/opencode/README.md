@@ -41,7 +41,7 @@ From a Rust 1.88 Nix development shell:
 ```sh
 python3 tests/opencode/extract.py
 python3 -m unittest discover -s tests/opencode -p 'test_*.py'
-CARGO_TARGET_DIR=/tmp/opencode/teeport-opencode-schema-target \
+CARGO_TARGET_DIR="$TMPDIR/teeport-opencode-schema-target" \
   python3 tests/opencode/check.py --rust
 ```
 

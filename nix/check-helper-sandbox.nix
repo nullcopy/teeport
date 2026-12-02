@@ -1,4 +1,5 @@
-{ pkgs, rustPlatform, schemaWorkers ? null, codecTests ? null }:
+{ pkgs, rustPlatform, schemaWorkers ? null, codecTests ? null
+, opencodeSchemas ? null, opencodeFixtures ? null }:
 let
   # Minimal closure for transport and process-confinement probes.
   source = pkgs.runCommand "teeport-helper-source" { } ''
@@ -102,6 +103,11 @@ pkgs.testers.runNixOSTest {
         ];
       };
     };
+    systemd.services.opencode-schema-probe = pkgs.lib.mkIf (opencodeSchemas != null && opencodeFixtures != null) {
+      serviceConfig = config.systemd.services.helper-sandbox-probe.serviceConfig // {
+        ExecStart = "${opencodeSchemas.probes}/bin/opencode-schema-probe ${opencodeFixtures} ${opencodeSchemas.probes}/bin/teeport-helper-launcher ${opencodeSchemas.probes}/bin/teeport-schema-worker";
+      };
+    };
   };
   testScript = ''
     machine.start()
@@ -120,5 +126,9 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl start codec-supervision-probe.service")
     journal = machine.succeed("journalctl -u codec-supervision-probe.service --no-pager")
     assert "2 passed; 0 failed; 0 ignored" in journal
+  '' + pkgs.lib.optionalString (opencodeSchemas != null && opencodeFixtures != null) ''
+    machine.succeed("systemctl start opencode-schema-probe.service")
+    journal = machine.succeed("journalctl -u opencode-schema-probe.service --no-pager")
+    assert "accepted=13 incompatible=2 assertions=80 isolated=true" in journal
   '';
 }
