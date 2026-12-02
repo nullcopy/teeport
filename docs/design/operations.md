@@ -193,13 +193,16 @@ Generate `teeport.service` with offline `ExecStartPre=teeport check-config`,
 Use a tested `SystemCallFilter=@system-service adjtimex` with only documented
 dependency-required adjustments; VM tests must validate verifier subprocesses,
 threading, DNS and TLS rather than blindly adding syscall exceptions.
-The daemon needs the `adjtimex(modes=0)` clock-health query. Do not use the
+The daemon invokes raw `SYS_adjtimex` with `modes=0` through `libc::syscall`
+on the qualified `x86_64-linux` target. The glibc `adjtimex` function is not
+used because it routes through the denied `clock_adjtime` syscall. Do not use the
 `ProtectClock` shortcut, which blocks that syscall together with clock setters.
 The empty capability sets deny `CAP_SYS_TIME`, so kernel-enforced time changes
 remain forbidden; explicitly deny `clock_settime`, `clock_settime64`,
 `settimeofday`, `clock_adjtime` and `clock_adjtime64`, and keep RTC devices hidden.
-No code path requests a nonzero `adjtimex` mode. VM checks must prove the read-only
-query works and attempts to adjust host time fail. This behavior is source-visible
+No production code path requests a nonzero `adjtimex` mode. VM checks must
+observe the raw `adjtimex` syscall, prove the read-only query works, and prove
+attempts to adjust host time fail. The broad clock grouping is source-visible
 in systemd's [clock syscall group](https://github.com/systemd/systemd/blob/v257/src/shared/seccomp-util.c#L437-L447);
 qualify it against the pinned deployment systemd version.
 No raw socket, host device, SGX/TDX device or privileged local attestation access

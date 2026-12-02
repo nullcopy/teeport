@@ -44,7 +44,7 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | serde_json 1.0.149 | JSON; D + `float_roundtrip,arbitrary_precision`; preserve original numeric tokens for schema validation; no `unbounded_depth`; duplicate detection remains necessary | MIT/A2 | 1.68 |
 | toml 0.9.8 | Strict typed TOML configuration; off: `std,serde,parse`; no `unbounded`, display, environment merge or includes | MIT/A2 | 1.76 |
 | serde_json_canonicalizer 0.3.2 | RFC 8785 JCS transcript serialization; no feature switches; bounded validated I-JSON input only, not a replacement for exact-decimal validation | MIT | ? |
-| libc 0.2.177 | Linux read-only `adjtimex(modes=0)` and clock queries through a small checked wrapper; D; no setters or capabilities | MIT/A2 | 1.63 |
+| libc 0.2.177 | Raw Linux `SYS_adjtimex` with `modes=0` through `libc::syscall`, plus elapsed-clock queries; D; no setters or capabilities | MIT/A2 | 1.63 |
 | jsonschema 0.64.0 | Selected unmodified schema engine; off + `arbitrary-precision`; no resolver/TLS/macros features; bounded supported subset and qualification conditions below | MIT | 1.85 |
 | k256 0.13.4 | Legacy secp256k1 point validation/ECDH; off: `std,arithmetic,ecdh`; do not enable Schnorr or use signing as protocol authentication | MIT/A2 | 1.65 |
 | aes-gcm 0.10.3 | AES-256-GCM envelopes; off: `aes,alloc`; caller supplies fresh 12-byte nonce from OS RNG | MIT/A2 | 1.56 |
@@ -101,11 +101,15 @@ selected feature path. These are inspected constraints, not a resolved graph.
 DEPS-LOCK must freeze compatible exact transitives with Rust 1.88; do not enable
 optional newer dependencies through an unrelated convenience feature.
 
-Select `libc = "=0.2.177"` for the Linux clock-health wrapper. Its versioned
-[`adjtimex` declaration](https://docs.rs/libc/0.2.177/libc/fn.adjtimex.html)
-uses `libc::timex` and returns `c_int`; this is OS-interface glue, not new
-cryptography. The wrapper always initializes the structure, sets `modes=0`,
-checks syscall errors and rejects `TIME_ERROR`, `STA_UNSYNC` and `STA_CLOCKERR`.
+Select `libc = "=0.2.177"` for the qualified `x86_64-linux` clock-health wrapper.
+Invoke the raw Linux `SYS_adjtimex` through
+[`libc::syscall`](https://docs.rs/libc/0.2.177/libc/fn.syscall.html), passing a
+pointer to an initialized `libc::timex` with `modes=0`. Check the `c_long` return
+for `-1`/errno and reject `TIME_ERROR`, `STA_UNSYNC` and `STA_CLOCKERR`.
+This is OS-interface glue, not new cryptography. Do not call the
+`libc::adjtimex` function: glibc's
+[`adjtimex` implementation](https://github.com/bminor/glibc/blob/glibc-2.40/sysdeps/unix/sysv/linux/adjtimex.c)
+routes through `clock_adjtime`, which the service sandbox denies.
 It supplies kernel `maxerror` plus local sampling age to the policy's
 conservative uncertainty calculation. Handle the documented units and
 overflow explicitly; query errors or stale samples mean untrusted time.
@@ -662,7 +666,7 @@ integration, compatibility and resource behavior remain qualification gates.
 | Gate | Exact output required before claiming the corresponding capability |
 | --- | --- |
 | DEPS-LOCK | Rust 1.88 clean resolution/build, committed Cargo.lock/Nix lock, exact features/checksums, licenses/advisories and build-script review; no inferred compiler compatibility |
-| DEPS-CONFIG-CLOCK | Typed TOML negative fixtures and read-only adjtimex/clock-query behavior under the real empty-capability syscall sandbox, including query-denied/time-unhealthy fail-closed cases |
+| DEPS-CONFIG-CLOCK | Typed TOML negative fixtures and raw SYS_adjtimex/elapsed-clock queries under the real empty-capability syscall sandbox; verify the emitted syscall, setter denial, and query-denied/time-unhealthy fail-closed cases |
 | DEPS-JCS | RFC byte/bit vectors above; duplicate/lone-surrogate/domain/bounds rejection; approved treatment of loss-sensitive schema/argument numbers in the actual transcript |
 | DEPS-SCHEMA | G1-approved subset and budget definition, reviewed preflight charge for compile/validation paths, and exact-token negative-fraction/rounding/equality/integer tests on selected unmodified 0.64.0 |
 | DEPS-BOOT | Selected dstack 0.6.3 library closure and notices/MSRV decision, no-runtime-image-fetch packaging/IPC, and quoted measurements/event-log/VM-shape/OS/custody negative fixtures |

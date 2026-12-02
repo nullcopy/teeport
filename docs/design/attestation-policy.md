@@ -207,8 +207,9 @@ fit inside it. For maximum age, use the worst-case age. No positive expiry grace
 is allowed. Use monotonic elapsed time for challenge/cache deadlines; wall-clock
 rollback or unexplained wall/monotonic divergence greater than 30 s invalidates
 all admissions until clock health is restored. After suspend, reappraise time
-and evidence. The initial Linux implementation queries `adjtimex` with `modes=0`
-through the pinned system-call wrapper. Reject a failed query, `TIME_ERROR`,
+and evidence. The qualified `x86_64-linux` implementation invokes raw
+`SYS_adjtimex` with `modes=0` through the pinned `libc::syscall` wrapper, not
+glibc's `adjtimex` function. Reject a failed query, `TIME_ERROR`,
 `STA_UNSYNC`, `STA_CLOCKERR`, negative/overflowed `maxerror`, or uncertainty above
 the profile bound. Conservatively include the query's sampling interval with
 the kernel's microsecond `maxerror`. Compare UTC with monotonic and boot-time
