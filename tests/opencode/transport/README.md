@@ -191,6 +191,72 @@ statuses. These partial diagnostics never substitute for oracle success.
 `test_failure_diagnostics.py` tests the closed grammar, privacy and bounds
 without launching an SDK.
 
+### SDK checkpoint and request metadata
+
+`sdk-diagnostics.json` is a separate content-free sidecar, not a request fixture
+or an oracle input. `diagnostic_metadata.ts` writes it atomically at checkpoint
+boundaries and fixture request/response events. Its vocabulary is fixed in
+`diagnostic-vocabulary.json`. Checkpoints cover import/setup, SDK creation,
+catalog discovery, prompt admission, session wait, title completion, context
+reads, main-request verification, profile/credential operations, compaction,
+cancellation, direct streams, retry-policy evaluation and disposal. Each records
+its known phase, running/completed/failed state, and bounded monotonic start and
+elapsed milliseconds. Running operations retain a null elapsed time.
+
+The first caught failure records only an allowlisted error kind and a branded
+harness ensure code. Codes are attached by object identity when the harness
+creates an error; `Error.message` is never inspected. An SDK error that happens
+to have the same message cannot impersonate `title-completion-deadline` or
+`missing-main-request`. Arbitrary error names are projected to `unknown`.
+
+Requests are recorded in fixture-arrival order, with only the fixture model
+enum, known phase, bounded tool-result count, relative start time, prepared
+fixture response status and elapsed time. Before parsing a body, its model/count
+are unknown; before constructing a response, its status is `pending` and its
+response elapsed time is null. A recorded 200 means the fixture constructed a
+response, **not** that the SDK received it or accepted a complete generation.
+Known response statuses are 200, 400, 401 and 503. Model counts are computed from
+that same sequence. Original request bodies, headers, phase labels and oracle
+inventory are not rewritten.
+
+After a caught failure, the harness makes at most one best-effort read of the
+active private session's supported `sessions.context` API, before host disposal.
+The read has an abort signal and a separate promise-race bound of at most 3,000 ms,
+shortened by the remaining local SDK clock budget. It shares the unchanged
+180-second parent subprocess bound. It does not prompt, resume, rename, switch
+models, or request new title generation. Already active background work can
+still progress while this read is pending. The pinned `core/src/session.ts`
+implements this endpoint with `get` and `store.context`, without an execution wake.
+
+Only tool-state totals and counts of exact relative fixture read paths with the
+structured `permission.rejected` error type are retained. That type is defined
+by the pinned `core/src/session/to-session-error.ts`; error messages are never
+searched for permission text. Other error types/paths do not become denial
+claims. An unavailable/timeout/limited read reports its status without zero
+denial counts. Context objects, session IDs, tool outputs and error bodies are
+never serialized into the sidecar.
+
+Sidecars are capped at 512 checkpoints and 128 request records. Context traversal
+is capped at 128 messages and 128 content entries. Python revalidates all fields,
+enums, bounds and model-count consistency before emitting the sidecar on failure,
+using the same no-symlink/staleness rules and a 256 KiB read limit. Unexpected
+fields or strings classify the file as malformed, without exposing its payload.
+Sidecar write failures cannot replace the tested operation or error predicate.
+
+`diagnostic_metadata.test.ts` exercises the producer and parses `sdk.ts` without
+executing it; `test_metadata.py` exercises the independent Python validator.
+Neither invokes the SDK or model transport.
+
+`serial-failure-evidence.json` preserves only observed safe facts: seven requests
+in `serial`, a recognized `Error`, successful verification and failed SDK exit,
+with no oracle invocation or qualification claim. Its request capture is not
+available at the inspected approved paths. The serial source has separate
+prompt/wait, title-barrier, context and main-request-verification boundaries;
+the aggregate evidence cannot identify which boundary failed, whether the seven
+requests were main or title calls, or whether a specific read was denied.
+The new instrumentation requires review and a separately authorized diagnostic
+run before any such conclusion.
+
 The stages have independent fixed subprocess bounds:
 
 | Stage | Bound |

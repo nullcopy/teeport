@@ -1,13 +1,18 @@
 import { pathToFileURL } from "node:url"
 import { readFileSync, writeFileSync } from "node:fs"
+import { DiagnosticMetadata, diagnosticFile } from "./diagnostic_metadata"
 
-const ensure = (value: unknown, code: string) => { if (!value) throw new Error(code) }
 let phase = "startup"
 const currentPhase = () => phase
+const diagnostic = new DiagnosticMetadata(currentPhase,
+  diagnosticFile(process.env.OPENCODE_TEST_OUTPUT! + "/sdk-diagnostics.json"))
+const step = <T>(checkpoint: string, operation: () => Promise<T>) => diagnostic.step(checkpoint, operation)
+const ensure = (value: unknown, code: string) => { if (!value) throw diagnostic.error(code) }
 
 async function main() {
   const source = process.env.OPENCODE_TEST_SOURCE!
-  const { OpenCode } = await import(pathToFileURL(source + "/packages/sdk/src/index.ts").href)
+  const { OpenCode } = await step("sdk-import", () => import(pathToFileURL(source + "/packages/sdk/src/index.ts").href))
+  const fixtureSetup = diagnostic.begin("fixture-setup")
   const project = process.env.OPENCODE_TEST_PROJECT!
   const output = process.env.OPENCODE_TEST_OUTPUT!
   for (let n = 1; n <= 3; n++) writeFileSync(`${project}/fixture-${n}.txt`, `TEEPORT_RESULT_CANARY_${n}\n`)
@@ -28,10 +33,13 @@ async function main() {
   const server = Bun.serve({
     hostname: "127.0.0.1", port: 8787,
     async fetch(request) {
+      const arrived = performance.now()
       const phase = currentPhase()
+      const trace = diagnostic.request(phase, undefined, NaN, arrived)
       const recordError = async (response: Response) => {
         responses.push({ phase, status: response.status, headers: Object.fromEntries(response.headers),
           wire: await response.clone().text() })
+        diagnostic.responded(trace, response.status)
         return response
       }
       const body_utf8 = await request.text()
@@ -39,6 +47,8 @@ async function main() {
       const captured = { phase, method: request.method, path: new URL(request.url).pathname,
         headers: Object.fromEntries(request.headers), body, body_utf8 }
       requests.push(captured)
+      diagnostic.identify(trace, body.model,
+        Array.isArray(body.messages) ? body.messages.filter((m: any) => m?.role === "tool").length : NaN)
       ensure(requests.length <= 128, "request-cap")
       ensure(captured.path === "/v1/chat/completions", "unexpected-path")
       ensure(captured.method === "POST", "unexpected-method")
@@ -61,12 +71,14 @@ async function main() {
       if (phase === "cancel" || phase === "chunk-timeout") {
         responses.push({ phase, status: 200, headers: { "content-type": "text/event-stream" },
           wire: ": fixture-open\n\n", incomplete: true })
-        return new Response(new ReadableStream({
+        const response = new Response(new ReadableStream({
           start(controller) {
             controller.enqueue(new TextEncoder().encode(": fixture-open\n\n"))
             request.signal.addEventListener("abort", () => { try { controller.close() } catch {} })
           },
         }), { headers: { "content-type": "text/event-stream" } })
+        diagnostic.responded(trace, response.status)
+        return response
       }
       const count = body.messages.filter((m: any) => m.role === "tool").length
       const next = count + 1
@@ -100,13 +112,15 @@ async function main() {
         (phase === "missing-done" ? "" : "data: [DONE]\n\n")
       responses.push({ phase, status: 200, headers: { "content-type": "text/event-stream" }, wire })
       const encoded = new TextEncoder().encode(wire)
-      return new Response(new ReadableStream({
+      const response = new Response(new ReadableStream({
         start(controller) {
           // Emit byte-sized pieces; the HTTP transport may coalesce them.
           for (let i = 0; i < encoded.length; i++) controller.enqueue(encoded.slice(i, i + 1))
           controller.close()
         },
       }), { headers: { "content-type": "text/event-stream" } })
+      diagnostic.responded(trace, response.status)
+      return response
     },
   })
   const address = `http://127.0.0.1:${server.port}`
@@ -137,6 +151,7 @@ async function main() {
     } },
   }
   writeFileSync(output + "/configuration.json", JSON.stringify(config, null, 2) + "\n")
+  diagnostic.end(fixtureSetup)
   const options = {
     app: { name: "teeport-offline", version: "2.4.3", channel: "release" },
     database: { path: process.env.XDG_DATA_HOME + "/fixture.sqlite" },
@@ -165,46 +180,62 @@ async function main() {
         const attempted = new Request(input, init)
         if (attempted.headers.has("authorization") || (await attempted.text()).includes("TEEPORT_"))
           deniedSensitiveRequests++
-        throw Error("outside-loopback-fixture")
+        throw diagnostic.error("outside-loopback-fixture")
       }
       return globalThis.fetch(input, init)
     },
   }
-  let sdk = await OpenCode.create(options)
-  const titleBarrier = async (sessionID: string) => {
-    const deadline = performance.now() + 30000
-    while (true) {
-      const remaining = Math.ceil(deadline - performance.now())
-      ensure(remaining > 0, "title-completion-deadline")
-      const session = await sdk.sessions.get({ sessionID }, { signal: AbortSignal.timeout(remaining) })
-      if (session.title === "Synthetic title") return
-      await Bun.sleep(Math.min(10, remaining))
+  let sdk = await step("sdk-create", () => OpenCode.create(options))
+  const waitForSession = (host: any, sessionID: string, milliseconds: number) => {
+    const signal = AbortSignal.timeout(milliseconds)
+    return step("wait", () => host.experimental.session.wait({ sessionID }, { signal }))
+  }
+  let readFailureContext: ((signal: AbortSignal) => Promise<unknown>) | undefined
+  let failureContextAttempted = false
+  const captureFailure = async (error: unknown) => {
+    diagnostic.failed(error)
+    if (readFailureContext && !failureContextAttempted) {
+      failureContextAttempted = true
+      await diagnostic.failureContext(readFailureContext)
     }
   }
-  const checkHeldTitle = async (sessionID: string) => {
+  const titleBarrier = (sessionID: string) => {
+    const deadline = performance.now() + 30000
+    return step("title-barrier", async () => {
+      while (true) {
+        const remaining = Math.ceil(deadline - performance.now())
+        ensure(remaining > 0, "title-completion-deadline")
+        const session = await sdk.sessions.get({ sessionID }, { signal: AbortSignal.timeout(remaining) })
+        if (session.title === "Synthetic title") return
+        await Bun.sleep(Math.min(10, remaining))
+      }
+    })
+  }
+  const checkHeldTitle = (sessionID: string) => step("held-title-check", async () => {
     ensure(titleGates.get(sessionID)?.entered, "title-hook-not-entered")
     const current = await sdk.sessions.get({ sessionID }, { signal: AbortSignal.timeout(3000) })
     ensure(current.title !== "Synthetic title", "title-was-not-held")
-  }
-  const catalogReady = async () => {
+  })
+  const catalogReady = () => step("catalog", async () => {
     for (let n = 0; n < 100; n++) {
       const available = await sdk.model.list({ location: { directory: project } })
       if (available.data.some((m: any) => m.providerID === "teeport")) return
       ensure(n < 99, "catalog-unavailable")
       await Bun.sleep(20)
     }
-  }
+  })
   try {
     phase = "catalog"
     await catalogReady()
     phase = "credentials"
-    const credentialA = await sdk.credential.create({ integrationID: "teeport", label: "Fixture A",
-      value: { type: "key", key: "TEEPORT_SYNTHETIC_BEARER_A" } })
-    const session = await sdk.sessions.create({ location: { directory: project } })
+    const credentialA = await step("credential-create", () => sdk.credential.create({ integrationID: "teeport", label: "Fixture A",
+      value: { type: "key", key: "TEEPORT_SYNTHETIC_BEARER_A" } }))
+    const session = await step("session-create", () => sdk.sessions.create({ location: { directory: project } }))
+    readFailureContext = (signal) => sdk.sessions.context({ sessionID: session.id }, { signal })
     ensure(session.id.startsWith("ses"), "session")
     const prompt = async (text: string) => {
-      await sdk.sessions.prompt({ sessionID: session.id, text })
-      await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
+      await step("prompt", () => sdk.sessions.prompt({ sessionID: session.id, text }))
+      await waitForSession(sdk, session.id, 30000)
     }
     phase = "serial"
     if (titleScheduling) holdTitle(session.id)
@@ -214,8 +245,9 @@ async function main() {
       releaseTitle(session.id)
       await titleBarrier(session.id)
     }
-    checks.serial = await sdk.sessions.context({ sessionID: session.id })
-    ensure(requests.some((r) => r.body.model === "fixture-main"), "missing-main-request")
+    checks.serial = await step("context", () => sdk.sessions.context({ sessionID: session.id }))
+    diagnostic.check("main-request-verification", () =>
+      ensure(requests.some((r) => r.body.model === "fixture-main"), "missing-main-request"))
     phase = "reasoning"
     if (titleScheduling === "unbarriered") {
       releaseTitle(session.id)
@@ -225,102 +257,116 @@ async function main() {
     phase = "reasoning-replay"
     await prompt("TEEPORT_REPLAY_PROMPT_CANARY")
     phase = "account-b"
-    const credentialB = await sdk.credential.create({ integrationID: "teeport", label: "Fixture B",
-      value: { type: "key", key: "TEEPORT_SYNTHETIC_BEARER_B" } })
+    const credentialB = await step("credential-create", () => sdk.credential.create({ integrationID: "teeport", label: "Fixture B",
+      value: { type: "key", key: "TEEPORT_SYNTHETIC_BEARER_B" } }))
     await prompt("TEEPORT_ACCOUNT_B_CANARY")
     phase = "account-a-again"
-    await sdk.credential.activate({ credentialID: credentialA.id })
+    await step("credential-activate", () => sdk.credential.activate({ credentialID: credentialA.id }))
     await prompt("TEEPORT_ACCOUNT_A_CANARY")
     phase = "profile-isolation"
-    const isolated = await OpenCode.create({ ...options,
-      database: { path: process.env.XDG_DATA_HOME + "/separate-profile.sqlite" } })
+    const isolated = await step("profile-create", () => OpenCode.create({ ...options,
+      database: { path: process.env.XDG_DATA_HOME + "/separate-profile.sqlite" } }))
     try {
-      checks.separateProfileCredentials = (await isolated.credential.list()).length
+      checks.separateProfileCredentials = (await step("credential-list", () => isolated.credential.list())).length
       ensure(checks.separateProfileCredentials === 0, "cross-profile-credentials")
     } finally {
-      await isolated.close()
+      await step("sdk-close", () => isolated.close())
     }
     phase = "profile-restart"
-    await sdk.close()
-    sdk = await OpenCode.create(options)
+    await step("sdk-close", () => sdk.close())
+    sdk = await step("sdk-create", () => OpenCode.create(options))
     await catalogReady()
-    const stored = await sdk.credential.list()
+    const stored = await step("credential-list", () => sdk.credential.list())
     checks.persistedSyntheticCredentials = stored.length
     ensure(stored.length === 2 && stored.some((c: any) => c.id === credentialA.id && c.active), "credential-persistence")
     await prompt("TEEPORT_RESTART_CANARY")
     phase = "compaction"
-    await sdk.sessions.compact({ sessionID: session.id })
-    await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
+    await step("compact", () => sdk.sessions.compact({ sessionID: session.id }))
+    await waitForSession(sdk, session.id, 30000)
     phase = "post-compaction"
     await prompt("TEEPORT_POST_COMPACTION_CANARY")
     phase = "auto-profile"
     const autoConfig = { ...config, compaction: { ...config.compaction, auto: true } }
     writeFileSync(output + "/automatic-configuration.json", JSON.stringify(autoConfig, null, 2) + "\n")
-    const autoSdk = await OpenCode.create({ ...options,
+    const autoSdk = await step("profile-create", () => OpenCode.create({ ...options,
       database: { path: process.env.XDG_DATA_HOME + "/automatic-profile.sqlite" },
-      config: { ...options.config, content: JSON.stringify(autoConfig) } })
+      config: { ...options.config, content: JSON.stringify(autoConfig) } }))
     try {
-      for (let n = 0; n < 100; n++) {
-        const available = await autoSdk.model.list({ location: { directory: project } })
-        if (available.data.some((m: any) => m.providerID === "teeport")) break
-        ensure(n < 99, "automatic-catalog-unavailable")
-        await Bun.sleep(20)
-      }
-      await autoSdk.credential.create({ integrationID: "teeport", label: "Automatic fixture",
-        value: { type: "key", key: "TEEPORT_SYNTHETIC_AUTO" } })
-      const automatic = await autoSdk.sessions.create({ location: { directory: project }, title: "Automatic fixture" })
+      await step("auto-catalog", async () => {
+        for (let n = 0; n < 100; n++) {
+          const available = await autoSdk.model.list({ location: { directory: project } })
+          if (available.data.some((m: any) => m.providerID === "teeport")) break
+          ensure(n < 99, "automatic-catalog-unavailable")
+          await Bun.sleep(20)
+        }
+      })
+      await step("credential-create", () => autoSdk.credential.create({ integrationID: "teeport", label: "Automatic fixture",
+        value: { type: "key", key: "TEEPORT_SYNTHETIC_AUTO" } }))
+      const automatic = await step("session-create", () => autoSdk.sessions.create({ location: { directory: project }, title: "Automatic fixture" }))
+      readFailureContext = (signal) => autoSdk.sessions.context({ sessionID: automatic.id }, { signal })
       phase = "auto-seed"
-      await autoSdk.sessions.prompt({ sessionID: automatic.id, text: "TEEPORT_AUTO_SEED_CANARY" })
-      await autoSdk.experimental.session.wait({ sessionID: automatic.id }, { signal: AbortSignal.timeout(3000) })
+      await step("prompt", () => autoSdk.sessions.prompt({ sessionID: automatic.id, text: "TEEPORT_AUTO_SEED_CANARY" }))
+      await waitForSession(autoSdk, automatic.id, 3000)
       phase = "auto-compaction"
-      await autoSdk.sessions.prompt({ sessionID: automatic.id, text: "TEEPORT_AUTO_NEXT_CANARY" })
-      await autoSdk.experimental.session.wait({ sessionID: automatic.id }, { signal: AbortSignal.timeout(3000) })
-      checks.automatic = await autoSdk.sessions.context({ sessionID: automatic.id })
+      await step("prompt", () => autoSdk.sessions.prompt({ sessionID: automatic.id, text: "TEEPORT_AUTO_NEXT_CANARY" }))
+      await waitForSession(autoSdk, automatic.id, 3000)
+      checks.automatic = await step("context", () => autoSdk.sessions.context({ sessionID: automatic.id }))
+    } catch (error) {
+      await captureFailure(error)
+      throw error
     } finally {
-      await autoSdk.close()
+      await step("sdk-close", () => autoSdk.close())
+      readFailureContext = (signal) => sdk.sessions.context({ sessionID: session.id }, { signal })
     }
     for (const variant of ["missing-done", "length", "invalid-tool-input", "retry-once", "unretryable", "ambiguous-noretry"]) {
       phase = variant
       await prompt("TEEPORT_VARIANT_CANARY_" + variant)
-      checks[variant] = await sdk.sessions.context({ sessionID: session.id })
+      checks[variant] = await step("context", () => sdk.sessions.context({ sessionID: session.id }))
     }
     phase = "cancel"
-    await sdk.sessions.prompt({ sessionID: session.id, text: "TEEPORT_CANCEL_CANARY" })
-    for (let n = 0; n < 100 && !requests.some((r) => r.phase === phase); n++) await Bun.sleep(10)
-    await sdk.sessions.interrupt({ sessionID: session.id })
-    await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(3000) })
-    checks.cancel = await sdk.sessions.context({ sessionID: session.id })
+    await step("prompt", () => sdk.sessions.prompt({ sessionID: session.id, text: "TEEPORT_CANCEL_CANARY" }))
+    await step("cancel-observation", async () => {
+      for (let n = 0; n < 100 && !requests.some((r) => r.phase === phase); n++) await Bun.sleep(10)
+    })
+    await step("interrupt", () => sdk.sessions.interrupt({ sessionID: session.id }))
+    await waitForSession(sdk, session.id, 3000)
+    checks.cancel = await step("context", () => sdk.sessions.context({ sessionID: session.id }))
     phase = "summary-agent"
-    const summarySession = await sdk.sessions.create({ location: { directory: project }, agent: "summary" })
+    const summarySession = await step("session-create", () => sdk.sessions.create({ location: { directory: project }, agent: "summary" }))
+    readFailureContext = (signal) => sdk.sessions.context({ sessionID: summarySession.id }, { signal })
     if (titleScheduling === "barrier") holdTitle(summarySession.id)
-    await sdk.sessions.prompt({ sessionID: summarySession.id, text: "TEEPORT_SUMMARY_CANARY" })
-    await sdk.experimental.session.wait({ sessionID: summarySession.id }, { signal: AbortSignal.timeout(3000) })
+    await step("prompt", () => sdk.sessions.prompt({ sessionID: summarySession.id, text: "TEEPORT_SUMMARY_CANARY" }))
+    await waitForSession(sdk, summarySession.id, 3000)
     if (titleScheduling === "barrier") await checkHeldTitle(summarySession.id)
     releaseTitle(summarySession.id)
     await titleBarrier(summarySession.id)
     for (const variant of ["header-timeout", "chunk-timeout"]) {
       phase = variant
-      const timeoutSession = await sdk.sessions.create({ location: { directory: project }, title: "Synthetic timeout",
-        model: { providerID: "teeport", id: "fixture-timeout" } })
+      const timeoutSession = await step("session-create", () => sdk.sessions.create({ location: { directory: project }, title: "Synthetic timeout",
+        model: { providerID: "teeport", id: "fixture-timeout" } }))
+      readFailureContext = (signal) => sdk.sessions.context({ sessionID: timeoutSession.id }, { signal })
       const started = performance.now()
-      await sdk.sessions.prompt({ sessionID: timeoutSession.id, text: "TEEPORT_TIMEOUT_CANARY" })
-      await sdk.experimental.session.wait({ sessionID: timeoutSession.id }, { signal: AbortSignal.timeout(30000) })
-      checks[variant] = await sdk.sessions.context({ sessionID: timeoutSession.id })
+      await step("prompt", () => sdk.sessions.prompt({ sessionID: timeoutSession.id, text: "TEEPORT_TIMEOUT_CANARY" }))
+      await waitForSession(sdk, timeoutSession.id, 30000)
+      checks[variant] = await step("context", () => sdk.sessions.context({ sessionID: timeoutSession.id }))
       checks[variant + "-elapsed-ms"] = Math.ceil(performance.now() - started)
     }
     phase = "invalid-credential"
-    const invalid = await sdk.credential.create({ integrationID: "teeport", label: "Invalid fixture",
-      value: { type: "key", key: "TEEPORT_SYNTHETIC_INVALID" } })
+    readFailureContext = (signal) => sdk.sessions.context({ sessionID: session.id }, { signal })
+    const invalid = await step("credential-create", () => sdk.credential.create({ integrationID: "teeport", label: "Invalid fixture",
+      value: { type: "key", key: "TEEPORT_SYNTHETIC_INVALID" } }))
     await prompt("TEEPORT_INVALID_CREDENTIAL_CANARY")
     phase = "missing-credential"
-    for (const credential of [credentialA, credentialB, invalid]) await sdk.credential.remove({ credentialID: credential.id })
+    for (const credential of [credentialA, credentialB, invalid])
+      await step("credential-remove", () => sdk.credential.remove({ credentialID: credential.id }))
     const beforeMissing = requests.length
     await prompt("TEEPORT_MISSING_CREDENTIAL_CANARY")
     checks.missingCredentialSends = requests.length - beforeMissing
     phase = "direct-choices"
-    const aiModule = await import(pathToFileURL(source + "/packages/ai/src/index.ts").href)
-    const { route } = await import(pathToFileURL(source + "/packages/ai/src/protocols/openai-compatible-chat.ts").href)
-    const { bearer } = await import(pathToFileURL(source + "/packages/ai/src/route/auth.ts").href)
+    const directSetup = diagnostic.begin("direct-setup")
+    const aiModule = await step("direct-import", () => import(pathToFileURL(source + "/packages/ai/src/index.ts").href))
+    const { route } = await step("direct-import", () => import(pathToFileURL(source + "/packages/ai/src/protocols/openai-compatible-chat.ts").href))
+    const { bearer } = await step("direct-import", () => import(pathToFileURL(source + "/packages/ai/src/route/auth.ts").href))
     const client = aiModule.make()
     const directModel = route.with({ provider: "teeport", endpoint: { baseURL: address + "/v1" },
       auth: bearer("TEEPORT_SYNTHETIC_DIRECT") }).model({
@@ -329,14 +375,15 @@ async function main() {
     const originalReadSchema = JSON.parse(readFileSync(
       new URL("../schemas.json", import.meta.url), "utf8")).read
     const tool = aiModule.tool({ name: "read", description: "Synthetic read fixture", input: originalReadSchema,
-      execute: async () => { throw Error("direct-tools-must-not-execute") } })
+      execute: async () => { throw diagnostic.error("direct-tools-must-not-execute") } })
+    diagnostic.end(directSetup)
     try {
       for (const choice of ["auto", "none", "required", { type: "tool", name: "read" }]) {
         phase = "choice-" + (typeof choice === "string" ? choice : "named")
-        for await (const event of client.stream({ model: directModel, prompt: "TEEPORT_CHOICE_CANARY",
+        await step("direct-stream", async () => { for await (const event of client.stream({ model: directModel, prompt: "TEEPORT_CHOICE_CANARY",
           tools: [tool], toolChoice: choice, maxTokens: 64, providerOptions: { parallelToolCalls: false } })) {
           ensure(event.type !== "tool-result", "direct-tool-executed")
-        }
+        } })
       }
       const badCases = [
         ["bad-max-alias", route.with({ provider: "teeport", endpoint: { baseURL: address + "/v1" },
@@ -347,20 +394,20 @@ async function main() {
       ] as const
       for (const [name, model, overrides] of badCases) {
         phase = name
-        for await (const _event of client.stream({ model, prompt: "TEEPORT_NEGATIVE_CANARY",
-          tools: [tool], maxTokens: 64, providerOptions: { parallelToolCalls: false }, ...overrides })) {}
+        await step("direct-stream", async () => { for await (const _event of client.stream({ model, prompt: "TEEPORT_NEGATIVE_CANARY",
+          tools: [tool], maxTokens: 64, providerOptions: { parallelToolCalls: false }, ...overrides })) {} })
       }
       phase = "bad-pattern"
       const originalSubagent = JSON.parse(readFileSync(new URL("../schemas.json", import.meta.url), "utf8")).subagent
       const incompatible = aiModule.tool({ name: "subagent", description: "Excluded source schema",
-        input: originalSubagent, execute: async () => { throw Error("subagent-must-not-execute") } })
-      for await (const _event of client.stream({ model: directModel, prompt: "TEEPORT_SCHEMA_NEGATIVE_CANARY",
-        tools: [incompatible], maxTokens: 64, providerOptions: { parallelToolCalls: false } })) {}
+        input: originalSubagent, execute: async () => { throw diagnostic.error("subagent-must-not-execute") } })
+      await step("direct-stream", async () => { for await (const _event of client.stream({ model: directModel, prompt: "TEEPORT_SCHEMA_NEGATIVE_CANARY",
+        tools: [incompatible], maxTokens: 64, providerOptions: { parallelToolCalls: false } })) {} })
       phase = "retry-policy"
-      const { Effect } = await import(pathToFileURL(source + "/packages/core/node_modules/effect/dist/index.js").href)
-      const retryModule = await import(pathToFileURL(source + "/packages/core/src/model-retry.ts").href)
-      const errors = await import(pathToFileURL(source + "/packages/ai/src/schema/errors.ts").href)
-      checks.retryPolicy = await client.run(Effect.gen(function* () {
+      const { Effect } = await step("direct-import", () => import(pathToFileURL(source + "/packages/core/node_modules/effect/dist/index.js").href))
+      const retryModule = await step("direct-import", () => import(pathToFileURL(source + "/packages/core/src/model-retry.ts").href))
+      const errors = await step("direct-import", () => import(pathToFileURL(source + "/packages/ai/src/schema/errors.ts").href))
+      checks.retryPolicy = await step("retry-policy", () => client.run(Effect.gen(function* () {
         const decide = yield* retryModule.policy
         const cause = new errors.AIError({ reason: new errors.ProviderInternalError({
           message: "synthetic_retry_policy", retryAfterMs: Number.MAX_SAFE_INTEGER,
@@ -371,24 +418,31 @@ async function main() {
           decisions.push(decision ?? null)
         }
         return decisions
-      }))
+      })))
     } finally {
-      await client.dispose()
+      await step("client-dispose", () => client.dispose())
     }
-    writeFileSync(output + "/messages.json", JSON.stringify(checks, null, 2) + "\n")
+    diagnostic.check("capture-write", () => writeFileSync(output + "/messages.json", JSON.stringify(checks, null, 2) + "\n"))
     console.log("TEEPORT_TEST:sdk-request-captured")
+  } catch (error) {
+    await captureFailure(error)
+    throw error
   } finally {
-    await sdk.close()
+    await step("sdk-close", () => sdk.close())
     server.stop(true)
-    writeFileSync(output + "/requests.json", JSON.stringify(requests, null, 2) + "\n")
-    writeFileSync(output + "/responses.json", JSON.stringify(responses, null, 2) + "\n")
-    writeFileSync(output + "/summary.json", JSON.stringify({ phase, requests: requests.length, deniedOrigins,
-      deniedSensitiveRequests, deniedDestinations }, null, 2) + "\n")
+    diagnostic.check("capture-write", () => {
+      writeFileSync(output + "/requests.json", JSON.stringify(requests, null, 2) + "\n")
+      writeFileSync(output + "/responses.json", JSON.stringify(responses, null, 2) + "\n")
+      writeFileSync(output + "/summary.json", JSON.stringify({ phase, requests: requests.length, deniedOrigins,
+        deniedSensitiveRequests, deniedDestinations }, null, 2) + "\n")
+    })
   }
 }
 
 main().catch((error) => {
-  const known = error?.code === "ERR_MODULE_NOT_FOUND" ? "dependency-missing" : "sdk-failed"
-  console.log("TEEPORT_TEST:" + known + ":" + phase + ":" + (error?.name ?? "unknown"))
+  diagnostic.failed(error)
+  let known = "sdk-failed"
+  try { if (error?.code === "ERR_MODULE_NOT_FOUND") known = "dependency-missing" } catch {}
+  console.log("TEEPORT_TEST:" + known + ":" + diagnostic.phaseName() + ":" + diagnostic.errorKind(error))
   process.exitCode = 1
 })

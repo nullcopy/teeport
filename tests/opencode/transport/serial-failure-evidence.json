@@ -1,0 +1,24 @@
+{
+  "scope": "Observed SDK-stage failure location and aggregate counts only; not a root-cause diagnosis",
+  "qualification_claim": false,
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "sdk_harness_sha256": "aeeaa3b389f474a21444e343a25ad4aa1012dff912e7d13c2016847d3d88e362",
+  "diagnostic_wrapper_revision": "80f2950",
+  "source_verification": {"status": "success", "elapsed_ms": 29949},
+  "sdk": {"status": "failed", "elapsed_ms": 86877, "exit_code": 1},
+  "sdk_failure": {"classification": "recognized", "code": "sdk-failed", "phase": "serial", "error_kind": "Error"},
+  "partial_capture": {
+    "request_count": 7,
+    "phase_counts": {"serial": 7},
+    "denied_origin_count": 6,
+    "denied_sensitive_request_count": 0
+  },
+  "oracle_invoked": false,
+  "request_or_vm_disk_found_in_inspected_approved_paths": false,
+  "per_model_counts_known": false,
+  "ensure_code_known": false,
+  "tool_state_known": false,
+  "instrumented_sdk_harness_executed": false,
+  "earlier_failures_causally_cleared": false
+}

@@ -76,6 +76,15 @@ class Runner(unittest.TestCase):
             (output / "requests.json").write_text(json.dumps([
                 {"phase": "cancel", "body_utf8": CANARY, "headers": {"authorization": CANARY}},
             ]))
+            (output / "sdk-diagnostics.json").write_text(json.dumps({
+                "version": 1, "truncated": False,
+                "failure": {"ensure_code": "not-harness-ensure", "error_kind": "TimeoutError"},
+                "checkpoints": [{"checkpoint": "wait", "phase": "cancel", "state": "failed",
+                                 "start_ms": 1, "elapsed_ms": 3000}],
+                "requests": [{"model_enum": "fixture-main", "phase": "cancel", "toolresult_count": 0,
+                              "request_start_ms": 1, "response_status": "pending", "response_elapsed_ms": None}],
+                "model_counts": {"fixture-main": 1}, "tool_state": {"status": "unavailable"},
+            }))
             return subprocess.CompletedProcess(command, 1, b"TEEPORT_TEST:sdk-failed:cancel:TimeoutError\n",
                                                CANARY.encode())
 
@@ -87,6 +96,8 @@ class Runner(unittest.TestCase):
         })
         self.assertEqual(reports[-1]["partial_capture"]["requests"],
                          {"status": "ok", "request_count": 1, "phase_counts": {"cancel": 1}})
+        self.assertEqual(reports[-1]["sdk_diagnostics"]["status"], "ok")
+        self.assertEqual(reports[-1]["sdk_diagnostics"]["requests"][0]["response_status"], "pending")
         self.assertFalse(any(r.get("phase") == "oracle" for r in reports))
 
     def test_source_failure_stays_private_and_never_starts_sdk(self):
