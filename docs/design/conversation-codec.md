@@ -146,7 +146,7 @@ object level are R, including unknown content parts/tool/schema members.
 | `parallel_tool_calls` | L: absent or false accepted, true rejected; serial semantics are explicit |
 | `stream` | L: absent false or boolean, selects local encoding only |
 | `stream_options` | L: absent or exact `{"include_usage":boolean}`, requires stream true |
-| `max_tokens` | P/L: positive integer within route and codec output limits, absent uses finite route default |
+| `max_tokens` | P/L: positive integer within route and codec output limits; absent uses the local API's finite effective default |
 | `max_completion_tokens` | R: do not guess reasoning-budget equivalence or combine aliases |
 | `temperature` | P: optional finite number 0..2, further narrowed by route qualification |
 | `top_p` | P: optional finite number >0 and <=1, further narrowed by route qualification |
@@ -268,13 +268,11 @@ reference graph, reject all cycles including self-reference, and count
 expanded validation work before accepting. `$ref` siblings have draft 2020-12
 conjunctive semantics; they are not ignored.
 
-Schema/argument ceilings: at most 64 tools, 256 KiB total canonical tool
-definitions, 64 KiB per schema, 1,024 schema nodes/tool, depth 32, 128 object
-properties/node, 128 entries per enum/combiner/prefixItems, 64 reference edges
-per tool and 32 hops. Per generated/historical argument object: 64 KiB
-canonical bytes, depth 32, 4,096 total JSON value nodes. Validation permits
-at most 100,000 `(schema-node, instance-node)` visits per call, including
-combiners and references; exceed the limit -> failure, not a partial pass.
+Schema/argument ceilings and their configuration keys are defined once in the
+[local API limit table](local-api.md#finite-limits). Count schema nodes both
+per tool and in aggregate. `schema_validation_steps` bounds
+`(schema-node, instance-node)` visits per call, including combiners and
+references; exceeding it is a failure, not a partial pass.
 Bound annotation/default/example bytes in the schema total. A future broader
 dialect requires versioned tests and qualification, not opportunistic leniency.
 
@@ -331,9 +329,8 @@ or partial reasoning is released after any failure.
 | cost/fingerprint/qualified Venice status | locally consumed/discarded public metadata; not local arbitrary extensions |
 | upstream errors and unknown fields | sanitized failure, never echo upstream body |
 
-If an approved route supports encrypted reasoning, preserve it only as local
-`reasoning_content` under the API contract (or locally discard it under an
-explicit API option); it is not part of assistant content and never parsed for
+If an approved route supports encrypted reasoning, preserve it as local
+`reasoning_content` under the API contract; it is not part of assistant content and never parsed for
 calls. When history includes that field, reencrypt it inside `reasoning`.
 Text such as `<think>` inside `Text.text` remains text: do not extract or parse
 it as a separate channel. A model that emits plaintext reasoning fails route
@@ -412,10 +409,9 @@ generated root Call.
 
 ## Context, expansion and budgets
 
-Baseline ceilings: local request 2 MiB, 1,024 messages, 1 MiB total normalized
-transcript including tools and codec instruction, 256 KiB individual message,
-1 MiB decrypted response channels, and the tighter schema/argument bounds
-above. API/runtime may lower limits but cannot silently truncate histories,
+The [local API limit table](local-api.md#finite-limits) defines the request,
+message, transcript, decrypted-channel and schema/argument ceilings.
+API/runtime may lower limits but cannot silently truncate histories,
 drop schemas or remove reasoning to fit. Overflow and limit failures happen
 before any inference dispatch where input is concerned.
 

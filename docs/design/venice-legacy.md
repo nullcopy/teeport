@@ -310,18 +310,15 @@ They do not establish cryptographic response origin, stream order or finality.
 
 ### Resource and failure rules
 
-Baseline finite ceilings (trusted configuration may lower them):
-16 MiB total upstream body, 2 MiB SSE event, 2 MiB line, 16,384 JSON events,
-1 MiB total decrypted channels, JSON depth 64, 30-second header/idle timeouts
-and 300-second total generation deadline. Bound compressed and decompressed
-sizes separately; initially request identity encoding and reject compressed
-responses. Count ignored comments toward byte/event/time bounds. Check
-overflow before hex-length arithmetic/allocation. Codec/context limits may
-reject much earlier. Concurrency/queue limits belong to the runtime design.
-HTTP headers are limited to 32 KiB; catalog and attestation JSON each to
-4 MiB, parsing depth 64. Public model/ID/fingerprint strings are at most
+Use the [local API limit table](local-api.md#finite-limits) for body, headers,
+SSE events/lines, decrypted channels, catalog/evidence, and all deadlines.
+The generation deadline is the remaining total request deadline, not an
+independent larger budget. Initially request identity encoding and reject
+compressed responses. Count ignored comments toward byte/event/time bounds.
+Check overflow before hex-length arithmetic/allocation. Codec/context limits
+may reject much earlier. Public model/ID/fingerprint strings are at most
 256 UTF-8 bytes; timestamps/counters must be nonnegative safe integers.
-The sealed-field limit is the enclosing 2 MiB event limit, checked before
+The sealed-field limit is the configured enclosing SSE event limit, checked before
 decoding, and never expands into an unbounded allocation. Evidence whose
 legitimate size exceeds these limits needs an explicit reviewed configuration,
 not an implicit bypass.
@@ -372,8 +369,8 @@ No vectors/tests described here have run. Acceptance requires all of:
 * Separate explicitly authorized/budgeted live qualification uses only synthetic
   transcripts, current catalog candidates and independently admitted routes.
   Record exact API/source snapshot, observed channel/terminal behavior, limits,
-  costs and sanitized outcomes. Never promote source inspection or the stored
-  v2.1 experiment to deployed legacy interoperability evidence.
+   costs and sanitized outcomes. Source inspection and external protocol tests
+   are not deployed legacy interoperability evidence.
 
 ## Sources and evidence boundaries
 
@@ -405,13 +402,7 @@ Public sources read for this design:
    `src/aggregator/service/wire.rs` (`LegacyV1`).
    Only explicitly legacy branches corroborate this design. v2/v2.1 KDF,
    AAD, request secret and MAC helpers are not reused as legacy.
-4. `/tmp/opencode/venice-v21-feasibility/{README.md,REPORT.md,upstream/}`:
-   historical local source/experiment record with the above source pin, not a
-   new live test or production verdict. It documents legacy address/nonce
-   versus canonical ACI binding and v2.1 incompatibility. The user's chosen
-   legacy/passive trust scope controls this design, not the prototype's
-   recommendation about active-adversary production work.
-5. [`jooray/venice-e2ee-proxy@c0253b19acf5f6efa841ba81e2728a697a0431c6/README.md`](https://github.com/jooray/venice-e2ee-proxy/blob/c0253b19acf5f6efa841ba81e2728a697a0431c6/README.md):
+4. [`jooray/venice-e2ee-proxy@c0253b19acf5f6efa841ba81e2728a697a0431c6/README.md`](https://github.com/jooray/venice-e2ee-proxy/blob/c0253b19acf5f6efa841ba81e2728a697a0431c6/README.md):
    third-party compatibility/limitations report, not authoritative deployment
    evidence. Repository declares GPL-3.0; no source or prompt is copied into
    Teeport. Its session caching, TEE-only path and best-effort parser are not

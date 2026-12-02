@@ -84,13 +84,13 @@ not yet approved is a release blocker, not permission to pass fields upstream.
 | --- | --- |
 | `model` | Required exact alias; exposed route-selection metadata |
 | `messages` | Required nonempty transcript; all accepted content encrypted by codec |
-| `tools`, `tool_choice`, `parallel_tool_calls` | Codec-supported subset only; schemas, names, choices and historical calls encoded in encrypted text, not native upstream tools |
+| `tools`, `tool_choice`, `parallel_tool_calls` | Serial codec only: parallel flag absent/false, one call per assistant message; schemas, names, choices and history encrypted, not native upstream tools |
 | `stream` | Boolean, default false; local response mode only |
 | `stream_options` | Only `include_usage` boolean, valid only with stream true |
-| `max_tokens` or `max_completion_tokens` | At most one positive integer; public output budget, default `default_output_tokens`, clamped by rejection rather than silent mutation |
-| `temperature`, `top_p`, `stop` | Only if the reviewed protocol/codec disposition permits their exact type/range; public generation controls or encrypted codec instructions as specified there |
+| `max_tokens` | Positive integer; public output budget. Absent means the lower of `default_output_tokens` and the route output cap; an explicit over-cap value is rejected |
+| `temperature`, `top_p` | Optional public numeric controls within the codec ranges and the narrower qualified route ranges |
 | `n` | Omitted or exactly 1 |
-| All other fields | Rejected, including `user`, `metadata`, `store`, cache keys, URLs, modalities, native response formats, logprobs and arbitrary provider options |
+| All other fields | Rejected, including `max_completion_tokens`, `stop`, `user`, `metadata`, `store`, cache keys, URLs, modalities, native response formats, logprobs and arbitrary provider options |
 
 Never silently drop content-bearing fields. Context admission counts the complete
 encoded transcript, framing, schemas and reserved output, not OpenCode's raw
@@ -108,13 +108,19 @@ one choice with `index:0`, validated assistant `message`, and `finish_reason`.
 Message content/tool-call shape is defined by the codec. Never echo upstream
 IDs, error bodies, fingerprints or unrecognized response fields.
 
-Allowed finish reasons are `stop`, `tool_calls` and `length`. Use `tool_calls`
-only for fully validated complete calls. A token-limited ordinary text completion
-may use `length` only if protocol termination is otherwise complete; incomplete
-tool framing always fails. EOF alone, missing finish reason, missing protocol
+Successful local finish reasons are `stop` and `tool_calls`. Both require upstream
+`stop` and complete codec validation; use `tool_calls` only for a fully validated
+serial call. Every upstream `length` result fails, even when its wrapper appears
+complete. EOF alone, missing finish reason, missing protocol
 terminator, invalid ciphertext, plaintext in an encrypted field, data after a
 terminal marker, conflicting terminals or malformed usage fail validation.
 Complete parsing does not authenticate legacy finality or response origin.
+
+When present on an approved encrypted-reasoning route, validated reasoning is
+returned as `message.reasoning_content` in JSON and `delta.reasoning_content`
+in SSE. Reasoning deltas precede the content or tool deltas during local replay.
+Reasoning is never interpreted as a tool call. The MVP has no discard-reasoning
+option; replayed assistant reasoning follows the codec's encrypted-history rules.
 
 Usage, when available, is a nonnegative bounded integer
 `prompt_tokens`, `completion_tokens`, `total_tokens` tuple with consistent sum,
@@ -184,16 +190,19 @@ unlimited/null sentinel. Durations are positive integer milliseconds.
 | Keys | Default |
 | --- | --- |
 | `header_bytes`, `header_count`, `credential_bytes` | 16384, 64, 4096 |
-| `body_bytes`, `json_depth`, `messages`, `tools` | 8388608, 64, 2048, 128 |
-| `schema_bytes`, `schema_nodes`, `schema_depth`, `schema_validation_steps` | 1048576 aggregate, 16384 aggregate, 32, 100000 |
-| `transcript_bytes`, `context_tokens`, `default_output_tokens`, `output_tokens` | 12582912, 32768, 4096, 8192 |
-| `upstream_bytes`, `plaintext_bytes`, `local_response_bytes` | 33554432 each |
-| `http_frame_bytes`, `sse_event_bytes`, `replay_chunk_bytes` | 1048576, 1048576, 16384 |
+| `body_bytes`, `json_depth`, `messages`, `tools` | 2097152, 64, 1024, 64 |
+| `message_bytes`, `tool_definitions_bytes`, `schema_bytes` | 262144 per message, 262144 aggregate tool definitions, 65536 per schema |
+| `schema_nodes`, `schema_nodes_per_tool`, `schema_depth`, `schema_validation_steps` | 16384 aggregate, 1024, 32, 100000 per call |
+| `schema_properties`, `schema_collection_entries`, `schema_reference_edges`, `schema_reference_hops` | 128 per object schema, 128 per enum/combiner/prefixItems, 64 per tool, 32 |
+| `argument_bytes`, `argument_depth`, `argument_nodes` | 65536 per argument object, 32, 4096 |
+| `transcript_bytes`, `context_tokens`, `default_output_tokens`, `output_tokens` | 1048576 including codec instruction, 32768, 4096, 8192 |
+| `upstream_bytes`, `plaintext_bytes`, `local_response_bytes` | 16777216, 1048576 across decrypted channels, 33554432 |
+| `http_frame_bytes`, `sse_event_bytes`, `sse_line_bytes`, `sse_events`, `replay_chunk_bytes` | 1048576, 2097152, 2097152, 16384, 16384 |
 | `connections`, `concurrent_requests`, `queue_requests` | 32, 4, 8 |
 | `header_ms`, `body_ms`, `queue_ms` | 5000, 15000, 2000 |
 | `connect_ms`, `upstream_header_ms`, `upstream_idle_ms` | 5000, 30000, 30000 |
 | `verification_ms`, `request_ms`, `release_ms`, `shutdown_ms` | 30000, 180000, 10000, 10000 |
-| `evidence_bytes`, `collateral_bytes` | 8388608 each |
+| `catalog_bytes`, `evidence_bytes`, `collateral_bytes` | 4194304, 8388608, 8388608 |
 | `evidence_entries`, `evidence_cache_bytes`, `evidence_ttl_ms` | 64, 33554432, 60000 |
 | `collateral_entries`, `collateral_cache_bytes`, `collateral_ttl_ms` | 128, 67108864, 3600000 |
 | `verification_fetches`, `verification_fetch_concurrency`, `safe_fetch_attempts` | 16 per request, 4 process-wide, 2 |
@@ -205,6 +214,12 @@ or request identity upstream; compressed bytes never evade decoded limits.
 Schema evaluation must have bounded steps and no remote references or unsafe
 regular-expression evaluation. Cap pending releases under the same request
 permit; do not free a permit at upstream EOF.
+
+This table is the single source of configurable limits for the API, codec, and
+wire parser. Route/policy limits may be stricter. Byte/schema/count limits in
+the serial codec may be lowered; increasing that codec's supported ceilings
+requires a versioned profile change and qualification. Timing and cache settings
+remain configurable within the policy's trust and expiry bounds.
 
 Configuration validation must check integer conversion/overflow, depth and byte
 relationships (frame/event <= upstream; replay <= local response; per-entry

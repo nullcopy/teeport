@@ -25,6 +25,7 @@ integration, and NixOS package are not implemented or qualified. The
 - [Evidence and admission](decisions/0001-evidence-admission.md)
 - [Encrypted transcript codec](decisions/0002-encrypted-transcript-codec.md)
 - [Buffered local API](decisions/0003-buffered-local-api.md)
+- [Integrated serial profile](decisions/0004-integrated-serial-profile.md)
 
 ## Reading a security result
 

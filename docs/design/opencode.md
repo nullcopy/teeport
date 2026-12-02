@@ -64,9 +64,14 @@ cannot demonstrate a working MVP.
       },
       "compatibility": {
         "maxTokensField": "max_tokens",
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false,
         "streamUsage": true,
         "requireFinishReason": true,
         "supportsPromptCacheKey": false
+      },
+      "body": {
+        "parallel_tool_calls": false
       },
       "models": {
         "REVIEWED_ROUTE_ALIAS": {
@@ -96,6 +101,10 @@ provider, plugin or database edit is needed. A native upstream `tools` flag does
 not imply encrypted tools: `capabilities.tools:true` describes Teeport's emulated
 function calling only when its codec and route have passed the tool gates.
 Freeform, image, native reasoning extensions and Responses API are not enabled.
+The fixed body overlay requests serial calls; the local API also rejects
+parallel requests or histories. `reasoningField` preserves validated reasoning
+when a qualified route supplies it, without enabling provider reasoning-budget
+controls.
 Any fields the pinned runtime adds must have an approved codec/API disposition
 or cause qualification to fail; do not relax unknown-field rejection to make
 the client work.
