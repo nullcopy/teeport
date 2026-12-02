@@ -81,10 +81,11 @@ cannot compensate for a failed requirement or an untested useful workflow.
 ## Contributing
 
 See [Contributing](CONTRIBUTING.md) for requirements and documentation checks.
-The Rust workspace contains offline-tested cryptography, stream parsing,
-configuration/clock, schema, transcript, acquisition and CPU/boot components.
-Policy validation does not yet provide functional admission. There is no runnable
-inference service.
+The workspace contains offline-tested cryptography, stream parsing,
+configuration/clock, schema, transcript, acquisition, CPU/boot, local API,
+request-pairing and bounded resource components, plus a native NVIDIA appraiser.
+Policy validation and diagnostic findings do not provide functional admission.
+There is no runnable inference service.
 
 ## License
 

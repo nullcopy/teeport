@@ -54,11 +54,11 @@ satisfying the profile.
 
 ## Offline component results
 
-Through `b2f9135`, the integrated Rust 1.88 all-feature workspace passes **231
-unit/integration tests and 16 compile-fail doctests**, formatting and all-target
-Clippy with warnings denied. Two codec and two API worker integration tests
-require the networkless VM and pass there; nine privileged policy tests pass
-in a disposable VM. These are not counted as ordinary host tests.
+Through `17c940f`, the integrated Rust 1.88 all-feature workspace passes **277
+unit/integration tests and 25 compile-fail doctests**, formatting and all-target
+Clippy with warnings denied. Two codec, two API and two provider integration
+tests require the networkless VM and pass there; nine privileged policy tests
+pass in a disposable VM. These are not counted as ordinary host tests.
 These results do not establish functional admission.
 
 | Component | Executed result | Remaining boundary |
@@ -68,16 +68,29 @@ These results do not establish functional admission.
 | Transcript codec | 37 tests, three compile-fail doctests, two real immutable-worker/decrypted-generation VM tests; independent source review passed | Model compliance, runtime context/reply-key pairing and admission/release wiring |
 | Acquisition | 19 controlled-TLS tests, one compile-fail doctest; all 19 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and final closure qualification |
 | Local API | 17 tests, four compile-fail doctests and two real encrypted-wire/schema-worker VM tests; independent source review passed | Original-byte HTTP reception, listener/dispatch, cancellation and release integration |
+| Provider pairing | 11 tests, seven compile-fail doctests and two actual protected-transcript/schema-worker VM tests; independent source review passed | Admission-bound dispatch, actual HTTP EOF/deadlines and release checks |
+| Resource runtime | 35 tests and two compile-fail doctests; independent source review passed | HTTP/helper integration, policy/route checks and actual complete-response replay |
 | Policy | 33 offline tests, four compile-fail doctests and nine privileged VM tests; actual updater CLI, concurrency, uncertain-commit recovery and unprivileged read-only access pass | Actual authenticated proof assembly and dispatch/release integration |
 | NVIDIA appraiser | 46 policy/crypto checks and 26 framed containment cases pass with the packaged launcher; actual signature/path/nonce/device findings | RIM date qualification, authenticated OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and broker integration |
 | OpenCode corpus | 65 source hashes, 12 Python tests, 41 preflight assertions and 80 isolated-worker VM assertions | Application/provider HTTP/SSE, supported profile, account isolation and live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
-at `b2f9135`, including acquisition, policy updater, API, codec, OpenCode corpus
-and dependency inventory. The inventory covers 489 active packages and does
-not imply advisory or license clearance. The separately reproduced NVIDIA
-appraiser checks use source commits `0be6d62` and `9d87e8c`; their integration
-postdates that full check.
+at `17c940f`, including the NVIDIA appraiser, acquisition, policy updater, API,
+codec, provider pairing, resource runtime, OpenCode corpus and dependency
+inventory. The inventory covers 491 active packages and does not imply advisory
+or license clearance.
+
+Independent reproduction at `b2f9135` passes 231 Rust tests, 16 doctests,
+Clippy, formatting, documentation and fixture checks. Fresh forced VM rebuilds
+pass all 19 acquisition, nine policy, two API and two codec tests, helper
+confinement and 80 schema assertions. The full flake also passes from existing
+outputs, and the 489-package inventory matches byte-for-byte. These are
+same-builder regression results, not second-builder output comparison.
+
+The isolated codec/API/provider suites compile with unified all-feature
+workspace dependencies. The public JSON whitelist tests compare key sets,
+independently of serde_json's feature-selected map ordering. No outer JSON
+member order is part of the protocol.
 
 The NixOS clock-confinement VM passes on the pinned systemd 261.3 deployment:
 the actual Rust raw query and elapsed clocks work, unhealthy VM time is rejected,
