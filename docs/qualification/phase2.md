@@ -76,7 +76,7 @@ These results do not establish functional admission.
 | NVIDIA Rust broker | Ten tests, three compile-fail doctests; five genuine-time real-worker tests, including configured empty-cache denial; independent source review passed | Final driver reproduction, complete authenticated GPU findings and admission integration |
 | Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
 | Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
-| OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 38 runner/source/reporting/transport tests pass | Only builtin `read` profile; latest staged VM fails during SDK execution; ambiguous retries, real daemon integration and admitted live workflows |
+| OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 48 runner/source/reporting/transport tests pass | Only builtin `read` profile; latest staged VM fails during SDK execution; ambiguous retries, real daemon integration and admitted live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
 at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
@@ -146,6 +146,12 @@ service's 200-second startup deadline. A staged run at `e90a8d1` passed mandator
 source verification in 43,842 ms, then failed SDK execution after 123,992 ms
 with exit one. It did not reach the oracles or the aggregate service deadline.
 There is no passing full-flake claim for these newer combined revisions.
+A diagnostic-only wrapper with the same service limits passed source verification
+in 29,949 ms, then failed SDK execution after 86,877 ms. Its closed classifier
+reported `sdk-failed / serial / Error`, with seven requests in the serial phase
+and zero sensitive denied requests. It did not invoke oracles. This narrows the
+failure's location, not its cause; it does not distinguish the main-session wait,
+title barrier or another serial checkpoint.
 
 ## Inputs required to admit a route
 
@@ -315,11 +321,14 @@ Mandatory verification of all 15,759 source entries has its own 120-second
 subprocess bound, followed only on success by the unchanged 180-second SDK
 allocation and a ten-second oracle bound. The 320-second enclosing test service
 composes those stages plus ten seconds of margin; production worker, broker and
-request deadlines are unchanged. The 38 Python tests and independent source
+request deadlines are unchanged. The 48 Python tests and independent source
 review pass. The latest staged VM nevertheless fails within SDK execution as
 recorded above. Safe reporting prints only fixed identifiers and numeric
-aggregates, never captured SDK diagnostics or conversation content. Passing
-reruns cannot erase that failure.
+aggregates, never raw SDK diagnostics or conversation content. On SDK failure,
+one complete allowlisted harness record may identify its phase and error kind;
+bounded fresh partial captures provide only known-phase counts and fixed
+statuses. Unknown output remains unclassified, and failed execution never
+proceeds to oracles. Passing reruns cannot erase that failure.
 
 Complete 503 responses with `X-Should-Retry: false` produce one attempt.
 Header and chunk timeouts each produce four attempts; missing `[DONE]` is
