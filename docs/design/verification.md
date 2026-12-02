@@ -4,8 +4,8 @@ This is a test specification, not a test report. The bootstrap has no runtime
 and no approved route. All implementation checks are **UNIMPLEMENTED / NOT RUN**.
 [Requirements](requirements.md) are normative; [acceptance](acceptance.md) assigns
 every requirement a procedure and independent reviewer. [Execution](execution.md)
-defines delegable work. No live call, credential access, or deployment is
-authorized by these documents.
+defines delegable work. Live inference and deployment run only within the
+scope and budget of their execution assignment.
 
 ## Evidence contract
 
@@ -87,10 +87,10 @@ Run authentic positive fixtures and signature/quote-structure corruption,
 untrusted/wrong root, missing/intermediate substitution, expired/not-yet-valid
 certificates, revoked certificates, wrong issuer, bad TCB, and debug-mode cases.
 Exercise CRL signature, issuer, validity, malformed encoding, absent required CRL,
-and revoked-entry handling. Include independently sourced regressions for the
-historical invalid-CRL acceptance issue associated with QVL 0.3.9; the selected
-pinned verifier must reject them. Merely selecting a newer version is not this
-test. Inspect dependency source pins and confirm no patches/verification skips.
+and revoked-entry handling. Include independently sourced invalid-CRL fixtures
+that exercise signature and issuer rejection through the actual verifier.
+Selecting a particular dependency version does not satisfy these tests.
+Inspect dependency source pins and confirm no patches/verification skips.
 Provider booleans cannot turn any negative into acceptance.
 
 ### V03 — Binding, policy, scope and dispatch
@@ -352,7 +352,8 @@ owner must obtain explicit approval of exact run parameters, current price
 preflight and route before sending anything. All inference endpoints, failed
 attempts, auxiliary/compaction requests and retries consume the same aggregate
 phase ledger. Public evidence fetches have a separate finite request/time cap.
-The old prototype ledger is not reused, reset or enlarged by this plan.
+Each approved experiment has a separate ledger. An exhausted ledger is never
+reset or silently enlarged.
 
 | Gate | Inference attempts | Per-attempt input/output ceilings | Aggregate input/output ceilings | Hard USD ceiling |
 | --- | --- | --- | --- | --- |
@@ -378,20 +379,15 @@ at their reserved maximum, and unknown token usage counts at the attempt cap.
 Reconcile known usage without reclaiming ambiguous reservations. Stop before a
 ceiling is exceeded; reaching a limit never authorizes automatic retry.
 
-## Prototype evidence boundary
+## External evidence boundary
 
-The local reference files
-`/tmp/opencode/venice-v21-feasibility/REPORT.md` and `README.md` describe a
-separate feasibility spike, not Teeport runtime evidence. They report offline
-v2.1 vector tests, one separately verified native gateway quote, and three
-bounded Venice inference-endpoint attempts with no successful authenticated
-v2.1 answer. They do not establish a legacy relay, approved route, complete
-CPU/GPU serving chain, or OpenCode workflow. Stored fixtures establish only
-their recorded scope/time. No raw prototype responses should be copied into
-release evidence.
+External protocol tests, vendor examples, capability advertisements and saved
+attestations can supply reference material or fixture provenance. They do not
+establish Teeport's runtime behavior, current freshness, approved route, full
+CPU/GPU serving path, or OpenCode compatibility. Record exactly which claim an
+imported fixture can establish, and apply the independent-oracle requirements.
+No raw external response or conversation is imported into release evidence.
 
-The MVP's normative choice is legacy under the non-active-tampering assumption;
-the spike's strict-v2.1 production advice does not override that contract.
-Legacy still needs independent evidence, policy approval and fresh live
-qualification. Future v2.1 remains an interface boundary, not an implementation
-or a fallback path.
+The MVP is legacy under the non-active-tampering assumption, with independent
+verification, policy approval and fresh live qualification. V2.1 is a future
+interface boundary, not an implemented protocol or a fallback path.

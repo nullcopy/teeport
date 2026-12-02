@@ -18,6 +18,47 @@ responses into OpenAI-compatible Chat Completions.
 It does not authenticate the complete request, reply recipient, or response
 origin. Hardware attestation does not repair these protocol limitations.
 
+## Target MVP
+
+```text
+OpenCode server
+    │ loopback Chat Completions + caller's Venice key
+    ▼
+Teeport
+    ├── independent evidence verification and admission policy
+    ├── encrypted conversation and tool translation
+    └── Venice legacy encryption and bounded response processing
+    │
+    ▼
+Venice → approved attested endpoint → documented serving boundary
+```
+
+- Enter an existing Venice API key through OpenCode's `/connect`.
+- Encrypt supported text history, tool schemas, arguments, results, and reasoning.
+- Validate emulated tool calls before returning them to OpenCode.
+- Buffer complete upstream generations and return compatible JSON or SSE.
+- Deploy through a Nix flake and `services.teeport`, without a stored daemon key.
+
+These are acceptance targets. The first functional gate is an independently
+admitted route completing several encrypted tool-call/result rounds.
+
+## Security contract
+
+Required evidence checks must pass before inference. Provider `verified` flags
+and catalog capabilities do not confer trust or approve a model route.
+Verification reports must identify what the evidence actually covers:
+gateway, worker, GPU, boot-time observation, or a stronger binding where proved.
+Separate valid CPU/GPU reports do not establish the complete serving path.
+
+The local OpenCode server and Teeport can read plaintext. The remote trust
+boundary includes approved workload software, hardware roots, and verification
+dependencies. Legacy encryption protects supported fields from passive
+inspection by Venice; model/routing metadata, traffic sizes, and timing remain
+visible as documented.
+
+A future authenticated protocol is a separate adapter with its own acceptance
+requirements. It cannot silently fall back to legacy.
+
 ## Design
 
 - [Design contract](docs/design/README.md)
@@ -28,6 +69,10 @@ origin. Hardware attestation does not repair these protocol limitations.
 The MVP targets Rust, OpenCode V2, Venice's documented legacy protocol, and
 NixOS deployment. Required evidence failures must stop inference. Supported
 model routes require explicit approval; catalog listings do not approve them.
+
+The [acceptance rubric](docs/design/acceptance.md) maps all 52 mandatory
+requirements to evidence and independent review. A passing aggregate score
+cannot compensate for a failed requirement or an untested useful workflow.
 
 ## Development
 

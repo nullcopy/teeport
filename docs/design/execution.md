@@ -35,10 +35,11 @@ credentials, run inference or deploy.
    and only `ValidatedCompletion` can release content. Keep protocol,
    verification, policy, codec and client API separate. Changes need a decision
    record, affected stable IDs and test updates; no unilateral scope reduction.
-7. Default development/CI is offline and credentialless. Integration runs at a
-   pinned commit. Network acquisition, credential use, live tests and deployment
-   need separately approved scope/budget; never infer authorization from a task
-   title or this plan.
+7. Default test execution is offline and credentialless. Integration runs at a
+   pinned commit. Public source/evidence acquisition follows the bounded task
+   scope. Credential use, paid inference and deployment require an execution
+   assignment covering those actions; live inference also has aggregate limits.
+   Authorization already present in that assignment need not be requested again.
 8. Reviewers reject evidence lacking the verification record schema. Authors
    supply test results; reviewers inspect/reproduce rather than accept
    self-reported scores. Failed/blocked packages return explicit affected IDs.
@@ -169,6 +170,6 @@ Every task returns:
 
 Future v2.1 work may document its separate adapter/admission/completion interface
 but is not part of these assignments. Unsupported selection fails explicitly;
-no implementation or downgrade is authorized. External prototype facts are
-scoped in [verification](verification.md#prototype-evidence-boundary); they are
-not acceptance evidence for this bootstrap and do not supersede legacy scope.
+no implementation or downgrade is authorized. External evidence is scoped in
+[verification](verification.md#external-evidence-boundary); it does not replace
+candidate-specific acceptance evidence or change the legacy scope.
