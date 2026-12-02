@@ -14,6 +14,21 @@ Linux workspace all-feature normal/build/dev graph and the separately locked
 Regorus FFI graph. Features and the resolution fingerprints are retained.
 Local Teeport packages are not third-party packages.
 
+The root inventory at revision
+`062cca0e8b876aa0dc6852477b13298365a023bb` has 492 packages: 479 third-party
+and 13 local packages, including `teeport-nvidia-broker`. Its lock SHA-256 is
+`b7cdfc61fa238c87ddca01598df17fe6c761767ffd6e4ac6a7b28535e61d1a84`.
+The root rustix 1.1.6 feature set is exactly
+`alloc, default, fs, std, stdio`; the native Regorus feature set remains
+`alloc, default, fs, std`. Measured-boot worker output redirection uses
+`rustix::stdio::dup2_stdout` and `dup2_stderr`. In the pinned rustix archive,
+`stdio = []` enables the stdio module without additional dependencies.
+All 479 third-party package identities, archive hashes, license metadata and
+other feature sets match the pinned records. The rustix archive SHA-256 remains
+`e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa`;
+all source and notice pins are unchanged. Inventory acceptance still requires
+exact feature equality, not arbitrary extra features.
+
 Every source has an exact digest. Each selected notice has its original path,
 length and flat SHA-256. Supplemental files under `notices/` are byte-exact
 public upstream files, fetched by full commit rather than a branch or release
@@ -158,7 +173,11 @@ deployment notice inventory, or a legal qualification check.
 
 ## Executed materialization qualification
 
-The 28 offline tests and the standalone Nix build pass. Tests include
+The 29 offline tests and the standalone Nix build pass, including exact root
+rustix stdio feature acceptance
+and rejection of missing or additional unreviewed features. The current
+492-package inventory passes validation. All 28 snapshot collector tests are
+preserved. Tests include
 same-length source replacements after verification through git, supplemental
 and archive materialization paths, plus mutation, symlink, traversal,
 nonregular-file and size-limit rejection. The full
@@ -167,8 +186,8 @@ that offline run produced identical bytes for all 9,764 notice, declaration and
 header files (11,318,632 bytes). The receipts differ only in whether a separate
 inventory lock fingerprint was supplied.
 
-The Nix bundle NAR hash is
-`sha256-LgKKpkZYGVlliOE9HNeZIFmG1TtTK9M11VH7VMuqwZg=`.
+The source/notice material is unchanged by inventory reconciliation; manifest
+and receipt resolution metadata reflect the root snapshot above.
 It includes 38 exact ring Perl source headers and the complete 18,412-byte
 OpenSSL Text-Template license, rather than only package-level SPDX labels.
 These are reproducible materialization results, not compatibility, advisory,

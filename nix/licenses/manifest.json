@@ -7317,7 +7317,8 @@
           "alloc",
           "default",
           "fs",
-          "std"
+          "std",
+          "stdio"
         ]
       },
       "id": "rustix@1.1.6",
@@ -10463,8 +10464,8 @@
     "native_features": "Regorus FFI Linux graph, including regorus/semver",
     "native_lock_sha256": "d7a659bd4bc06b1dd34b9f12b2d56c088f94f2ca50540af75249767fb362ccd5",
     "root_features": "workspace-all-features; normal/build/dev dependencies",
-    "root_resolution_sha256": "e2ba380af4e30eeacdb9f4c2ab02a5138f9b9b3bd68af4c8328253f8a53414cc",
-    "root_source_revision": "505c5e2187ae8ca4fb1f99c7547b585c56c0fffa",
+    "root_resolution_sha256": "b7cdfc61fa238c87ddca01598df17fe6c761767ffd6e4ac6a7b28535e61d1a84",
+    "root_source_revision": "062cca0e8b876aa0dc6852477b13298365a023bb",
     "target": "x86_64-unknown-linux-gnu"
   },
   "sources": [

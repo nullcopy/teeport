@@ -98,6 +98,47 @@ class PublishedManifest(unittest.TestCase):
                 for item in source["files"]:
                     self.assertFalse(item["path"].startswith("/"))
 
+    def test_reviewed_root_inventory_requires_exact_rustix_stdio_features(self):
+        sources, packages = notices.validate_manifest(self.manifest)
+        inventory = {
+            "target": self.manifest["scope"]["target"],
+            "features": "workspace-all-features",
+            "lock_sha256": self.manifest["scope"]["root_resolution_sha256"],
+            "packages": [],
+        }
+        for package in packages.values():
+            if "root-linux-all-features" not in package["scopes"]:
+                continue
+            source = sources[package["source"]]
+            inventory["packages"].append({
+                "name": package["name"], "version": package["version"],
+                "source": ("registry+https://github.com/rust-lang/crates.io-index"
+                           if source["kind"] == "crate-archive"
+                           else "git+" + source["repository"] + "#" + source["revision"]),
+                "archive_sha256": source.get("sha256"),
+                "declared_license": package["declared_license"],
+                "features": list(package["features_by_scope"]["root-linux-all-features"]),
+            })
+        self.assertEqual(len(inventory["packages"]), 479)
+        inventory["packages"].append({"name": "teeport-nvidia-broker", "source": "workspace"})
+        rustix = next(p for p in inventory["packages"]
+                      if p["name"] == "rustix" and p["version"] == "1.1.6")
+        reviewed = ["alloc", "default", "fs", "std", "stdio"]
+        self.assertEqual(rustix["features"], reviewed)
+        self.assertEqual(packages["rustix@1.1.6"]["features_by_scope"]["native-regorus-linux"],
+                         ["alloc", "default", "fs", "std"])
+        notices.validate_inventory(self.manifest, inventory)
+        for features in [reviewed[:-1], reviewed + ["net"], reviewed + ["process"]]:
+            with self.subTest(features=features):
+                rustix["features"] = features
+                with self.assertRaisesRegex(notices.NoticeError, "inventory_features"):
+                    notices.validate_inventory(self.manifest, inventory)
+        rustix["features"] = reviewed
+        other = next(p for p in inventory["packages"] if p["name"] == "adler2")
+        other["features"].append("stdio")
+        with self.assertRaisesRegex(notices.NoticeError, "inventory_features"):
+            notices.validate_inventory(self.manifest, inventory)
+
 
 class Materialization(unittest.TestCase):
     def setUp(self):
