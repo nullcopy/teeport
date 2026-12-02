@@ -196,7 +196,7 @@ def clean_environment(scratch):
            "RUST_BACKTRACE": "0", "LANG": "C", "LC_ALL": "C", "TERM": "dumb"}
     # Nix compiler wrappers need these noncredential toolchain settings.
     for key in ("NIX_CC", "NIX_BINTOOLS", "NIX_CFLAGS_COMPILE", "NIX_LDFLAGS",
-                "NIX_ENFORCE_PURITY", "NIX_STORE", "RUSTUP_HOME"):
+                "NIX_ENFORCE_PURITY", "NIX_STORE", "NIX_BUILD_TOP", "RUSTUP_HOME"):
         if key in os.environ:
             env[key] = os.environ[key]
     for name in ("home", "cargo-home", "target", "tmp"):
