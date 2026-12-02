@@ -86,6 +86,9 @@ pub struct Origin<R> {
 }
 impl<R> Origin<R> {
     pub fn from_admin(origin: &str, roots_der: &[Vec<u8>]) -> Result<Self, Error> {
+        if !bounded_https(origin, 2048) {
+            return Err(Error::PolicyInvalid);
+        }
         let base = Url::parse(origin).map_err(|_| Error::PolicyInvalid)?;
         let host = base.host_str().ok_or(Error::PolicyInvalid)?;
         if base.scheme() != "https"
@@ -122,6 +125,14 @@ impl<R> Origin<R> {
             _role: std::marker::PhantomData,
         })
     }
+}
+// Check scheme and input size before invoking a URL parser. Evidence URL inputs
+// are only compared with an already selected endpoint, never parsed for origins.
+fn bounded_https(value: &str, max: usize) -> bool {
+    value.len() <= max
+        && value
+            .get(..8)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("https://"))
 }
 fn dns_name(host: &str) -> bool {
     host.len() <= 253
@@ -261,6 +272,9 @@ impl CollateralEndpoint {
     /// Evidence URLs are compared against a previously selected role/path; they
     /// never select a trust root, network destination, or endpoint role.
     pub fn validate_evidence_url(&self, value: &str, segment: &Segment) -> Result<(), Error> {
+        if !bounded_https(value, 4096) {
+            return Err(Error::NetworkForbidden);
+        }
         let mut expected = self.origin.base.clone();
         expected.set_path(&self.path.expand(segment));
         if value != expected.as_str() {
@@ -322,6 +336,9 @@ impl CollateralQueryEndpoint {
         Ok(url)
     }
     pub fn validate_evidence_url(&self, url: &str, value: Option<&Segment>) -> Result<(), Error> {
+        if !bounded_https(url, 4096) {
+            return Err(Error::NetworkForbidden);
+        }
         if url != self.url(value)?.as_str() {
             return Err(Error::NetworkForbidden);
         }

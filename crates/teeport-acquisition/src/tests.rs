@@ -853,3 +853,59 @@ async fn invalid_raw_header_never_reaches_hyper_even_across_every_split() {
         assert!(delivered.is_empty());
     }
 }
+
+#[tokio::test]
+async fn nested_blob_urls_and_oversized_origins_reject_at_input_boundary() {
+    let f = Fixture::new(small(), false).await;
+    let roots = [f.root.clone()];
+    let endpoint = f.collateral();
+    let query_endpoint = CollateralQueryEndpoint::from_admin(
+        Origin::from_admin("https://acquisition.test", &roots).unwrap(),
+        ExactPath::from_admin("/collateral").unwrap(),
+        &[],
+        Some("artifact"),
+        Media::Json,
+    )
+    .unwrap();
+    let segment = Segment::new("fixture").unwrap();
+    let mut cases: Vec<String> = [1, 2, 20, 10_000]
+        .into_iter()
+        .map(|depth| format!("{}https://example.com/", "blob:".repeat(depth)))
+        .collect();
+    cases.push(format!("https://{}", "a".repeat(2041)));
+    cases.push(format!("https://acquisition.test/{}", "a".repeat(4096)));
+    for input in cases {
+        assert!(!bounded_https(&input, 2048));
+        assert!(matches!(
+            Origin::<Venice>::from_admin(&input, &roots),
+            Err(Error::PolicyInvalid)
+        ));
+        assert!(matches!(
+            Origin::<Collateral>::from_admin(&input, &roots),
+            Err(Error::PolicyInvalid)
+        ));
+        assert!(matches!(
+            Origin::<Nvidia>::from_admin(&input, &roots),
+            Err(Error::PolicyInvalid)
+        ));
+        assert_eq!(
+            endpoint.validate_evidence_url(&input, &segment),
+            Err(Error::NetworkForbidden)
+        );
+        assert_eq!(
+            query_endpoint.validate_evidence_url(&input, Some(&segment)),
+            Err(Error::NetworkForbidden)
+        );
+    }
+    // These are byte bounds, including Unicode; no string-boundary slicing panic.
+    assert!(!bounded_https("https:/é", 2048));
+    assert!(bounded_https(
+        &format!("https://{}", "a".repeat(2040)),
+        2048
+    ));
+    assert!(!bounded_https(
+        &format!("https://{}", "a".repeat(2041)),
+        2048
+    ));
+    assert_eq!(f.connections.load(Ordering::SeqCst), 0);
+}

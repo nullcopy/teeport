@@ -8,7 +8,8 @@ No live route or NVIDIA verifier qualification follows from its tests.
 
 - Authenticate immutable administrator policy/root bytes before using
   `Origin::<Venice | Collateral | Nvidia>::from_admin`. Origins must be HTTPS DNS
-  names on port 443. Explicit DER roots are the only TLS trust input.
+  names on port 443. A 2048-byte input limit and HTTPS scheme check precede URL
+  parsing. Explicit DER roots are the only TLS trust input.
 - Construct role-specific endpoints with exact administrator paths.
   `CollateralEndpoint` supports one bounded path segment.
   `CollateralQueryEndpoint` supports an exact path, up to eight fixed query
@@ -36,7 +37,9 @@ No live route or NVIDIA verifier qualification follows from its tests.
 Public constructors are a trusted configuration boundary, not an API for
 caller-controlled endpoint configuration. Evidence URL validation only compares
 against an already chosen collateral endpoint and bounded substitution. It
-never enrolls a destination or a trust anchor.
+never enrolls a destination or a trust anchor. Evidence URL inputs have a
+4096-byte limit and HTTPS scheme check; they are never parsed for origins.
+The unmodified URL dependency is pinned to **2.5.9**.
 
 ## HTTP and TLS bounds
 
