@@ -241,6 +241,15 @@ multiple semantics on this entire permitted representation domain, including
 `1`, `1.0`, `1e0`, signed zero, fractions near integers and negative values.
 This is a bounded precision **input domain**, not tolerance-based comparison.
 
+The selected engine is not generally exact for every arbitrary-precision input.
+An executed Rust 1.88 regression shows `{"multipleOf":1}` accepts
+`1.00000000000000000001` through its rounded integer-multiple path. This token
+is outside the codec's JCS-preserving domain and must reject before compilation
+or validation. Qualification must prove that rejection with an engine-call
+counter, retain the standalone limitation, and test accepted-domain boundaries
+against independent exact rational oracles. It must not describe the standalone
+engine as generally exact or patch its numeric implementation.
+
 The [codec](conversation-codec.md#preflight-work-bound) and
 [decision 0005](decisions/0005-bounded-schema-evaluation.md) select conservative
 preflight charges over the complete supported dialect, including acyclic local
