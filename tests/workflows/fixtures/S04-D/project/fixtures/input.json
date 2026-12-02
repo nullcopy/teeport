@@ -1,0 +1,63 @@
+{
+  "anchor": {
+    "expected": {
+      "label": ""
+    },
+    "left": {
+      "label": "x"
+    },
+    "right": {
+      "label": ""
+    }
+  },
+  "regressions": [
+    {
+      "expected": {
+        "label_d": "",
+        "object_d": {}
+      },
+      "left": {
+        "label_d": "d",
+        "object_d": {
+          "old": 1
+        }
+      },
+      "right": {
+        "label_d": "",
+        "object_d": {}
+      }
+    },
+    {
+      "expected": {
+        "nested_D": {
+          "b": 0
+        }
+      },
+      "left": {
+        "nested_D": {
+          "a": 1,
+          "b": 2
+        }
+      },
+      "right": {
+        "nested_D": {
+          "b": 0
+        }
+      }
+    },
+    {
+      "expected": {
+        "array_D": []
+      },
+      "left": {
+        "array_D": [
+          1,
+          2
+        ]
+      },
+      "right": {
+        "array_D": []
+      }
+    }
+  ]
+}

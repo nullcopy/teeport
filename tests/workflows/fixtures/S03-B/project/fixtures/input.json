@@ -1,0 +1,66 @@
+{
+  "anchor": {
+    "expected": [
+      {
+        "id": "a",
+        "k": 1,
+        "payload": "blue"
+      },
+      {
+        "id": "b",
+        "k": 1,
+        "payload": "bronze"
+      }
+    ],
+    "input": [
+      {
+        "id": "a",
+        "k": 1,
+        "payload": "blue"
+      },
+      {
+        "id": "b",
+        "k": 1,
+        "payload": "bronze"
+      }
+    ]
+  },
+  "regressions": [
+    {
+      "expected": [
+        {
+          "id": "b_zero",
+          "k": 0,
+          "payload": "zero"
+        },
+        {
+          "id": "b_high",
+          "k": 9,
+          "payload": "high"
+        },
+        {
+          "id": "b_tie",
+          "k": 9,
+          "payload": "tie"
+        }
+      ],
+      "input": [
+        {
+          "id": "b_high",
+          "k": 9,
+          "payload": "high"
+        },
+        {
+          "id": "b_zero",
+          "k": 0,
+          "payload": "zero"
+        },
+        {
+          "id": "b_tie",
+          "k": 9,
+          "payload": "tie"
+        }
+      ]
+    }
+  ]
+}

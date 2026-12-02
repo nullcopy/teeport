@@ -1,0 +1,74 @@
+[
+  {
+    "function": {
+      "description": "Read one allowlisted synthetic project file.",
+      "name": "read_file",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "enum": [
+              "Cargo.lock",
+              "Cargo.toml",
+              "fixtures/input.json",
+              "src/lib.rs",
+              "tests/regression.rs"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Replace exactly one literal occurrence in src/lib.rs.",
+      "name": "replace_text",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {
+          "new_text": {
+            "maxLength": 16384,
+            "type": "string"
+          },
+          "old_text": {
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "enum": [
+              "src/lib.rs"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "old_text",
+          "new_text"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Run the fixed, immutable regression suite; no command arguments.",
+      "name": "run_tests",
+      "parameters": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  }
+]

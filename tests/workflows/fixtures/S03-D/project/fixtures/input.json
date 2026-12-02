@@ -1,0 +1,76 @@
+{
+  "anchor": {
+    "expected": [
+      {
+        "id": "b",
+        "k": -1,
+        "payload": "dawn"
+      },
+      {
+        "id": "a",
+        "k": 0,
+        "payload": "delta"
+      },
+      {
+        "id": "c",
+        "k": 0,
+        "payload": "dusk"
+      }
+    ],
+    "input": [
+      {
+        "id": "a",
+        "k": 0,
+        "payload": "delta"
+      },
+      {
+        "id": "b",
+        "k": -1,
+        "payload": "dawn"
+      },
+      {
+        "id": "c",
+        "k": 0,
+        "payload": "dusk"
+      }
+    ]
+  },
+  "regressions": [
+    {
+      "expected": [
+        {
+          "id": "d_min",
+          "k": -2147483648,
+          "payload": "minimum"
+        },
+        {
+          "id": "d_max",
+          "k": 2147483647,
+          "payload": "maximum"
+        },
+        {
+          "id": "d_again",
+          "k": 2147483647,
+          "payload": "again"
+        }
+      ],
+      "input": [
+        {
+          "id": "d_max",
+          "k": 2147483647,
+          "payload": "maximum"
+        },
+        {
+          "id": "d_min",
+          "k": -2147483648,
+          "payload": "minimum"
+        },
+        {
+          "id": "d_again",
+          "k": 2147483647,
+          "payload": "again"
+        }
+      ]
+    }
+  ]
+}

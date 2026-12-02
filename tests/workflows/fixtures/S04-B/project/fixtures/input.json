@@ -1,0 +1,62 @@
+{
+  "anchor": {
+    "expected": {
+      "n": 0
+    },
+    "left": {
+      "n": 8
+    },
+    "right": {
+      "n": 0
+    }
+  },
+  "regressions": [
+    {
+      "expected": {
+        "count_b": 0,
+        "keep_b": "b",
+        "off_b": false
+      },
+      "left": {
+        "count_b": 9,
+        "keep_b": "b"
+      },
+      "right": {
+        "count_b": 0,
+        "off_b": false
+      }
+    },
+    {
+      "expected": {
+        "nested_B": {
+          "b": 0
+        }
+      },
+      "left": {
+        "nested_B": {
+          "a": 1,
+          "b": 2
+        }
+      },
+      "right": {
+        "nested_B": {
+          "b": 0
+        }
+      }
+    },
+    {
+      "expected": {
+        "array_B": []
+      },
+      "left": {
+        "array_B": [
+          1,
+          2
+        ]
+      },
+      "right": {
+        "array_B": []
+      }
+    }
+  ]
+}

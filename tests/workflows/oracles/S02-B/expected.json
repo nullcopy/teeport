@@ -1,0 +1,36 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": [
+      " A__B ",
+      "a-b"
+    ],
+    "regressions": [
+      [
+        "__BETA...42__",
+        "beta-42"
+      ],
+      [
+        "X / / Y",
+        "x-y"
+      ],
+      [
+        "",
+        ""
+      ],
+      [
+        "9Lives",
+        "9lives"
+      ],
+      [
+        "\u00e9A\u00e9B",
+        "a-b"
+      ]
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S02-B"
+}

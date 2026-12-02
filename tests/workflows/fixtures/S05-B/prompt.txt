@@ -1,0 +1,5 @@
+Synthetic Rust repair S05-B.
+
+Repair the bounded text parser. Split on LF, ignore empty lines, preserve all nonempty text exactly, and handle both trailing LF and no trailing LF. max_bytes counts UTF-8 bytes; max_records counts nonempty lines. Limits are inclusive; exceeding either returns its existing error. A CR is ordinary preserved text.
+
+Read fixtures/input.json and src/lib.rs using read_file. Repair src/lib.rs using replace_text, then call run_tests. Only src/lib.rs may change; all tests and fixtures are immutable. Use at least three separate tool-call/result rounds before your final answer: read, patch, test, in that order. Several calls in one assistant turn count as one round. Do not claim success unless run_tests passes after the last edit. Finish with a brief accurate summary of the repair and test result. Tools cannot access other paths, run arbitrary commands, or use the network.

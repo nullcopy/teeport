@@ -1,0 +1,44 @@
+{
+  "anchor": {
+    "expected": [],
+    "input": []
+  },
+  "regressions": [
+    {
+      "expected": [
+        {
+          "id": "c_low",
+          "k": -4,
+          "payload": "keep low"
+        },
+        {
+          "id": "c_first",
+          "k": 4,
+          "payload": "keep first"
+        },
+        {
+          "id": "c_second",
+          "k": 4,
+          "payload": "keep second"
+        }
+      ],
+      "input": [
+        {
+          "id": "c_first",
+          "k": 4,
+          "payload": "keep first"
+        },
+        {
+          "id": "c_second",
+          "k": 4,
+          "payload": "keep second"
+        },
+        {
+          "id": "c_low",
+          "k": -4,
+          "payload": "keep low"
+        }
+      ]
+    }
+  ]
+}

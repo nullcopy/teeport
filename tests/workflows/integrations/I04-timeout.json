@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "additional_inference_sends": 0,
+    "automatic_retries": 0,
+    "content_releases": 0,
+    "remote_stop_and_billing": "unknown",
+    "tool_releases": 0
+  },
+  "id": "I04-timeout",
+  "stimulus": {
+    "action": "expire_timeout",
+    "history_marker": "synthetic-timeout-dogwood",
+    "point": "buffered_generation_before_release",
+    "timeout_ms": 100
+  },
+  "workflow": "S05-A"
+}

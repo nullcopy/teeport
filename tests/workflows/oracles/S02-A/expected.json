@@ -1,0 +1,36 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": [
+      "Hello World",
+      "hello-world"
+    ],
+    "regressions": [
+      [
+        "  RED___fox!!  ",
+        "red-fox"
+      ],
+      [
+        "A--B__C",
+        "a-b-c"
+      ],
+      [
+        "",
+        ""
+      ],
+      [
+        "a9",
+        "a9"
+      ],
+      [
+        "caf\u00e9 NOTES",
+        "caf-notes"
+      ]
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S02-A"
+}

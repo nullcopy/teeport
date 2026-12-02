@@ -1,0 +1,42 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": [
+      "a",
+      [
+        "a"
+      ]
+    ],
+    "max_bytes": 33,
+    "max_records": 4,
+    "regressions": [
+      [
+        "beta_b\n",
+        [
+          "beta_b"
+        ]
+      ],
+      [
+        "\nend_b",
+        [
+          "end_b"
+        ]
+      ],
+      [
+        "x\n\n\n",
+        [
+          "x"
+        ]
+      ],
+      [
+        "",
+        []
+      ]
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S05-B"
+}

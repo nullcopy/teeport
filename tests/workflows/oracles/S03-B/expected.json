@@ -1,0 +1,74 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": {
+      "expected": [
+        {
+          "id": "a",
+          "k": 1,
+          "payload": "blue"
+        },
+        {
+          "id": "b",
+          "k": 1,
+          "payload": "bronze"
+        }
+      ],
+      "input": [
+        {
+          "id": "a",
+          "k": 1,
+          "payload": "blue"
+        },
+        {
+          "id": "b",
+          "k": 1,
+          "payload": "bronze"
+        }
+      ]
+    },
+    "regressions": [
+      {
+        "expected": [
+          {
+            "id": "b_zero",
+            "k": 0,
+            "payload": "zero"
+          },
+          {
+            "id": "b_high",
+            "k": 9,
+            "payload": "high"
+          },
+          {
+            "id": "b_tie",
+            "k": 9,
+            "payload": "tie"
+          }
+        ],
+        "input": [
+          {
+            "id": "b_high",
+            "k": 9,
+            "payload": "high"
+          },
+          {
+            "id": "b_zero",
+            "k": 0,
+            "payload": "zero"
+          },
+          {
+            "id": "b_tie",
+            "k": 9,
+            "payload": "tie"
+          }
+        ]
+      }
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S03-B"
+}

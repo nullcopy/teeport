@@ -1,0 +1,36 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": [
+      "V2.0 Notes",
+      "v2-0-notes"
+    ],
+    "regressions": [
+      [
+        "..R2__D2..",
+        "r2-d2"
+      ],
+      [
+        "E\t\n F",
+        "e-f"
+      ],
+      [
+        "",
+        ""
+      ],
+      [
+        "9-0",
+        "9-0"
+      ],
+      [
+        "A\u2603B",
+        "a-b"
+      ]
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S02-D"
+}

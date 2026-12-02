@@ -1,0 +1,34 @@
+{
+  "anchor": [
+    "a",
+    [
+      "a"
+    ]
+  ],
+  "max_bytes": 33,
+  "max_records": 4,
+  "regressions": [
+    [
+      "beta_b\n",
+      [
+        "beta_b"
+      ]
+    ],
+    [
+      "\nend_b",
+      [
+        "end_b"
+      ]
+    ],
+    [
+      "x\n\n\n",
+      [
+        "x"
+      ]
+    ],
+    [
+      "",
+      []
+    ]
+  ]
+}

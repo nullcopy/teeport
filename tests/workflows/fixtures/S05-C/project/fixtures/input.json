@@ -1,0 +1,33 @@
+{
+  "anchor": [
+    "\n\n",
+    []
+  ],
+  "max_bytes": 34,
+  "max_records": 5,
+  "regressions": [
+    [
+      "gamma_c\n",
+      [
+        "gamma_c"
+      ]
+    ],
+    [
+      " c \n\nlast_c",
+      [
+        " c ",
+        "last_c"
+      ]
+    ],
+    [
+      "",
+      []
+    ],
+    [
+      " \n",
+      [
+        " "
+      ]
+    ]
+  ]
+}

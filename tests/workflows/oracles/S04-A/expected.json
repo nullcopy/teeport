@@ -1,0 +1,70 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": {
+      "expected": {
+        "enabled": false
+      },
+      "left": {
+        "enabled": true
+      },
+      "right": {
+        "enabled": false
+      }
+    },
+    "regressions": [
+      {
+        "expected": {
+          "active_a": false,
+          "keep_a": 4,
+          "new_a": null
+        },
+        "left": {
+          "active_a": true,
+          "keep_a": 4
+        },
+        "right": {
+          "active_a": false,
+          "new_a": null
+        }
+      },
+      {
+        "expected": {
+          "nested_A": {
+            "b": 0
+          }
+        },
+        "left": {
+          "nested_A": {
+            "a": 1,
+            "b": 2
+          }
+        },
+        "right": {
+          "nested_A": {
+            "b": 0
+          }
+        }
+      },
+      {
+        "expected": {
+          "array_A": []
+        },
+        "left": {
+          "array_A": [
+            1,
+            2
+          ]
+        },
+        "right": {
+          "array_A": []
+        }
+      }
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S04-A"
+}

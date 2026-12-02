@@ -1,0 +1,36 @@
+{
+  "anchor": [
+    " a \n\nb\n",
+    [
+      " a ",
+      "b"
+    ]
+  ],
+  "max_bytes": 35,
+  "max_records": 6,
+  "regressions": [
+    [
+      "delta_d\n",
+      [
+        "delta_d"
+      ]
+    ],
+    [
+      "\nD\n\nE",
+      [
+        "D",
+        "E"
+      ]
+    ],
+    [
+      " \n",
+      [
+        " "
+      ]
+    ],
+    [
+      "",
+      []
+    ]
+  ]
+}

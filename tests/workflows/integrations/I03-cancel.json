@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "additional_inference_sends": 0,
+    "content_releases": 0,
+    "local_resources_released_within_ms": 1000,
+    "remote_stop_and_billing": "unknown",
+    "tool_releases": 0
+  },
+  "id": "I03-cancel",
+  "stimulus": {
+    "action": "cancel",
+    "deadline_ms": 1000,
+    "history_marker": "synthetic-cancel-copper",
+    "point": "buffered_generation_before_release"
+  },
+  "workflow": "S03-A"
+}

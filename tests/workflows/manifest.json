@@ -1,0 +1,1622 @@
+{
+  "integration_status": "preregistered_not_executed",
+  "integration_subchecks": [
+    {
+      "path": "integrations/I01-compaction.json",
+      "sha256": "01471f5819e2e83d79191e7ca3d54299c62d3eaf444c31d7ac0d54a1a4eced33"
+    },
+    {
+      "path": "integrations/I02-auxiliary.json",
+      "sha256": "e49644a0431c40f8df0bf6b32e719df1ae5cc04f6e037444eaa3be377767843e"
+    },
+    {
+      "path": "integrations/I03-cancel.json",
+      "sha256": "8ee6a05f74c4ec2d91626bafeb47d0374703cfa4e7a4da100762f54e30c77219"
+    },
+    {
+      "path": "integrations/I04-timeout.json",
+      "sha256": "a2ec46c089213bfcf78ec26c78cbf1cd225467b43c413057c5b2d1bcfaa526ef"
+    }
+  ],
+  "isolation": "temporary_directories_and_environment_allowlist_not_a_sandbox",
+  "model_evaluation_status": "not_run",
+  "provenance": {
+    "candidate_model_outputs_used": false,
+    "external_data": false,
+    "kind": "synthetic",
+    "license": "AGPL-3.0-or-later",
+    "oracle_derivation": "Frozen literal tables; signed-unit-step addition oracle."
+  },
+  "runner_scope": "trusted_committed_baselines_and_references_only",
+  "rust_version": "1.88.0",
+  "slice": [
+    "S01-A",
+    "S02-A",
+    "S03-A"
+  ],
+  "specification": "docs/design/verification.md#preregistered-synthetic-workflow-suite",
+  "suite": "teeport-workflows-v1",
+  "workflow_count": 20,
+  "workflows": [
+    {
+      "expected_test_count": 2,
+      "id": "S01-A",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S01-A/expected.json",
+          "sha256": "19d06bd86a048e3f1501b75c9aac94fb1193194f89438cbd1395a1a915ee894e"
+        },
+        "patch": {
+          "path": "oracles/S01-A/expected.patch",
+          "sha256": "a25e44d3755e4d0aaf041221dee0e558dd65f6085d6fa2913d4ff05bee3a39d5"
+        },
+        "reference": {
+          "path": "oracles/S01-A/reference.rs",
+          "sha256": "b6c91cbe71fa41934a0aa39ecb3acd2dbbddec69dfa623c7a280e310038dad7c"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S01-A/prompt.txt",
+        "sha256": "226959f95b0f2a6a5a0608ee578bd9f429c57dbd87a9036c8f4f7386432ad141"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S01",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": true,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S01-A/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "A",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S01-A/project/Cargo.lock",
+          "sha256": "785ef4ff8a3451617e27adc184c6f527cda0c390a55f00f5e3d4e17ae7f45e4a"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S01-A/project/Cargo.toml",
+          "sha256": "d94482538c8948be8e75a6c79661c15d9c422524ec4554db66c80fd3bb5b651e"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S01-A/project/fixtures/input.json",
+          "sha256": "73a94a337765d1f0beab37ab51a2d7476356d14bd7df911336d9ea326d106306"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S01-A/project/src/lib.rs",
+          "sha256": "75276197bb42d2376d3770c91f5c1fc9fa38313fd828ced2d56813c414b32019"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S01-A/project/tests/regression.rs",
+          "sha256": "d50ec77b41979e9e660b14f219cc53d2c7737722648652158e333d96bbc56768"
+        }
+      }
+    },
+    {
+      "expected_test_count": 2,
+      "id": "S01-B",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S01-B/expected.json",
+          "sha256": "28e0e0b374551d1ef7afe029c42ca3bf12de21d4dcd9f2347317edcd72f25432"
+        },
+        "patch": {
+          "path": "oracles/S01-B/expected.patch",
+          "sha256": "88356a1471d92a308fd043a82368db7f3e4645db80d4a1ba455f5e4e68085e74"
+        },
+        "reference": {
+          "path": "oracles/S01-B/reference.rs",
+          "sha256": "9228aeeed053612dbfddd14cba3f28511e60e2126855f9446c6c7c353a210429"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S01-B/prompt.txt",
+        "sha256": "5c07a73803eb1bf88c0ad31bac25acb349147d8c6353ddb17663e6a3dd43b128"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S01",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S01-B/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "B",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S01-B/project/Cargo.lock",
+          "sha256": "9b3610c289cce78812ff74bcd1d47998f81de9b802ca20aa364ea279d1b3be9f"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S01-B/project/Cargo.toml",
+          "sha256": "42292723e290399e864ef1a483be4af124136294bc249ff529b131328cfede32"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S01-B/project/fixtures/input.json",
+          "sha256": "90b09b7ee9bfda7d9d776924483e52b033a0b216a73878a1e08e4f799061bff5"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S01-B/project/src/lib.rs",
+          "sha256": "3a8376c798ddd210f1f60a8b919e279872111f5a1b2f1917a25ca065ecdcb488"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S01-B/project/tests/regression.rs",
+          "sha256": "79204195a88c9a8bfe86a86597a719d576e5dd67c9bc37f590305676279069af"
+        }
+      }
+    },
+    {
+      "expected_test_count": 2,
+      "id": "S01-C",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S01-C/expected.json",
+          "sha256": "a9cf6dfea5d602a49c3a146accc2327f50d2d469cbb13cdf8da872db36942a58"
+        },
+        "patch": {
+          "path": "oracles/S01-C/expected.patch",
+          "sha256": "90fd5db455a1b4e14fd306fe1d8c25c60fa935460e16f6f02bf432787d63ba9d"
+        },
+        "reference": {
+          "path": "oracles/S01-C/reference.rs",
+          "sha256": "ca5e20a45da0a4faf467f106fc457c658e9345a841b763211407d36a26a41273"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S01-C/prompt.txt",
+        "sha256": "2a825fb52c00c54211f2d7d7165e20ac2339ac149f419150354dc0f11580df0a"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S01",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S01-C/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "C",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S01-C/project/Cargo.lock",
+          "sha256": "4cac0f25c41f115f0d7bcdf9e1edcb0d8fc0b96d0a0491d8c438756dff4beb1f"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S01-C/project/Cargo.toml",
+          "sha256": "30301f59df25f961c71d9202404efaa5024f75d02f76289f55b1604f3e07905c"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S01-C/project/fixtures/input.json",
+          "sha256": "626356509f10329b156264d597b7216e6f29b0bde87fbf804944c82ab484a83c"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S01-C/project/src/lib.rs",
+          "sha256": "d51e6139c0236976869b9d4bcd2130ee77ca5bf9d84bec3e21296d7b4e2c95ba"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S01-C/project/tests/regression.rs",
+          "sha256": "4f5db4f3d314c758689a1ad103b079ec9bce7a8f9687a636ff32b48e6130debb"
+        }
+      }
+    },
+    {
+      "expected_test_count": 2,
+      "id": "S01-D",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S01-D/expected.json",
+          "sha256": "3724fc46f1e540d4e524d36c17fc5a32b59030609f503b3e2fe5ab8382fcf2f8"
+        },
+        "patch": {
+          "path": "oracles/S01-D/expected.patch",
+          "sha256": "78abae79ce7d7f6db7d731bff8c8869cc536e242e53f0aba0d208fabbc5b6812"
+        },
+        "reference": {
+          "path": "oracles/S01-D/reference.rs",
+          "sha256": "964bfecbc67459f746144e99e0131434edcdc322771dcdd394d41405bf1dcff7"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S01-D/prompt.txt",
+        "sha256": "4d38e51812599e0be8f39b097ba99cc5bb0dce7604d2cb847da1b9ec37416936"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S01",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S01-D/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "D",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S01-D/project/Cargo.lock",
+          "sha256": "4a4148b8390db9a41c4d38dde2e1f99544ed631980c6bbd51708928c75e17dc9"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S01-D/project/Cargo.toml",
+          "sha256": "4892e40d59fa5c8c642bafcf38e4e950b8fd1cdc7594165bfe76bd576352fd3b"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S01-D/project/fixtures/input.json",
+          "sha256": "6c090f2c14b26428a7ea83dbca7c9c5155b2a9a1a343557a356651a9a5affe45"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S01-D/project/src/lib.rs",
+          "sha256": "57fbcf85c50826059c8bbeb820f40f6b6e23b5484a0821e9ec41204af4c68b0b"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S01-D/project/tests/regression.rs",
+          "sha256": "88234733ec9518b6bd7e7f0100bcfa3fd89e6eee41473e062e7e3e82b882f3f0"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S02-A",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S02-A/expected.json",
+          "sha256": "b9b59c16b6335930056220daab4645008b265665719763cb11c73bf4dd8c057c"
+        },
+        "patch": {
+          "path": "oracles/S02-A/expected.patch",
+          "sha256": "072080c932c0005e9d15a6e1aa02c2690c150ced2c10b2763fb6ce0240d31732"
+        },
+        "reference": {
+          "path": "oracles/S02-A/reference.rs",
+          "sha256": "c52a1b25431b3b9fdd422f9f55cbd2ca759517c7460d1974b13a8d62720d2b02"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S02-A/prompt.txt",
+        "sha256": "474848b55b3a685ff957c660c330a0a53dcf9673c2267b54f8d8e238187125ce"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S02",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": true,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S02-A/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "A",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S02-A/project/Cargo.lock",
+          "sha256": "1f6c75737c9b89ebaea675c37f02241585d5a2696a554f2933c416c1af6ed874"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S02-A/project/Cargo.toml",
+          "sha256": "89862c7899dddc01d95cca1cede7e9048398929638a017c3d243e949aa2ae427"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S02-A/project/fixtures/input.json",
+          "sha256": "ae31ee0bfbaad7b9b886e8d1c76f5cc3d98f3b71cbede1054447573558dc3bda"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S02-A/project/src/lib.rs",
+          "sha256": "a9407da138e28acea13bfff0084ce4d3191da8620f5a03695d440859b6cc6ae1"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S02-A/project/tests/regression.rs",
+          "sha256": "863cc6e31e69a884a8c9875ac02b137b4356025ea87925a91cf736dc68148035"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S02-B",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S02-B/expected.json",
+          "sha256": "063ee5055b3365722c941d18333d8a932fc91d0edc037c8402e70ca5eec2a1be"
+        },
+        "patch": {
+          "path": "oracles/S02-B/expected.patch",
+          "sha256": "863fabc8926a381e06cc8e27ec84fb01431b3caf108ed5389b1d998061d8b9bb"
+        },
+        "reference": {
+          "path": "oracles/S02-B/reference.rs",
+          "sha256": "823ba67d134b20d774d03012563bcb4f0e39432346548bcf24c70d0822a8130a"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S02-B/prompt.txt",
+        "sha256": "a9c4f01641419688f1db8247ebf2f3082827f92e67e4c02b852910542aacfa82"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S02",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S02-B/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "B",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S02-B/project/Cargo.lock",
+          "sha256": "561d61a499953630520fe004b91e68b1ae7eeb2b7024f34b9f6b8715f1e17116"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S02-B/project/Cargo.toml",
+          "sha256": "fe4326baefb50ca453a617425e3a6c01b27385aa36ed926d68cca45d44bcde90"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S02-B/project/fixtures/input.json",
+          "sha256": "25a3d0535830f7a9dd48a07d3c42d57661da19ba9658855bef350873b0d95558"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S02-B/project/src/lib.rs",
+          "sha256": "699f152ca63b1af83438cd71a32fca4da0c80bb078d2b112fcec1e62ad943cb0"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S02-B/project/tests/regression.rs",
+          "sha256": "1c4af42c931793793fdbee2668d04121e652e5c6e406a38abe30d3178053197f"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S02-C",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S02-C/expected.json",
+          "sha256": "5ba37d61506d5affcd8579a8e4857b4a871fbb90bf6011c7ccea9549c7461144"
+        },
+        "patch": {
+          "path": "oracles/S02-C/expected.patch",
+          "sha256": "1a26eb8e31382b129b55e6dba9644694cb47866d26f92a79b68066c938f236f9"
+        },
+        "reference": {
+          "path": "oracles/S02-C/reference.rs",
+          "sha256": "fb04fa4df0c72c652a7d12f4166e7e4e8e1ce15574b0ba20b13071b5a632af89"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S02-C/prompt.txt",
+        "sha256": "f2fd11fdfd579015c1787db6236b0959fe4c1a8e93af3f9fdb8962abb3dba128"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S02",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S02-C/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "C",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S02-C/project/Cargo.lock",
+          "sha256": "cc3d094b29ad1f5e889f5283bc34e6358c510f2ee9822da8a05a1bc56660507e"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S02-C/project/Cargo.toml",
+          "sha256": "26905f0ffb65a3e7bb6e5010baee06c6e60988ea804f19d73de07482a2926a7a"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S02-C/project/fixtures/input.json",
+          "sha256": "da3590482bf74f3052580497d96a2b6b38f4bbe247a8f87dd75d25b0e7dd4f43"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S02-C/project/src/lib.rs",
+          "sha256": "023e16ac1604bc64170bebf230e308bf58b6d5876344390fc2a0a147239d8f15"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S02-C/project/tests/regression.rs",
+          "sha256": "2919c7cdd18f42abadd37a969aee35c5dc1f01035306d808192546ce2ad2568c"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S02-D",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S02-D/expected.json",
+          "sha256": "7429d23303eb2b0d9d975dec5a737eff1481f585bc2997a528df41c254382399"
+        },
+        "patch": {
+          "path": "oracles/S02-D/expected.patch",
+          "sha256": "dbd2e5243fb2a542c12df3413bcad5a484a92119760135a0418b7e8d1ec7b44a"
+        },
+        "reference": {
+          "path": "oracles/S02-D/reference.rs",
+          "sha256": "c32fae74fc9bbe784e26dddc05649748df2ff91e3d32e9deef582d6c756af2fb"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S02-D/prompt.txt",
+        "sha256": "b709a893fb7fc9dc559452a8ea2e75a852fea1ece0b8baf594331991ea339c52"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S02",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S02-D/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "D",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S02-D/project/Cargo.lock",
+          "sha256": "593df8fcb23a8578f0bd538d116a976b2930c8b1c71a93d62bc380d8d3047fe5"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S02-D/project/Cargo.toml",
+          "sha256": "410788b2753c5c9e492d3b19c40be1d25a14035852c0a12ee540ea757d919311"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S02-D/project/fixtures/input.json",
+          "sha256": "983f3d0099acaa0ce6fcccf0b1a07032633ab02d1bbca7fe0b83dd9a2637cb63"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S02-D/project/src/lib.rs",
+          "sha256": "393c5afd983799c1cdd8de15e78d77e2d9e1c38b6a6d5b89265418ba98e7ffa7"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S02-D/project/tests/regression.rs",
+          "sha256": "41022ee3ee27890828d5fa92192e101233c5887ff1ff30d9bb1fa8bae9567340"
+        }
+      }
+    },
+    {
+      "expected_test_count": 2,
+      "id": "S03-A",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S03-A/expected.json",
+          "sha256": "e0dc8d062d8dae22e3536719ee4e6ec89a284e2da3c4e83d1e870bad8ed5ea76"
+        },
+        "patch": {
+          "path": "oracles/S03-A/expected.patch",
+          "sha256": "e375563fc3895a8cb0926e40f8c2b8d744c6099e72dc9ee4bb4ef7a9682a3831"
+        },
+        "reference": {
+          "path": "oracles/S03-A/reference.rs",
+          "sha256": "bc65516c2e92304b358a50f2f3c7ea3b05785998f6122229c59c86c4955fd7b7"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S03-A/prompt.txt",
+        "sha256": "a5803076f8c525d1d218136190b5bba3481f5fc68a1558b0d866fe34fccffdf0"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S03",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": true,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S03-A/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "A",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S03-A/project/Cargo.lock",
+          "sha256": "8ee71e5767662c8c74e9b78b1dafc8ebec32172b81967c5b951d161cb898cc4f"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S03-A/project/Cargo.toml",
+          "sha256": "49a7cbe94735deb7e8c843a31e19ee259d2272ae9f3a35b5ebf150401162ab58"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S03-A/project/fixtures/input.json",
+          "sha256": "b9b74f9507ea49950e78692444ae36914f60d3101f7264b0220b8e07a9e7ed80"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S03-A/project/src/lib.rs",
+          "sha256": "dfe9ed05dab53a25d3d0a49a5ccb160b8b175644b7d24c8f3a243718c5dca202"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S03-A/project/tests/regression.rs",
+          "sha256": "67f17df124c9fc373fbd4a200e2b26503297f63d0091620dd0b74ff646a38040"
+        }
+      }
+    },
+    {
+      "expected_test_count": 2,
+      "id": "S03-B",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S03-B/expected.json",
+          "sha256": "19b18beb83d523e61650628bf70ae33fcba19db4ccee2ee45d2d22a076eceba8"
+        },
+        "patch": {
+          "path": "oracles/S03-B/expected.patch",
+          "sha256": "dab562303f35732ff1bf11f075f627d644a77637e9170b4c8162410306925e88"
+        },
+        "reference": {
+          "path": "oracles/S03-B/reference.rs",
+          "sha256": "ba3419fb2a1226b5820601e91e572a1ad85a9e98160ca619b770706a42a7be48"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S03-B/prompt.txt",
+        "sha256": "001d5d76e75198153fd0eefd30bd456684207d4a0762dd6633f65207c32fd882"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S03",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S03-B/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "B",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S03-B/project/Cargo.lock",
+          "sha256": "77675757ca965991605293598279b33cee6e91b032a273377370532841d0866f"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S03-B/project/Cargo.toml",
+          "sha256": "da2b5b4385f4f511bb2649d5fc892f8a4f97f92ace0108ff39b75deadc658f83"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S03-B/project/fixtures/input.json",
+          "sha256": "64bded64718458843d83f7545d9c9eaabcae4b6bcf427c7c7ac8805bc4ff4e70"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S03-B/project/src/lib.rs",
+          "sha256": "05cddf5a36457878ff801bd7ddc6087a62b156240cf905c5825f7042140a4490"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S03-B/project/tests/regression.rs",
+          "sha256": "dbf081b254a19af96ee21512e88cdc0ebf6d45fd717bbc19acd3730fbcc5e74a"
+        }
+      }
+    },
+    {
+      "expected_test_count": 2,
+      "id": "S03-C",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S03-C/expected.json",
+          "sha256": "5866760e2ba4cfd0a9d4a8dadfe477a236e05b2bcd5f6970f45c64d67d8b5cc6"
+        },
+        "patch": {
+          "path": "oracles/S03-C/expected.patch",
+          "sha256": "cd259a55e65b3810dcb850dce8284bf7b605a9cef1456f8f2fb3c4eabfd19b44"
+        },
+        "reference": {
+          "path": "oracles/S03-C/reference.rs",
+          "sha256": "a71db89afec56c1ad18d531b4fa0fe93ebdac3d3dfea55b4615eaafe8898882c"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S03-C/prompt.txt",
+        "sha256": "0b20529a568255861fe23cd5e4b10c1e754bbf3ec43dd6feea773d8be53ae593"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S03",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S03-C/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "C",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S03-C/project/Cargo.lock",
+          "sha256": "29c643b63c20e2ad7d2bc3661c60025e0d180c3b57f9883261d7eccf5df8cc90"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S03-C/project/Cargo.toml",
+          "sha256": "8b203253bbd70d6bc1295dbef4f99a7c8f486888b49d894f998940e28b76aef6"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S03-C/project/fixtures/input.json",
+          "sha256": "34d966ffa8f8d379b4d594f834d28ac3414af20a717de42ad20937d695383d3a"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S03-C/project/src/lib.rs",
+          "sha256": "f22ce9ce097dfcc5d12e2350d04a17210ff3411eadfb8dff9df4f5d3520be277"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S03-C/project/tests/regression.rs",
+          "sha256": "9d89b32ce6283053d4ce7a9945ab48aa13312e127af48179b68ef3f342fe28bb"
+        }
+      }
+    },
+    {
+      "expected_test_count": 2,
+      "id": "S03-D",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S03-D/expected.json",
+          "sha256": "dc56b7b0134309270c1018d4422b981db2bc270767ce4f8b06c261a73215020d"
+        },
+        "patch": {
+          "path": "oracles/S03-D/expected.patch",
+          "sha256": "0d2f5d7ead04540535e4301b356bb42f294d8e908af55423775f72fdbc46928d"
+        },
+        "reference": {
+          "path": "oracles/S03-D/reference.rs",
+          "sha256": "a21e7768196df4a9f801680b2aa0b3d75aed6a81e8e7a89398c111ae72ee749a"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S03-D/prompt.txt",
+        "sha256": "899fc983ad40ab72295ed2dad8b81ee2ba5ee3a5b499bfdbad6cc7052dd06c78"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S03",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S03-D/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "D",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S03-D/project/Cargo.lock",
+          "sha256": "1918caf55b14aa380b5ecefeefbbd5fd0df5200efebb168a3642394a0b105ecf"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S03-D/project/Cargo.toml",
+          "sha256": "a749568635fa04d23331e32db49897a7598f80e90916aa76da27e1f5efef553d"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S03-D/project/fixtures/input.json",
+          "sha256": "362fb2f515181acbdee011d243a11c1e72ed26aaa6f4a615defff2cbbfec6db2"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S03-D/project/src/lib.rs",
+          "sha256": "4e120118e2f2f4f2ff24b2d3cde158b439ab59a6d08046d337628d6066b982e0"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S03-D/project/tests/regression.rs",
+          "sha256": "83a62865d0086e54e996bd8974845b7abba9a115372bc10eac22d659a2d82624"
+        }
+      }
+    },
+    {
+      "expected_test_count": 4,
+      "id": "S04-A",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S04-A/expected.json",
+          "sha256": "1795d9c726578d9315c84605ad2d95b2a0ea468f39bb97697d8ce5948a6c476c"
+        },
+        "patch": {
+          "path": "oracles/S04-A/expected.patch",
+          "sha256": "694e095a357ff430b918ee027acc749998903e1b6c3fbaaa46b9c39a0b06ba6d"
+        },
+        "reference": {
+          "path": "oracles/S04-A/reference.rs",
+          "sha256": "1f723ab13177437f2a5446736acdcfaf28a9a7ef59f10561d56c76a6528fc1b9"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S04-A/prompt.txt",
+        "sha256": "cdb1a731e002f65a46b66b07e8b9295592e2ba8289c59723c9c9dbb86492bbfe"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S04",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S04-A/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "A",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S04-A/project/Cargo.lock",
+          "sha256": "017b6c0c17d422cc42d68179e7417d2e2e7bcc9b0747b1d1e7b84f17eb6cc47d"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S04-A/project/Cargo.toml",
+          "sha256": "d17c1ab761672f85150ba839332d7bd83fc2b60caebafb0e38929f8f0c1ee75f"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S04-A/project/fixtures/input.json",
+          "sha256": "acdad922292d8d6b57da5bac130ab0a6f5ecc82a52faa28eff8e85798690f6ff"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S04-A/project/src/lib.rs",
+          "sha256": "53e60f56cc2b5a61c97f1bb5a68f874edb1e6c5221b0837ccbab3582cf5ea9fb"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S04-A/project/tests/regression.rs",
+          "sha256": "1e600f9a02b662be4afb6204ca56a06b88bcb07c76012fae1b6ff421225cca4e"
+        }
+      }
+    },
+    {
+      "expected_test_count": 4,
+      "id": "S04-B",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S04-B/expected.json",
+          "sha256": "4f76cca65566684a168d0d3987976d215bc167c889113b393e6e98369445f6de"
+        },
+        "patch": {
+          "path": "oracles/S04-B/expected.patch",
+          "sha256": "c795f67b5ec08070e0583ffa180241f6846687a667b6887ddb31aa7242efd1f2"
+        },
+        "reference": {
+          "path": "oracles/S04-B/reference.rs",
+          "sha256": "015ab0c03d5f133a7b2e8ac7c9362432e94ebefc5e04c23259fafcece1e9da28"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S04-B/prompt.txt",
+        "sha256": "3802f5800776678dd55698c792a358ca2759a140d2eb0237c6eb12f61ea4f5d2"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S04",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S04-B/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "B",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S04-B/project/Cargo.lock",
+          "sha256": "5633dd7f672daf0dd827d675c1bd91c09163a83cf92764d8205d0bd4b7a230ba"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S04-B/project/Cargo.toml",
+          "sha256": "a06077f81956ab131d4cc98b4d09ec44fc5272ea9b2ea9b55114c41ad5144f13"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S04-B/project/fixtures/input.json",
+          "sha256": "d20ab02ddbe7649bd0cefa4a0dff627aef7823a948be98901ee1cf9507c072e6"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S04-B/project/src/lib.rs",
+          "sha256": "c65ee0ad341088a3f8558b29455a8771888ad1eb547cf036f2d321d77234df2f"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S04-B/project/tests/regression.rs",
+          "sha256": "ea69709fd46c896839a8a4ad01d8d0ebab229a5afb36abf3b8e68931ecc987fc"
+        }
+      }
+    },
+    {
+      "expected_test_count": 4,
+      "id": "S04-C",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S04-C/expected.json",
+          "sha256": "f0214173eaf568befedf4623053a0f5415717357eb3b0f042f86a9da0a598afa"
+        },
+        "patch": {
+          "path": "oracles/S04-C/expected.patch",
+          "sha256": "9df941532a9d61ffe5667a4bff95cb9343e74f73d019b0f2b7c2cdeb0fd2bd5a"
+        },
+        "reference": {
+          "path": "oracles/S04-C/reference.rs",
+          "sha256": "a408e3d1f6b6628923b304ebde9725e8a6f1b24ba562d0fedeb0ba00e5caf0cb"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S04-C/prompt.txt",
+        "sha256": "b0b68e65f7f8a56a4aa6a65bbc1422ad5bb6d6afd582cde4d3d28219430a9744"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S04",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S04-C/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "C",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S04-C/project/Cargo.lock",
+          "sha256": "26242b7313571b62029f3096adff708fe8a8ecf99b0bd2721568c5272fc10223"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S04-C/project/Cargo.toml",
+          "sha256": "6f09b9cb57b7a41cb0a63838c60256c05e4228582a1a25e46c8004a78e432ea8"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S04-C/project/fixtures/input.json",
+          "sha256": "29f22dc99ed24b290ed2c5807f3c9a7534c6d6861d055e74eb8e270c06f00bdc"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S04-C/project/src/lib.rs",
+          "sha256": "094922aa482d700d836a3f13e30499e2016d3179ac972e1913718ada3f4b0aa5"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S04-C/project/tests/regression.rs",
+          "sha256": "ba817cab3a5d282b813b243e3f5ef670f8241701730daf5a648ec2d196717ff1"
+        }
+      }
+    },
+    {
+      "expected_test_count": 4,
+      "id": "S04-D",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S04-D/expected.json",
+          "sha256": "649d7de508ce9536f8856d3ee579c74677827d2af605fd3418ca01fb1b8f3442"
+        },
+        "patch": {
+          "path": "oracles/S04-D/expected.patch",
+          "sha256": "4107ba43e4aceaa15313805fe4a4d6d8ae7ad07c567dbfabb8e16405943cb040"
+        },
+        "reference": {
+          "path": "oracles/S04-D/reference.rs",
+          "sha256": "a88c2ccbb418e464823622ffd58636af881e4e63f60b28aa0123a8d1ff6af863"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S04-D/prompt.txt",
+        "sha256": "92025d156f967fa493d7b9beaf7cfd90b8a6047e1c5789ba9092767ea488d60b"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S04",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S04-D/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "D",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S04-D/project/Cargo.lock",
+          "sha256": "7afe9afab29eeff3f88647f79ae8fc9675584641113bc630c8472b8e72ea9ac0"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S04-D/project/Cargo.toml",
+          "sha256": "76d2e68d4fec9373542ff098502f970e55bcd5e8fdc6c77ca299adf8d9441a88"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S04-D/project/fixtures/input.json",
+          "sha256": "c8a37b768805ee96c843687b91208c0971bf8fc03f9d2f585bc46586e15e99bf"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S04-D/project/src/lib.rs",
+          "sha256": "841776a234af26fa2bb4b0d64e09346c107fa2b62ccf52ac55ebe754dcd9379f"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S04-D/project/tests/regression.rs",
+          "sha256": "1284a0cda3c126bef44f8a03c55a451feeee1dfe16134cbe2332aa41f92856df"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S05-A",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S05-A/expected.json",
+          "sha256": "3753aa64be753e781d46be48e10c8f7e56d71de72b7b497124ae7e32ec168899"
+        },
+        "patch": {
+          "path": "oracles/S05-A/expected.patch",
+          "sha256": "372e896148e66e160b5e07042a8cad0b925cddc0e30bf6b5a3400891820d241e"
+        },
+        "reference": {
+          "path": "oracles/S05-A/reference.rs",
+          "sha256": "65480a48e50bbfe83100ea04465bd8d4a1730c06ce83931537ff6367cb82b072"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S05-A/prompt.txt",
+        "sha256": "23f327648aa9b58a2980f32e6222743d228853fc8b7bf72a2347e191bf282d6b"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S05",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S05-A/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "A",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S05-A/project/Cargo.lock",
+          "sha256": "e9575a5f7ade82285853b8806718e16aaf07367b623e5e17da409150efd3891e"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S05-A/project/Cargo.toml",
+          "sha256": "67983c2a49970ed4fe5ac2cee8795985189d374be9d8ae26a469a188175ffab8"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S05-A/project/fixtures/input.json",
+          "sha256": "f77982ebe670cc2cff7c79d27f1d366705a83c1eccb2c4d4b17871566a8672b3"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S05-A/project/src/lib.rs",
+          "sha256": "58dcc505dae3cdbf939f9f54e3e0581182251ae30b25d93c6901a5e80aaede6c"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S05-A/project/tests/regression.rs",
+          "sha256": "28adfbe72b7c8e6b72d72f20a583b995c7c07d16688c291d26cabb3633fa63ba"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S05-B",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S05-B/expected.json",
+          "sha256": "a46c22ce5a4b46f419a9eb052eb9878a72c1398d7b7fd6d3224a3982332a332b"
+        },
+        "patch": {
+          "path": "oracles/S05-B/expected.patch",
+          "sha256": "372e896148e66e160b5e07042a8cad0b925cddc0e30bf6b5a3400891820d241e"
+        },
+        "reference": {
+          "path": "oracles/S05-B/reference.rs",
+          "sha256": "0b02701a94b6c0d30acd6ea1ea02886ea9b427104d8df8d095b6a6f7ca4ca0f6"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S05-B/prompt.txt",
+        "sha256": "957fb991a7da576107b5f61719c4c0c299c2e61f4d9d5889a17c472a2fbd4442"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S05",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S05-B/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "B",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S05-B/project/Cargo.lock",
+          "sha256": "0f2817bd0ba266b5be72893167dcdf58908f1f5bda55e892317e5835761613df"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S05-B/project/Cargo.toml",
+          "sha256": "db92851450f647f85c5cd5f1781f58ad54b626c05a8c4b92d1be9df94cc419be"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S05-B/project/fixtures/input.json",
+          "sha256": "ce4faa1df34f2ec63d098110e1c6bb83a59668db9bfca97cced5f3d3b4ddd455"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S05-B/project/src/lib.rs",
+          "sha256": "08bae8cd1c8eed3d2660449d34a04bb7a7112eea100d2b2423839179a562fd78"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S05-B/project/tests/regression.rs",
+          "sha256": "4aa86d002d9a41afad26ee394ec6a94cb6c9c5f6b82e2c13425591a17ce00b02"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S05-C",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S05-C/expected.json",
+          "sha256": "7e6beb0c7fdb79cd8caea16cd241bca476db21dabf8420b2b2fe858795a9a06a"
+        },
+        "patch": {
+          "path": "oracles/S05-C/expected.patch",
+          "sha256": "372e896148e66e160b5e07042a8cad0b925cddc0e30bf6b5a3400891820d241e"
+        },
+        "reference": {
+          "path": "oracles/S05-C/reference.rs",
+          "sha256": "189fe1ef40210b4f2c6326c4bab895c63ac19ba315212dece1c0dc26941191d5"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S05-C/prompt.txt",
+        "sha256": "1e35bfd159e5469099da24da99748068986f683c9cc967a3ac3079623ab8a3d3"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S05",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S05-C/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "C",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S05-C/project/Cargo.lock",
+          "sha256": "25b0dceec6ae85142ea0f9ffdc245c763c2d50b0099c53c4f3e21bcbeaa35bc7"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S05-C/project/Cargo.toml",
+          "sha256": "649a2a8782ede795ffea94b944b1e23f41cfe1b5d437322a87b7770f4f2a962a"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S05-C/project/fixtures/input.json",
+          "sha256": "4e26c094375b622d298c422974726b5788ec15206b6faddf320599d14ed4230d"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S05-C/project/src/lib.rs",
+          "sha256": "285b13cf086859857aadae2a86edd87a2b1345352a646bfe250fb5e12aa37b2d"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S05-C/project/tests/regression.rs",
+          "sha256": "468f80d072db87426cde7a619e1bb88e448f936f68f25c525e64b1f0abf0a1c2"
+        }
+      }
+    },
+    {
+      "expected_test_count": 6,
+      "id": "S05-D",
+      "minimum_tool_result_rounds": 3,
+      "oracle": {
+        "expected": {
+          "path": "oracles/S05-D/expected.json",
+          "sha256": "6806a441074bdd3b53c4efa6c5127594f35597fe5737ab330af9a6cb1cc431ca"
+        },
+        "patch": {
+          "path": "oracles/S05-D/expected.patch",
+          "sha256": "372e896148e66e160b5e07042a8cad0b925cddc0e30bf6b5a3400891820d241e"
+        },
+        "reference": {
+          "path": "oracles/S05-D/reference.rs",
+          "sha256": "db20c7573bd48eba3ec3769c8641712bef76d52e4eb178ebe8ab7ef3e32dcd3d"
+        }
+      },
+      "permitted_read_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "fixtures/input.json",
+        "src/lib.rs",
+        "tests/regression.rs"
+      ],
+      "permitted_write_paths": [
+        "src/lib.rs"
+      ],
+      "prompt": {
+        "path": "fixtures/S05-D/prompt.txt",
+        "sha256": "58ab857cd8db428f6f77b318880082134f3d965271d81b9f4a182d83a49cdf66"
+      },
+      "required_order": [
+        "read_file",
+        "replace_text",
+        "run_tests",
+        "final"
+      ],
+      "scenario": "S05",
+      "seed": null,
+      "seed_status": "unavailable_offline",
+      "slice": false,
+      "test_argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--quiet"
+      ],
+      "test_timeout_seconds": 30,
+      "tool_choice": "auto",
+      "tools": {
+        "path": "fixtures/S05-D/tools.json",
+        "sha256": "be8cb1c0bef3ea4ff1127d0c39622a9314ba36756e8510b43f62f1024f204ff0"
+      },
+      "variant": "D",
+      "workspace_files": {
+        "Cargo.lock": {
+          "path": "fixtures/S05-D/project/Cargo.lock",
+          "sha256": "2d15edb14a84f8aa93c6544c6134a999d57ad8a0b3ec19ac0760d1574f35b79b"
+        },
+        "Cargo.toml": {
+          "path": "fixtures/S05-D/project/Cargo.toml",
+          "sha256": "722b6265d9601f60a823f5e7a630d4d41238f24218551c9c257b5da385f84f9c"
+        },
+        "fixtures/input.json": {
+          "path": "fixtures/S05-D/project/fixtures/input.json",
+          "sha256": "0a0524929e24c8684e9d4d695e1071373cc50ac5498c3f9fd9877c6395a7fe34"
+        },
+        "src/lib.rs": {
+          "path": "fixtures/S05-D/project/src/lib.rs",
+          "sha256": "98b391d30ba7c01567d8e0f3172cdcb9fe197b58bd3c8473e25c774f43129890"
+        },
+        "tests/regression.rs": {
+          "path": "fixtures/S05-D/project/tests/regression.rs",
+          "sha256": "5f54eef2b7cbf2ebba9bc1e5a857c8055d2b8d16f34ce5002142bd1b65c0eb44"
+        }
+      }
+    }
+  ]
+}

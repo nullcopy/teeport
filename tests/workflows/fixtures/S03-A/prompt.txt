@@ -1,0 +1,5 @@
+Synthetic Rust repair S03-A.
+
+Correct ascending record sorting by k. Keep equal-key input order stable and preserve every complete record, including id and payload.
+
+Read fixtures/input.json and src/lib.rs using read_file. Repair src/lib.rs using replace_text, then call run_tests. Only src/lib.rs may change; all tests and fixtures are immutable. Use at least three separate tool-call/result rounds before your final answer: read, patch, test, in that order. Several calls in one assistant turn count as one round. Do not claim success unless run_tests passes after the last edit. Finish with a brief accurate summary of the repair and test result. Tools cannot access other paths, run arbitrary commands, or use the network.

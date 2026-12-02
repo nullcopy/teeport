@@ -1,0 +1,28 @@
+{
+  "anchor": [
+    "Hello World",
+    "hello-world"
+  ],
+  "regressions": [
+    [
+      "  RED___fox!!  ",
+      "red-fox"
+    ],
+    [
+      "A--B__C",
+      "a-b-c"
+    ],
+    [
+      "",
+      ""
+    ],
+    [
+      "a9",
+      "a9"
+    ],
+    [
+      "caf\u00e9 NOTES",
+      "caf-notes"
+    ]
+  ]
+}

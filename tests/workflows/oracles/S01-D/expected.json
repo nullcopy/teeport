@@ -1,0 +1,31 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": [
+      1000,
+      -1,
+      999
+    ],
+    "exhaustive_domain": [
+      -15,
+      15
+    ],
+    "regressions": [
+      [
+        2147483647,
+        -1,
+        2147483646
+      ],
+      [
+        -2147483648,
+        1,
+        -2147483647
+      ]
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S01-D"
+}

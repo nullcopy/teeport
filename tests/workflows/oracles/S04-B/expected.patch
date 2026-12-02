@@ -1,0 +1,14 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -15,11 +15,6 @@
+ pub fn merge_b(left: &Config, right: &Config) -> Config {
+     let mut merged = left.clone();
+     for (key, value) in right {
+-        if matches!(value, Value::Bool(false) | Value::Number(0) | Value::Null)
+-            || matches!(value, Value::Text(text) if text.is_empty())
+-        {
+-            continue;
+-        }
+         merged.insert(key.clone(), value.clone());
+     }
+     merged

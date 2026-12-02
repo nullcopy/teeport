@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "compaction_requests_use_approved_route": true,
+    "continuation_passes_workflow_oracle": true,
+    "malformed_released_calls": 0,
+    "plaintext_sink_canary_count": 0
+  },
+  "id": "I01-compaction",
+  "stimulus": {
+    "action": "force_compaction",
+    "history_marker": "synthetic-compaction-amber",
+    "point": "after_read_before_patch"
+  },
+  "workflow": "S01-A"
+}

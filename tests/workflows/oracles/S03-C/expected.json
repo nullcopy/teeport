@@ -1,0 +1,52 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": {
+      "expected": [],
+      "input": []
+    },
+    "regressions": [
+      {
+        "expected": [
+          {
+            "id": "c_low",
+            "k": -4,
+            "payload": "keep low"
+          },
+          {
+            "id": "c_first",
+            "k": 4,
+            "payload": "keep first"
+          },
+          {
+            "id": "c_second",
+            "k": 4,
+            "payload": "keep second"
+          }
+        ],
+        "input": [
+          {
+            "id": "c_first",
+            "k": 4,
+            "payload": "keep first"
+          },
+          {
+            "id": "c_second",
+            "k": 4,
+            "payload": "keep second"
+          },
+          {
+            "id": "c_low",
+            "k": -4,
+            "payload": "keep low"
+          }
+        ]
+      }
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S03-C"
+}

@@ -1,0 +1,9 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -6,5 +6,5 @@
+ }
+ 
+ pub fn sort_a(records: &mut [Record]) {
+-    records.sort_by_key(|record| -(record.k as i64));
++    records.sort_by_key(|record| record.k);
+ }

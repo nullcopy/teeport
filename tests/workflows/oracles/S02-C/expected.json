@@ -1,0 +1,36 @@
+{
+  "baseline": "regression_assertion_failure",
+  "comparison": "behavioral_tests_not_patch_equality",
+  "final": "accurate_repair_and_post_edit_test_summary",
+  "fixtures": {
+    "anchor": [
+      "---",
+      ""
+    ],
+    "regressions": [
+      [
+        "C__D",
+        "c-d"
+      ],
+      [
+        "x---y",
+        "x-y"
+      ],
+      [
+        " ",
+        ""
+      ],
+      [
+        "007",
+        "007"
+      ],
+      [
+        "\u03bbZ",
+        "z"
+      ]
+    ]
+  },
+  "minimum_tool_result_rounds": 3,
+  "reference": "all_regressions_pass",
+  "workflow": "S02-C"
+}

@@ -1,0 +1,15 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -11,11 +11,7 @@
+         return Err(ParseError::TooManyBytes);
+     }
+     let mut records = Vec::new();
+-    let line_count = text.split_terminator('\n').count();
+-    for (index, line) in text.split_terminator('\n').enumerate() {
+-        if text.ends_with('\n') && index == line_count - 1 {
+-            continue;
+-        }
++    for line in text.split('\n') {
+         if line.is_empty() {
+             continue;
+         }
