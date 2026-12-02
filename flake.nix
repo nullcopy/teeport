@@ -1,0 +1,53 @@
+{
+  description = "Teeport development and offline component checks";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/1ec21f6ee4970c41e0824c539c52a50e91fab898";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay/5543c39be2dcdd4e126736a764789e7ed7af4f74";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { self, nixpkgs, rust-overlay }:
+    let
+      system = "x86_64-linux";
+      pkgs = import nixpkgs {
+        inherit system;
+        overlays = [ rust-overlay.overlays.default ];
+      };
+      toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+      rustPlatform = pkgs.makeRustPlatform {
+        cargo = toolchain;
+        rustc = toolchain;
+      };
+    in
+    {
+      devShells.${system}.default = pkgs.mkShell {
+        packages = [ toolchain pkgs.python3 pkgs.pkg-config ];
+      };
+
+      checks.${system} = {
+        components = rustPlatform.buildRustPackage {
+          pname = "teeport-components";
+          version = "0.1.0";
+          src = pkgs.lib.cleanSource self;
+          cargoLock.lockFile = ./Cargo.lock;
+          doCheck = true;
+          strictDeps = true;
+          meta.license = pkgs.lib.licenses.agpl3Plus;
+        };
+
+        documentation = pkgs.runCommand "teeport-documentation" {
+          nativeBuildInputs = [ pkgs.python3 ];
+          src = pkgs.lib.cleanSource self;
+        } ''
+          cp -r "$src" source
+          chmod -R u+w source
+          cd source
+          python3 scripts/check_docs.py
+          touch "$out"
+        '';
+      };
+    };
+}
