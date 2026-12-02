@@ -195,6 +195,8 @@ unlimited/null sentinel. Durations are positive integer milliseconds.
 | `schema_nodes`, `schema_nodes_per_tool`, `schema_depth`, `schema_validation_steps` | 16384 aggregate, 1024, 32, 100000 per call |
 | `schema_properties`, `schema_collection_entries`, `schema_reference_edges`, `schema_reference_hops` | 128 per object schema, 128 per enum/combiner/prefixItems, 64 per tool, 32 |
 | `argument_bytes`, `argument_depth`, `argument_nodes` | 65536 per argument object, 32, 4096 |
+| `schema_string_bytes`, `argument_string_bytes`, `argument_container_entries` | 8192 per decoded schema string/key, 65536 per decoded argument string/key, 128 |
+| `number_token_bytes`, `number_mantissa_digits`, `number_exponent_abs` | 256, 64, 64 |
 | `transcript_bytes`, `context_tokens`, `default_output_tokens`, `output_tokens` | 1048576 including codec instruction, 32768, 4096, 8192 |
 | `upstream_bytes`, `plaintext_bytes`, `local_response_bytes` | 16777216, 1048576 across decrypted channels, 33554432 |
 | `http_frame_bytes`, `sse_event_bytes`, `sse_line_bytes`, `sse_events`, `replay_chunk_bytes` | 1048576, 2097152, 2097152, 16384, 16384 |
@@ -212,8 +214,9 @@ Read headers/bodies incrementally and bound pre-auth connections; declared
 Content-Length is not the sole bound. Count full SSE events across arbitrary
 HTTP fragmentation, with bounded line accumulation. Bound HTTP decompression
 or request identity upstream; compressed bytes never evade decoded limits.
-Schema evaluation must have bounded steps and no remote references or unsafe
-regular-expression evaluation. Cap pending releases under the same request
+Schema compilation/evaluation must pass the codec's conservative
+`schema_validation_steps` preflight and numeric-domain checks, with no remote
+references or unsafe regular-expression evaluation. Cap pending releases under the same request
 permit; do not free a permit at upstream EOF.
 
 This table is the single source of configurable limits for the API, codec, and

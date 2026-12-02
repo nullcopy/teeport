@@ -58,10 +58,13 @@ verification works attempt fresh admission, then the bounded live slice.
 | Task | Dependencies | Component and paths | Deliverable and acceptance |
 | --- | --- | --- | --- |
 | P2-01 | G1 | Workspace manifests/locks and shared interfaces | Minimal Rust workspace and reproducible offline test entry points; reviewer confirms pins, no patched cryptography and no public admission constructor |
-| P2-02 | P2-01; approved dependency design | `src/verification/`, `tests/attestation/`, scoped synthetic fixtures | Real pinned Intel/NVIDIA verification, legacy nonce/key claims and scoped findings; V02/V04 positives and negatives including invalid-CRL regression; independent SEC reproduction |
+| P2-01a | P2-01 | Dependency and configuration fixtures | DEPS-LOCK and DEPS-CONFIG-CLOCK: clean Rust 1.88 closure, exact features/licenses, typed TOML rejection and effective read-only clock-query behavior |
+| P2-01b | P2-01a | Canonicalization/schema fixtures | DEPS-JCS and DEPS-SCHEMA: independent RFC/decimal vectors, actual compiler/meta-schema preflight bounds, preserved supported dialect and built-in OpenCode schema inventory |
+| P2-01c | P2-01a | Verifier helper packaging and fixtures | DEPS-BOOT and DEPS-NVIDIA: selected dstack/NVAT closures, bounded private IPC, no runtime image fetching, signed-claim mapping and negative relationship fixtures |
+| P2-02 | P2-01c; approved dependency design | `src/verification/`, `tests/attestation/`, scoped synthetic fixtures | Real pinned Intel/NVIDIA verification, legacy nonce/key claims and scoped findings; V02/V04 positives and negatives including invalid-CRL regression; independent SEC reproduction |
 | P2-03 | P2-01; P2-02 claims interface | `src/policy/`, `tests/policy/`, reviewed policy data | Versioned provenance-backed approvals and admission/expiry/cache scope; V03 zero-dispatch negatives and functional fixture positive; SEC review; no invented route evidence |
 | P2-04 | P2-01; P1-03 | `src/protocol/`, `tests/protocol/` | Legacy seal/open, fixed transport origins, bounded stream parser and request-local keys; V06/V07/V09 independent vectors/adversaries; CRYPTO review |
-| P2-05 | P2-01; P1-03 | `src/codec/`, `tests/codec/` | Transcript/field/tool/schema validation and independent oracles; V05/V08 complete accepted-field canaries, no execution/network; CODEC review |
+| P2-05 | P2-01b; P1-03 | `src/codec/`, `tests/codec/` | Transcript/field/tool/schema validation and independent oracles; V05/V08 complete accepted-field canaries, no execution/network; CODEC review |
 | P2-06 | P2-02–P2-05 | `tests/slice/`, test-only slice entry point | Wire real components through typed admission to fake transport; V03 dispatch counters on all failures, V07 no partial release and actual approved-fixture success; independent security/integration review |
 | P2-07 | P2-06 and approved route/evidence/budget | Versioned suite and sanitized slice evidence | Freeze S01–S03 fixtures/oracles; independently approve fresh actual route; bounded V13 run; all three workflows ≥3 rounds, no malformed release; QA/SEC independent verification |
 

@@ -26,6 +26,7 @@ integration, and NixOS package are not implemented or qualified. The
 - [Encrypted transcript codec](decisions/0002-encrypted-transcript-codec.md)
 - [Buffered local API](decisions/0003-buffered-local-api.md)
 - [Integrated serial profile](decisions/0004-integrated-serial-profile.md)
+- [Bounded schema evaluation](decisions/0005-bounded-schema-evaluation.md)
 
 ## Reading a security result
 

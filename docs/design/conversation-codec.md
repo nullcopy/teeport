@@ -35,12 +35,27 @@ Public metadata is carried separately from sensitive normalized values.
 ## Deterministic representation
 
 All JSON parsing rejects duplicate members, invalid UTF-8, unpaired surrogate
-escapes, nonfinite numbers and trailing bytes. Accept only I-JSON numbers:
-integers within ±(2^53−1), other finite IEEE-754 values. Do not silently round
-larger integer literals. Canonicalization is RFC 8785 JCS without Unicode
+escapes, nonfinite numbers and trailing bytes. Preserve original number tokens
+until the numeric-domain checks below pass. Integers must be within ±(2^53−1);
+other numbers must convert to finite IEEE-754 values and retain their exact
+decimal value after RFC 8785 serialization. Do not silently round a schema,
+argument or annotation number into a different mathematical value.
+
+Every numeric token is bounded by `number_token_bytes`, `number_mantissa_digits`
+and `number_exponent_abs` in the [limit table](local-api.md#finite-limits).
+Compare the original token with its JCS spelling as normalized decimal tuples:
+sign, coefficient without leading/trailing zeroes, and base-10 exponent adjusted
+for fractional/trailing digits. All zero spellings normalize to zero. This is a
+bounded lexical round-trip check, not an alternative schema evaluator.
+`1`, `1.0` and `1e0` are equivalent; `0.1` and `-0.2` are accepted;
+`0.100000000000000005` and `9007199254740993` reject. Strings containing numbers
+remain strings and are not subject to numeric-token checks.
+
+Canonicalization uses the selected RFC 8785 library without Unicode
 normalization; string scalar values and array order remain unchanged.
 Canonical output is UTF-8 without BOM or trailing newline. Tool argument input
-strings are parsed once as JSON objects, then canonically serialized.
+strings are parsed once as JSON objects, validated from original numeric tokens,
+then canonically serialized. Recheck generated arguments before local release.
 
 For the same validated input and limits, normalization and encrypted plaintext
 are deterministic. Ciphertext, request-local reply keys and locally generated
@@ -256,9 +271,10 @@ unevaluated/dependent properties and remote references. Do not treat unknown
 assertions as annotations. Reject malformed keyword types, inconsistent
 min/max bounds and invalid schemas before encryption. Keyword-bearing objects
 under instance-valued annotations/const/enum are data, not recursive schemas.
-Use finite exact decimal arithmetic for numeric assertions over accepted
-canonical numbers, or an equivalently tested pinned validator; do not make
-binary floating `multipleOf` approximations into acceptance decisions.
+Use the selected unmodified `jsonschema 0.64.0` engine with `arbitrary-precision`
+and original numeric tokens for numeric assertions. The JCS round-trip check
+must pass for every schema/instance number. Do not make binary floating
+`multipleOf` approximations into acceptance decisions.
 
 `$ref` is only `#` or a JSON Pointer fragment beginning `#/`, resolved inside
 that tool's parameters document after JSON Pointer `~0`/`~1` decoding. Reject
@@ -268,13 +284,54 @@ reference graph, reject all cycles including self-reference, and count
 expanded validation work before accepting. `$ref` siblings have draft 2020-12
 conjunctive semantics; they are not ignored.
 
+### Preflight work bound
+
 Schema/argument ceilings and their configuration keys are defined once in the
 [local API limit table](local-api.md#finite-limits). Count schema nodes both
-per tool and in aggregate. `schema_validation_steps` bounds
-`(schema-node, instance-node)` visits per call, including combiners and
-references; exceeding it is a failure, not a partial pass.
-Bound annotation/default/example bytes in the schema total. A future broader
-dialect requires versioned tests and qualification, not opportunistic leniency.
+per tool and in aggregate, including annotations/defaults/examples/enum/const
+data in byte/value-node limits. Bound decoded strings and container entries.
+
+The engine has no general steps/fuel API. `schema_validation_steps` is a
+**conservative preflight charge**, not an interruptible internal counter.
+Before compiling, construct the schema-application graph: edges include each
+applicator's child schemas and local-reference targets, including `$ref`
+siblings. Reject cycles in this combined graph, not just cycles among `$ref`
+edges. Definitions are resources, not automatically applied assertions.
+Check all definitions even if unused; every compiled resource has a bound.
+
+Compute logical reference expansion counts by a bounded topological traversal,
+counting shared targets once **per incoming expansion path**, without allocating
+an expanded schema. Count all combiner branches and both possible object/array
+subschema paths; never assume short-circuit success. Include unused resource
+roots in the compilation total. Checked arithmetic saturates to rejection.
+The expanded counts are `K` (keyword occurrences), `R` (property/required names),
+`E` (enum/const value nodes), and `U` (`uniqueItems:true` occurrences). Expanded
+depth must also fit `schema_depth`. Reject before compilation if
+`C = 1 + K + R + E` exceeds `schema_validation_steps`.
+
+For each candidate argument object, count `N` total JSON value nodes and:
+
+```text
+Q = sum over every array a in the instance:
+      len(a) * (len(a) - 1) / 2 * (1 + subtree_value_nodes(a))
+V = C * (1 + N) + U * Q
+```
+
+Reject before engine evaluation if `V` exceeds `schema_validation_steps`.
+This overcharges every expanded keyword/name and enum/const operand against
+the whole instance, plus worst-case pairwise deep comparisons for uniqueness.
+String and exact-number primitive costs have separate finite input bounds.
+Use only the engine's boolean validation API, not full error/evaluation trees.
+Set the draft explicitly, install a deny-all retriever, and disable resolver
+features. A timeout around uncancellable synchronous work is not a work bound.
+
+The selected built-in meta-schema, compilation and validation paths must pass
+the DEPS-SCHEMA source/fixture qualification against these bounds before use.
+The fixed meta-schema's overhead is included in the compiler's measured
+resource reservation; `C`/`V` are semantic charges, not CPU instruction counts
+or wall-clock guarantees. A failure to justify an engine path blocks the
+component; it does not authorize ignoring constraints or patching the engine.
+See [decision 0005](decisions/0005-bounded-schema-evaluation.md).
 
 ## Strict output grammar and channel disposition
 
