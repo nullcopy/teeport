@@ -1,0 +1,91 @@
+{
+  "entries": [
+    {
+      "acquired_lower": 1796233161,
+      "acquired_upper": 1796233165,
+      "checks": {
+        "complete_base_direct_crl": "not_evaluated_no_crl_der",
+        "critical_extensions": "not_evaluated_no_crl_der",
+        "exact_der": "not_evaluated_no_crl_der",
+        "idp_scope_reasons_applicable": "not_evaluated_no_crl_der",
+        "issuer_crl_sign_key_usage": "not_evaluated_no_crl_der",
+        "issuer_dn_aki_signature": "not_evaluated_no_crl_der",
+        "issuer_path_whole_lease": "not_evaluated_no_crl_der",
+        "responder_serial_absence": "not_evaluated_no_crl_der",
+        "this_update_and_next_update_whole_lease": "not_evaluated_no_crl_der"
+      },
+      "clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796233161,
+          "observation_sha256": "a9cc716d3ac8e55b53fc1376dd5a7f46c0653fde276acd50293659becfe7658f",
+          "upper": 1796233165
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796233161,
+          "observation_sha256": "fe79f5e62325355c6a97f5069fe5972fa7a8416ce1aa33932b4109af856b1ea2",
+          "upper": 1796233165
+        }
+      },
+      "elapsed_seconds": 0.13013946800492704,
+      "http_status": 301,
+      "method": "GET",
+      "number": 1,
+      "received_bytes": 579,
+      "response_bytes": 0,
+      "response_sha256": null,
+      "result": "redirect_denied_body_discarded",
+      "retained_crl_der": false,
+      "revocation_proof_established": false,
+      "state": "complete",
+      "url": "http://crl.ndis.nvidia.com/crl/l1-root.crl"
+    },
+    {
+      "acquired_lower": 1796233161,
+      "acquired_upper": 1796233165,
+      "checks": {
+        "complete_base_direct_crl": "not_evaluated_no_crl_der",
+        "critical_extensions": "not_evaluated_no_crl_der",
+        "exact_der": "not_evaluated_no_crl_der",
+        "idp_scope_reasons_applicable": "not_evaluated_no_crl_der",
+        "issuer_crl_sign_key_usage": "not_evaluated_no_crl_der",
+        "issuer_dn_aki_signature": "not_evaluated_no_crl_der",
+        "issuer_path_whole_lease": "not_evaluated_no_crl_der",
+        "responder_serial_absence": "not_evaluated_no_crl_der",
+        "this_update_and_next_update_whole_lease": "not_evaluated_no_crl_der"
+      },
+      "clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796233161,
+          "observation_sha256": "e031b74f765080ba109e3b41a7c8f058c0f92705a669f3968efae54d38942354",
+          "upper": 1796233165
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796233161,
+          "observation_sha256": "997ff022f79de96db15262335eb65ed5afa2d5458e5784695007e7459d8ee9d9",
+          "upper": 1796233165
+        }
+      },
+      "elapsed_seconds": 0.08562631392851472,
+      "http_status": 301,
+      "method": "GET",
+      "number": 2,
+      "received_bytes": 580,
+      "response_bytes": 0,
+      "response_sha256": null,
+      "result": "redirect_denied_body_discarded",
+      "retained_crl_der": false,
+      "revocation_proof_established": false,
+      "state": "complete",
+      "url": "http://crl.ndis.nvidia.com/crl/l2-gh100.crl"
+    }
+  ],
+  "foundation_source_sha256": "ef92265d6ced2c7d6440033822bfb04557f5d18841e8f39a1b0aae637b28b0b8",
+  "maximum_requests": 2,
+  "scope": "two-specific-crl-GET-hypothesis;not-revocation-proof;not-admission",
+  "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+  "state": "complete"
+}
