@@ -60,6 +60,9 @@ impl PreparedResponse {
             ("X-Request-ID", self.request_id.0.clone()),
             ("Content-Length", self.body.0.len().to_string()),
         ];
+        if self.status >= 400 {
+            result.push(("X-Should-Retry", "false".into()));
+        }
         if self.status == 401 {
             result.push(("WWW-Authenticate", "Bearer".into()));
         }

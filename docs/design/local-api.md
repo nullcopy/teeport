@@ -173,9 +173,15 @@ correlation; never echo caller-supplied IDs. Errors have no usage or content.
 | 500 | `internal_error` |
 
 No upstream body, headers or Retry-After are reflected. Capacity and rate-limit
-errors do not assert retry safety; omit Retry-After. Verification denial reasons
-are content-free enums in diagnostics, not raw evidence in API errors. If
-framing is too broken to safely respond, close the connection. Validation order:
+errors do not assert retry safety; omit Retry-After. Every error response
+(status >=400), including readiness 503, adds the locally generated fixed
+`X-Should-Retry: false` header; successful responses omit it. This instructs
+compatible clients not to retry a received error response; it cannot prevent
+ambiguous retries after a timeout or transport loss without a response. It
+provides no cross-request idempotency or deduplication guarantee. Verification
+denial reasons are content-free enums in diagnostics, not raw evidence in API
+errors. If framing is too broken to safely respond, close the connection.
+Validation order:
 transport/framing and origin/host, route/method/media negotiation, authentication,
 bounded JSON/codec/model validation, queue, admission, inference, release.
 

@@ -3,6 +3,45 @@
 use super::*;
 use serde_json::{json, Value};
 
+fn assert_fixed_headers(response: &PreparedResponse) {
+    let headers = response.headers();
+    let mut expected = std::collections::BTreeSet::from([
+        "content-type",
+        "cache-control",
+        "x-content-type-options",
+        "x-request-id",
+        "content-length",
+    ]);
+    if response.status() >= 400 {
+        expected.insert("x-should-retry");
+    }
+    if response.status() == 401 {
+        expected.insert("www-authenticate");
+    }
+    if response.allow.is_some() {
+        expected.insert("allow");
+    }
+    let actual: std::collections::BTreeSet<_> = headers
+        .iter()
+        .map(|(k, _)| k.to_ascii_lowercase())
+        .collect();
+    assert_eq!(actual, expected.into_iter().map(str::to_owned).collect());
+    assert_eq!(actual.len(), headers.len());
+    assert_eq!(
+        headers
+            .iter()
+            .filter(|(k, v)| k.eq_ignore_ascii_case("x-should-retry") && v == "false")
+            .count(),
+        usize::from(response.status() >= 400)
+    );
+    assert!(headers.iter().all(|(k, v)| {
+        let name = k.to_ascii_lowercase();
+        !name.contains("access-control")
+            && (!name.contains("retry")
+                || (k.eq_ignore_ascii_case("x-should-retry") && v == "false"))
+    }));
+}
+
 fn view(result: &AssistantResult) -> View<'_> {
     View {
         result,
@@ -321,16 +360,13 @@ fn fixed_errors_headers_and_secret_canaries_never_reflect_input() {
             json!({"error":{"message":error.message(),"type":"teeport_error","code":error.code(),"param":null}})
         );
         let headers = response.headers();
+        assert_fixed_headers(&response);
         assert!(headers
             .iter()
             .any(|(k, v)| *k == "Cache-Control" && v == "no-store"));
         assert!(headers
             .iter()
             .any(|(k, v)| *k == "X-Content-Type-Options" && v == "nosniff"));
-        assert!(!headers
-            .iter()
-            .any(|(k, _)| k.to_ascii_lowercase().contains("retry")
-                || k.to_ascii_lowercase().contains("access-control")));
         let id = &headers
             .iter()
             .find(|(k, _)| *k == "X-Request-ID")
@@ -348,6 +384,67 @@ fn fixed_errors_headers_and_secret_canaries_never_reflect_input() {
         assert_eq!(
             headers.iter().any(|(k, v)| *k == "Allow" && v == "POST"),
             error == MethodNotAllowed
+        );
+    }
+}
+
+#[test]
+fn readiness_failure_has_one_local_no_retry_hint_and_unchanged_body() {
+    let response = PreparedResponse::ready(false, &Limits::default()).unwrap();
+    assert_eq!(response.status(), 503);
+    assert_eq!(response.body().as_bytes(), br#"{"status":"not_ready"}"#);
+    assert_fixed_headers(&response);
+}
+
+#[test]
+fn successful_status_catalog_and_completion_responses_omit_retry_hints() {
+    let limits = Limits::default();
+    let result = AssistantResult::Text { text: "x".into() };
+    let v = view(&result);
+    for response in [
+        PreparedResponse::health(&limits).unwrap(),
+        PreparedResponse::ready(true, &limits).unwrap(),
+        PreparedResponse::models(&ModelAliases::default(), &limits).unwrap(),
+        PreparedResponse::new(
+            200,
+            "application/json",
+            None,
+            encode(&v, false, false, &limits).unwrap(),
+        )
+        .unwrap(),
+        PreparedResponse::new(
+            200,
+            "text/event-stream",
+            None,
+            encode(&v, true, true, &limits).unwrap(),
+        )
+        .unwrap(),
+    ] {
+        assert_eq!(response.status(), 200);
+        assert_fixed_headers(&response);
+    }
+}
+
+#[test]
+fn method_errors_keep_endpoint_allow_headers_and_suppress_retries() {
+    for endpoint in [
+        Endpoint::Health,
+        Endpoint::Ready,
+        Endpoint::Models,
+        Endpoint::Chat,
+    ] {
+        let response =
+            PreparedResponse::error(Error::MethodNotAllowed, Some(endpoint), &Limits::default())
+                .unwrap();
+        assert_fixed_headers(&response);
+        assert_eq!(
+            response
+                .headers()
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("allow"))
+                .unwrap()
+                .1,
+            endpoint.allow()
         );
     }
 }
