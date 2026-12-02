@@ -39,7 +39,7 @@ Paths refer to the immutable crates.io 0.64.0 archives identified in
 | --- | --- |
 | `jsonschema/src/options.rs::build`, `compiler.rs::build_validator` | The sole wrapper compiler call follows byte/value/dialect/graph/C checks; explicit Draft202012 and deny-all retriever; built-in meta-validation remains enabled. |
 | `compiler.rs::validate_schema`, `lib.rs::meta::validators` | Fixed Draft202012 runtime meta-validator is lazy-initialized when macros are off. The upstream static builder disables meta-validation of the fixed meta-schema itself. This crate does not disable caller-schema validation. |
-| `compiler.rs::compile_with_internal`, `compile_without_cache`, `keywords/ref_.rs` | Combined application/reference DAG counts each incoming expansion path and checks all definition roots; no expanded schema allocation. S counts boolean/empty schema nodes as well as object schemas. `$ref` siblings remain conjunctive. Deferred target compilation and context/cache allocation run inside the worker reservation. |
+| `compiler.rs::compile_with_internal`, `compile_without_cache`, `keywords/ref_.rs` | Combined application/reference DAG counts each incoming expansion path and checks all definition roots; no expanded schema allocation. Physical node identities index the graph; the established JSON Pointer implementation resolves references, avoiding duplicated long path prefixes in the parent. S counts boolean/empty schemas. `$ref` siblings remain conjunctive. Deferred targets and context/cache allocation run inside the worker reservation. |
 | `keywords/{all_of,any_of,one_of,not}.rs` | Charge every branch, not an observed short-circuit path. For each multi-branch allOf node, M adds the square of its expanded property/required name count. This covers `ObjectBranches::new` collection and linear `entry` insertion, including the >64-required-name fallback. |
 | `keywords/{properties,additional_properties,required,items,prefix_items}.rs` | Charge both object/array application paths and property/required names against every instance node. |
 | `keywords/{enum_,const_}.rs` | Expanded operand value nodes are E; annotations are data and still count against physical JSON limits. |
@@ -69,17 +69,22 @@ meta-schema initialization, in one Linux x86_64 process:
 | At most 131081 input payload bytes; fixed 18-byte reply | Versioned one-shot length framing; short/trailing/oversized requests fail. No schema, argument or library-error text is returned. |
 
 Each request starts a new process; no warmed meta-validator hides initialization
-cost. Caller-schema meta-validation remains enabled. The parent must enforce a
-wall deadline, reap failures and descendants, reject malformed replies, and
-reserve one worker slot before dispatch. The in-process `PreparedSchema::compile`
+cost. Caller-schema meta-validation remains enabled. `SchemaWorker` uses the
+private one-shot supervisor with a three-second wall deadline, successful-exit
+and EOF checks, and a fixed 18-byte strict reply. A process-wide atomic slot
+reserves one worker before each exchange and releases it after child cleanup;
+concurrent acquisition fails closed. Original schema/argument bytes cross the
+private pipe without numeric round-tripping. Parent-side numeric/work rejection
+makes zero helper calls. The in-process `PreparedSchema::compile`
 API is a qualification primitive, not an alternative runtime resource boundary.
 
 `worker_resources.rs` covers cold compile-only and compile/first-validation
 paths: 128 boolean/empty branches, 500 definitions, shared reference DAGs,
 nested applicators, long overlapping names, more than 64 required names, nested
-same-draft declarations, enum operands, annotation data and exact-number inputs.
-The debug corpus maximum observed was 783921 cumulative allocation bytes and
-16062 CPU microseconds. These measurements are finite-corpus evidence, not a
+same-draft declarations, enum operands, annotation data, long common pointer
+prefixes with 500 descendants, and exact-number inputs. The debug corpus maximum
+observed was 1837435 cumulative allocation bytes and 24841 CPU microseconds.
+These measurements are finite-corpus evidence, not a
 claim that every accepted input completes below those measured maxima.
 Any admitted-domain input that exhausts the hard reservation fails closed.
 
@@ -96,7 +101,11 @@ The integrated lock selects ryu-js 1.0.2. No dependency source is modified.
 
 ## Remaining qualification
 
-Production supervisor wiring, independent review of this resource boundary,
-full transitive license/advisory review and actual OpenCode schema/workflow
-qualification remain required. No dependency patch, removed constraint,
-ignored resource exhaustion or reduced live acceptance gate is permitted.
+Independent scoped review of the resource worker at `0b92a3b` passed, including
+independent schema/foundation tests and the Nix resource check. Follow-up source
+review passed for supervisor/client integration, cancellation and physical-node
+graph indexing at `e318bed`. The packaged supervisor/client runs successfully
+in the networkless, read-only helper VM with strict root-owned artifact checks.
+Full transitive license/advisory review and actual OpenCode schema/workflow
+qualification remain required. No dependency patch, removed constraint, ignored
+resource exhaustion or reduced live acceptance gate is permitted.

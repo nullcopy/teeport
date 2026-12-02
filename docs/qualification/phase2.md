@@ -128,13 +128,42 @@ The selected NVIDIA SDK exposes supplied-evidence APIs without local GPU
 collection. Its native build, authenticated CC-mode/DevTools mapping, zero-leeway
 validity checks, bounded transport and private IPC remain unqualified.
 
+### Offline resource and helper boundary
+
+The compiler/meta-schema resource boundary and generic helper transport have
+implemented offline qualification:
+
+- Structural preflight counts boolean/empty branches and quadratic first-use
+  `allOf` name merging. Graph indexing uses physical node identities rather
+  than duplicating long JSON pointer prefixes.
+- `SchemaWorker` runs cold compilation and boolean evaluation through a
+  private supervisor. It reserves one worker slot, enforces a three-second
+  wall deadline, rejects malformed replies, and completes child cleanup before
+  releasing the slot. Numeric/work rejection starts no helper.
+- The worker enforces cumulative allocation, address-space and CPU ceilings
+  before reading input. Exhaustion, failed confinement, crash and cancellation
+  never yield successful validation.
+- Generic helper tests cover frame limits, partial/trailing records, errors,
+  crashes, cancellation, timeouts, clean environment, and descendant reaping.
+  Notification-owner, ioctl and asynchronous submission interfaces cannot
+  bypass supervisor signal restrictions.
+- The NixOS helper VM checks pre-input FD/network/filesystem confinement,
+  immutable synthetic cache hit/miss, suppressed diagnostics and the actual
+  supervised schema client with root-owned Nix store artifacts.
+
+Scoped independent review of these boundaries passed at `e318bed`, including
+the cancellation and graph-allocation corrections. These checks do not qualify
+an official verifier's claim mapping,
+native closure, positive hardware fixtures or a production route; see
+[helper containment](../../crates/teeport-helper/QUALIFICATION.md).
+
 The schema wrapper's accepted numeric domain has dedicated tests, including a
 documented standalone engine limitation. Structural charges include empty and
 boolean branches, and first-use `allOf` name merging. A cold compiler/meta-schema
 worker enforces 64 MiB cumulative allocation requests, 256 MiB address space,
 2 CPU seconds, and no file/network access. Adversarial resource probes and the
-cold compiler corpus pass. Production supervisor wiring, independent review and
-real OpenCode schema qualification remain open; see
+cold compiler corpus pass. Real OpenCode schema/workflow qualification and the
+complete dependency/advisory review remain open; see
 [schema qualification](../../crates/teeport-schema/QUALIFICATION.md).
 
 These gaps do not authorize dependency patches, disabled checks, weaker

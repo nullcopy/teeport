@@ -677,7 +677,7 @@ integration, compatibility and resource behavior remain qualification gates.
 | DEPS-LOCK | Rust 1.88 clean resolution/build, committed Cargo.lock/Nix lock, exact features/checksums, licenses/advisories and build-script review; no inferred compiler compatibility |
 | DEPS-CONFIG-CLOCK | Typed TOML negative fixtures and raw SYS_adjtimex/elapsed-clock queries under the real empty-capability syscall sandbox; verify the emitted syscall, setter denial, and query-denied/time-unhealthy fail-closed cases |
 | DEPS-JCS | RFC byte/bit vectors above; duplicate/lone-surrogate/domain/bounds rejection; approved treatment of loss-sensitive schema/argument numbers in the actual transcript |
-| DEPS-SCHEMA | G1-approved subset and budget definition, reviewed preflight charge for compile/validation paths, and exact-token negative-fraction/rounding/equality/integer tests on selected unmodified 0.64.0 |
+| DEPS-SCHEMA | Approved dialect and structural/name-merge preflight charges; exact-token negative-fraction/rounding/equality/integer tests on unmodified 0.64.0; cold meta-schema/compiler/evaluator within enforced allocation/address-space/CPU reservations, supervised deadlines, strict IPC and one reserved worker slot |
 | DEPS-BOOT | Selected dstack 0.6.3 library closure and notices/MSRV decision, no-runtime-image-fetch packaging/IPC, and quoted measurements/event-log/VM-shape/OS/custody negative fixtures |
 | DEPS-NVIDIA | Official NVAT pin plus full native/Rust closure, supported remote evidence format and signed-claim mapping, revocation coverage, network/IPC/resource containment and GPU relationship tests |
 
