@@ -1,8 +1,11 @@
 # Attestation and admission policy
 
 This normative contract implements ATT-01–ATT-08 in
-[requirements.md](requirements.md). It specifies required behavior; no verifier,
-policy loader or production route is implemented or qualified here.
+[requirements.md](requirements.md). It specifies required behavior.
+The [policy loader](../../crates/teeport-policy/README.md) validates closed
+provenance records; it does not authorize inference. Authenticated proof assembly,
+runtime admission and production routes remain unqualified; see
+[qualification](../qualification/phase2.md).
 [Threat boundaries](threat-model.md) and
 [decision 0001](decisions/0001-evidence-admission.md) apply.
 

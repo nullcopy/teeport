@@ -54,23 +54,26 @@ satisfying the profile.
 
 ## Offline component results
 
-Tested component revision:
-[`01caa0ac94f2f19ec61ec2077a8df199dd2dd097`](https://github.com/nullcopy/teeport/commit/01caa0ac94f2f19ec61ec2077a8df199dd2dd097).
-Independent review reproduced the component, fixture and VM checks at
-[`a44ab2402cfc4af8de251eff7a7378822d241cdb`](https://github.com/nullcopy/teeport/commit/a44ab2402cfc4af8de251eff7a7378822d241cdb)
-and reviewed the final test-runner portability correction. No outstanding
-finding remains within that scoped review. **G2 remains blocked** by the
-qualification gaps below.
+At `395c4f3`, the integrated Rust 1.88 all-feature workspace passes **209
+unit/integration tests and 12 compile-fail doctests**, formatting and all-target
+Clippy with warnings denied. Two codec worker integration tests require the
+networkless VM and pass there; they are not counted as ordinary host tests.
+These results do not establish functional admission.
 
-The integrated Rust 1.88 workspace passes 89 unit/integration tests and two
-compile-fail doctests. Clippy passes with warnings denied. The 11 frozen
-cryptographic vectors match independent Python/OpenSSL regeneration.
-The full `nix flake check --no-update-lock-file` passes at the tested revision.
-[Rust CI](https://github.com/nullcopy/teeport/actions/runs/46821811410) and
-[documentation CI](https://github.com/nullcopy/teeport/actions/runs/46821811378)
-also pass at revision
-[`260e3a5c81522d06bad395f70de8b408943e1682`](https://github.com/nullcopy/teeport/commit/260e3a5c81522d06bad395f70de8b408943e1682),
-including the explicit toolchain selection for temporary fixture projects.
+| Component | Executed result | Remaining boundary |
+| --- | --- | --- |
+| Cryptography and encrypted stream | Independent frozen vectors; strict bounded complete-generation parsing/decryption; corrected k256 pin independently checked | Legacy origin/order/finality limitations remain |
+| CPU and boot adapter | 21 tests, two compile-fail doctests; actual Intel authentication and complete authenticated dstack runtime replay | Complete matching legacy OS-image bundle, full revocation corpus and contained worker integration |
+| Transcript codec | 37 tests, three compile-fail doctests, two real immutable-worker/decrypted-generation VM tests; independent source review passed | Model compliance, runtime context/reply-key pairing and admission/release wiring |
+| Acquisition | 18 controlled-TLS tests, one compile-fail doctest; all 18 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and exact-closure qualification |
+| Policy | 29 tests, four compile-fail doctests; closed loader/profiles and private lifecycle fixtures | Root-positive file loading, durable floor updater and actual authenticated proof assembly |
+| OpenCode corpus | 65 source hashes, 12 Python tests, 41 preflight assertions and 80 isolated-worker VM assertions | Application/provider HTTP/SSE, supported profile, account isolation and live workflows |
+
+The complete Nix checks pass for the corrected cryptographic/runtime pins,
+CPU/boot tests, NVAT, clock/schema/helper containment and codec VM integration.
+The separately reproduced OpenCode check and VM also pass through `a61e98e`.
+That full Nix result predates acquisition and policy integration; it is not
+qualification of their current combined closure.
 
 The NixOS clock-confinement VM passes on the pinned systemd 261.3 deployment:
 the actual Rust raw query and elapsed clocks work, unhealthy VM time is rejected,
@@ -86,9 +89,10 @@ or prove real tool rounds; see the [fixture evidence](../../tests/workflows/evid
 Reproduction:
 
 ```sh
-nix develop --command cargo test --workspace --locked --offline
-nix develop --command cargo clippy --workspace --all-targets --locked --offline -- -D warnings
-nix build .#checks.x86_64-linux.clock-sandbox --no-update-lock-file --no-link
+nix develop --command cargo fetch --locked
+nix develop --command cargo test --workspace --all-features --locked --offline
+nix develop --command cargo clippy --workspace --all-features --all-targets --locked --offline -- -D warnings
+nix flake check --no-update-lock-file --print-build-logs
 ```
 
 ## Inputs required to admit a route
@@ -119,10 +123,13 @@ Unmodified dstack-verifier 0.6.3 at the selected revision builds with Rust 1.88;
 not Teeport offline acceptance. The full `CvmVerifier::verify` path fetches
 collateral internally, so image-cache provisioning alone cannot make that API
 a networkless helper. An adapter using the official lower-level measurement
-interfaces and independently verified CPU claims remains unqualified.
-
-Two synthetic API/rejection tests exercise selected dcap-qvl 0.7.1; they do not
-qualify positive hardware evidence or the required CRL regression corpus.
+interfaces and independently verified CPU claims is implemented in
+[`teeport-attestation`](../../crates/teeport-attestation/README.md).
+The selected QVL production root authenticates genuine stored quotes, and a
+private bridge authenticates complete runtime replay. Image-miss paths deny
+without fetching. Official image-document/VM-shape vectors are not a complete
+positive OS-image/CPU/collateral bundle. The required CRL/revocation regression
+corpus and context-bound contained worker remain unqualified.
 
 The selected NVIDIA SDK builds unmodified with a frozen native/Rust closure.
 The integrated native probe passes 65 checks, four inventory tests, and the
@@ -130,8 +137,8 @@ mandatory helper-containment VM without GPU access or network syscalls.
 It uses a frozen historical GPU signature fixture and ephemeral JWT primitive
 signers, not positive NVIDIA appraisal evidence. Expiry equality and missing
 OCSP booleans require explicit policy rejection. Authenticated CC-mode/DevTools
-mapping, positive historical authentication, revocation/RIM coverage and bounded
-acquisition remain unqualified; see
+mapping, positive historical authentication, revocation/RIM coverage and
+helper/broker integration remain unqualified; see
 [NVAT qualification](../../nix/nvat/qualification.md).
 
 ### Offline resource and helper boundary
@@ -175,9 +182,47 @@ documented standalone engine limitation. Structural charges include empty and
 boolean branches, and first-use `allOf` name merging. A cold compiler/meta-schema
 worker enforces 64 MiB cumulative allocation requests, 256 MiB address space,
 2 CPU seconds, and no file/network access. Adversarial resource probes and the
-cold compiler corpus pass. Real OpenCode schema/workflow qualification and the
-complete dependency/advisory review remain open; see
+cold compiler corpus pass. The [source-derived OpenCode corpus](../../tests/opencode/README.md)
+pins V2 2.4.3 at `81e5d488bcc24575cf27c8fd5754b70f598ff27b`. Thirteen unchanged
+tool schemas pass; two retain unsupported `pattern: "^ses"` and reject.
+Ten additional modules remain excluded/unqualified. The stock tool catalog is
+not a supported profile, and message-lowering fixtures do not qualify complete
+HTTP transport or live workflows. The complete dependency/advisory review
+also remains open; see
 [schema qualification](../../crates/teeport-schema/QUALIFICATION.md).
+
+### Policy and dependency limits
+
+The policy loader checks exact bytes, closed provenance references and root-owned
+files, but its positive immutable-store path is not qualified: ordinary
+`/nix/store` has root-owned sticky `1775` permissions, which the strict ancestor
+check currently rejects. General writable-ancestor protections must not be
+weakened to accommodate it. Lifecycle tests use private fixture witnesses;
+they do not prove production admission or runtime dispatch/release.
+
+The corrected direct secret-ECDH path uses unmodified k256 0.14.0 and
+crypto-bigint 0.7.11. Independent review verified the three selected
+k256/crypto-bigint/libc archives and all 720 extracted files unchanged.
+Tokio 1.53.3, Rustix 1.1.6 and Rustls 0.23.46 contain the reviewed runtime/TLS
+fixes. These choices do not clear every dependency in the dstack closure.
+
+Cargo-audit 0.22.2 against RustSec database
+`8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8` reports four residual vulnerabilities
+in the pre-acquisition combined lock, without ignores:
+
+| Package | Scoped applicability evidence, not a broad waiver |
+| --- | --- |
+| crypto-bigint 0.5.5 | Retained transitively by dstack; absent from Teeport's direct secret ECDH dependency tree |
+| curve25519-dalek 4.1.3 | Affected AVX-512 backend requires nightly; stable Rust 1.88 excludes it; CPU adapter explicitly selects ring |
+| rsa 0.9.10 | Examined selected paths use public signature verification, not affected private-key operations |
+| ruzstd 0.7.3 | dstack-mr uses object for PE constants; no decoder caller identified in the adapter |
+
+The Regorus lock scan reports zero vulnerabilities and maintenance warnings for
+chrono, chrono-tz and unsafe-libyaml. Whole-lock feature/source/license/build-script
+review, the post-acquisition advisory scan and final helper scope remain open.
+Use `scripts/dependency_inventory.py` to reproduce portable active-feature,
+source/checksum, declared-license and build-script metadata; declarations alone
+are not license clearance.
 
 These gaps do not authorize dependency patches, disabled checks, weaker
 admission, plaintext fallback or a deployment-ready label. Offline verifier and

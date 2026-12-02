@@ -362,9 +362,12 @@ binding, scope and conservative validity boundaries. The source's `>` checks on
 some next-update values do not authorize equality at expiry under Teeport's
 stricter `[not_before, not_after)` policy.
 
-Disable the `report` feature so evidence/collateral transport uses the relay's
-constrained HTTP acquisition layer; do not invoke a library's uncontrolled
-default PCCS/URL fetching as an SSRF escape hatch. No `danger-allow-tcb-override`.
+The CPU-only profile disables `report` and `rustcrypto`. The measured-boot
+closure's upstream defaults unify those features back into QVL. That closure
+therefore does not qualify as network-free by feature selection. Its adapter
+explicitly selects the ring backend and supplies checked collateral; OS network
+denial is mandatory. Do not invoke uncontrolled default PCCS/URL fetching.
+`danger-allow-tcb-override` remains forbidden.
 The required production tests include invalid-signature CRLs, wrong-issuer CRLs,
 revoked roots/intermediates/PCKs, expiry/coverage failures and invalid-CRL
 regression cases. No production regression qualification is recorded here.
@@ -377,9 +380,11 @@ not this manifest's selected production candidate. Its archive checksum is
 
 ### Rust 1.88 assessment
 
-No selected direct crate with a declared MSRV exceeds 1.88. Several do not
-declare one; the complete resolved graph has not been tested. Do not silently
-raise `rust-version`, rewrite dependencies or infer compatibility from edition.
+No selected direct crate with a declared MSRV exceeds 1.88. The integrated
+all-feature workspace builds and tests with Rust 1.88; see
+[qualification](../qualification/phase2.md) for exact tested scope.
+Do not silently raise `rust-version`, rewrite dependencies or infer
+compatibility from edition.
 Dependency edition 2024 is not automatically incompatible with an edition 2021
 workspace; its required compiler version is what matters.
 
@@ -389,7 +394,8 @@ gateway manifest: `dcap-qvl-webpki = "=0.103.15"`, `der 0.8.1`, `x509-cert 0.3.0
 `reqwest 0.13.2` and `tokio 1.52.1`. Selecting ring without rustcrypto/report
 avoids those optional p256/sha2/network feature paths, not the rest of the graph.
 `der 0.8.1`, `x509-cert 0.3.0` and `p256 0.14.0` metadata each declare MSRV 1.85.
-Their exact researched archives are:
+The measured-boot graph includes these optional paths through feature unification;
+the CPU-only graph does not. Their exact researched archives are:
 
 ```text
 der 0.8.1 a69dedd701da44b0536442edf09c81a64b0ab97a7a4a5e3d1971f00027cbc63d
@@ -397,12 +403,11 @@ x509-cert 0.3.0 105ef4642d9cb137ef83d623d0e4bf08b8adf69e9918ca904a174adb6d3d038b
 p256 0.14.0 d2c9239b2dbc807adbbe147e8cf72ea7450c3a0aabe62cb8e75ff4ec22e1f72a
 ```
 
-These are transitive review observations, not a completed lockfile or permission
-to pin an inconsistent graph. `serde_json 1.0.145` was also inspected but is not
-selected: 0.7.1 needs at least 1.0.149. Cargo resolution, feature-unification and
-Rust 1.88 clean-build verification remain implementation gates. Report any
-incompatibility to the design owner; selecting an older unsafe verifier is not
-an acceptable automatic resolution.
+The root lockfile records the integrated graph. Its `reqwest 0.13.5` comes from
+the upstream verifier; Teeport acquisition uses `reqwest 0.12.24` request
+construction and bounded Hyper HTTP/1 transport instead. Effective features,
+source identities and advisory applicability require exact-lock qualification.
+Selecting an older unsafe verifier is not an acceptable automatic resolution.
 
 ## Measured-boot component selection: DEPS-BOOT
 
@@ -474,9 +479,9 @@ is a 1.88 dependency is not an approved solution.
 
 The official dstack components above declare no MSRV in their inspected
 manifests; the repository toolchain selects **1.92**. That is an upstream build
-toolchain, not proof every component requires 1.92. DEPS-BOOT must test the
-exact selected library closure with 1.88; until then compatibility is
-**unestablished**, not a silent compiler bump. Its workspace has floating
+toolchain, not proof every component requires 1.92. Teeport's locked selected
+library closure builds and tests with 1.88. This does not qualify all upstream
+binaries or platforms. The upstream workspace has floating
 transitive ranges and network components; a git revision alone is not a locked
 closure. Pin all used workspace crates, registry/git sources, OS measurement
 artifacts and helper output schema. If any selected component actually requires

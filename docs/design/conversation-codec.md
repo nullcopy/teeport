@@ -1,8 +1,10 @@
 # Encrypted transcript and tool codec
 
-Status: normative design only, codec version `teeport.transcript/1`. No model
-compliance, parser tests, OpenCode compatibility or tool workflow is claimed
-tested. See [legacy wire protocol](venice-legacy.md) and
+This is the normative contract for codec version `teeport.transcript/1`.
+The [offline codec](../../crates/teeport-codec/README.md) implements parser,
+transcript and output validation with isolated schema workers. Model compliance,
+complete OpenCode compatibility and live tool workflows remain unqualified;
+see [qualification](../qualification/phase2.md), [legacy wire protocol](venice-legacy.md) and
 [decision 0002](decisions/0002-encrypted-transcript-codec.md).
 
 ## One supported semantic transformation
