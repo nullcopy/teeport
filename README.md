@@ -93,4 +93,5 @@ The Rust workspace is a scaffold; it does not yet contain buildable crates.
 
 ## License
 
-[Apache-2.0](LICENSE).
+Teeport is licensed under the [GNU Affero General Public License](LICENSE),
+version 3 or (at your option) any later version (`AGPL-3.0-or-later`).
