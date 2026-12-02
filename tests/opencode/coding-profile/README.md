@@ -5,6 +5,10 @@ admission, a production route, or deployment qualification. G2 remains blocked.
 The model fixture emits native OpenAI tool calls; it does not exercise Teeport's
 encrypted transcript emulation or prove model compliance.
 
+The fourth candidate passes ten original requests and six real serial tool
+rounds. The first three candidates retain their failed captures. Fresh parent
+Nix and codec/schema-worker qualification remain separate.
+
 ## Preregistered cases
 
 **First candidate result: blocked.** Its single bounded capture contains four POSTs:
@@ -34,7 +38,7 @@ expected artifacts, titles and final text before capture:
 Each case requires three real serial built-in tool/result rounds and one final
 assistant generation: **four main POSTs plus one title POST**, ten original POSTs
 in total. Extra sends and failures are retained, not normalized or retried by the
-harness. The safety cap is sixteen captured POSTs and a 150-second runner limit.
+harness. The safety cap is sixteen captured POSTs and a 180-second SDK limit.
 The fixture does not represent the frozen twenty-workflow qualification suite.
 
 ## Source and execution boundary
@@ -150,8 +154,7 @@ The expected ten-send/six-round success oracles fail.
 
 `candidate-2/fixtures/` preserves all six requests and responses, original body
 bytes, errored SDK history, unchanged initial files, committed titles and
-execution counts. Neither candidate is a coding pass. No further capture is
-included or authorized.
+execution counts. Neither of these two candidates is a coding pass.
 
 ```sh
 python3 tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evidence
