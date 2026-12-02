@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import time
 import source
 
 HERE = Path(__file__).resolve().parent
@@ -18,7 +19,9 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--title-scheduling-regression", choices=("barrier", "unbarriered"))
     args = parser.parse_args()
+    verification_started = time.monotonic()
     source.verify(args.source)
+    verification_elapsed_ms = round((time.monotonic() - verification_started) * 1000)
     args.output.mkdir(parents=True, exist_ok=True)
     environment = {
         "PATH": args.tools_path,
@@ -64,17 +67,22 @@ exec "$@"
     command = ["unshare", "--user", "--map-root-user", "--net", "--mount",
                "--propagation", "private", "sh", "-c", setup, "opencode-loopback",
                str(args.bun.resolve()), str(HERE / "sdk.ts")]
+    sdk_started = time.monotonic()
     result = subprocess.run(command, cwd="/", env=environment,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
     # Dependencies can report native startup errors. Never persist their raw output.
     print(json.dumps({"exit_code": result.returncode,
-                      "stdout_bytes": len(result.stdout), "stderr_bytes": len(result.stderr)}))
+                      "stdout_bytes": len(result.stdout), "stderr_bytes": len(result.stderr),
+                      "source_verification_elapsed_ms": verification_elapsed_ms,
+                      "sdk_elapsed_ms": round((time.monotonic() - sdk_started) * 1000)}))
     if result.returncode:
         raise SystemExit(1)
+    oracle_started = time.monotonic()
     checked = subprocess.run([sys.executable, str(HERE / "test_transport.py"), "--capture-dir", str(args.output),
                               "--summary-only"],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    print(json.dumps({"oracle_exit_code": checked.returncode}))
+    print(json.dumps({"oracle_exit_code": checked.returncode,
+                      "oracle_elapsed_ms": round((time.monotonic() - oracle_started) * 1000)}))
     try:
         summary = json.loads(checked.stdout)
     except (ValueError, UnicodeError):

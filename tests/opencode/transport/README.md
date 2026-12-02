@@ -164,6 +164,11 @@ elapsed times. Unknown phases are counted under `unknown_phase`; incomplete
 captures report `oracle_setup_error`. Assertion text, exceptions, request
 content and credentials are not printed. The packaged runner uses this mode.
 
+The runner also reports numeric monotonic elapsed times for source
+verification, SDK execution and oracle checking. Source verification precedes
+the SDK's 180-second subprocess bound; an enclosing service deadline covers
+that preflight too. No deadline is adjusted by these measurements.
+
 ### Title completion boundary
 
 The pinned SDK's title generation is background work. In
