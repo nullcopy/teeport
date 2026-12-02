@@ -1,0 +1,18 @@
+[package]
+name = "teeport-provider"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+teeport-codec = { path = "../teeport-codec" }
+teeport-crypto = { path = "../teeport-crypto" }
+teeport-foundation = { path = "../teeport-foundation" }
+teeport-wire = { path = "../teeport-wire" }
+zeroize.workspace = true
+
+[dev-dependencies]
+teeport-schema = { path = "../teeport-schema" }
