@@ -97,6 +97,11 @@
           inherit pkgs;
           native = nvatNative;
         };
+        ocsp-helper = import ./nix/nvat/ocsp-helper-integration.nix {
+          inherit pkgs;
+          native = nvatNative;
+          launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+        };
         license-notices = import ./nix/licenses {
           inherit pkgs;
           inventory = dependencyInventory;
