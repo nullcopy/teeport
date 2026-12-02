@@ -55,6 +55,10 @@
           cargoLock = import ./nix/cargo-lock.nix;
           cargoBuildFlags = [ "--package=teeport-attestation" "--features=measured-boot" ];
           cargoTestFlags = [ "--package=teeport-attestation" "--features=measured-boot" ];
+          # The upstream verifier constructs an unused HTTP client even on the
+          # offline measurement path. This bundle permits initialization only;
+          # quote authentication uses the QVL production root.
+          SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
           doCheck = true;
           strictDeps = true;
           installPhase = ''
