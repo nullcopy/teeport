@@ -130,6 +130,13 @@ validity checks, bounded transport and private IPC remain unqualified.
 
 ### Offline resource and helper boundary
 
+Qualified revision:
+[`6c9259914171111f612b260b81654a8849ca2cfa`](https://github.com/nullcopy/teeport/commit/6c9259914171111f612b260b81654a8849ca2cfa).
+The full `nix flake check --no-update-lock-file --print-build-logs` passes,
+including 104 Rust unit/integration tests, two compile-fail doctests, the
+resource probes, and the helper/schema-supervision VM. Formatting and Clippy
+with warnings denied pass.
+
 The compiler/meta-schema resource boundary and generic helper transport have
 implemented offline qualification:
 
