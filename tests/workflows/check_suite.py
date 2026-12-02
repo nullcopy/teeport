@@ -232,7 +232,7 @@ def verify_rust(manifest, runner, root=ROOT):
     for entry in manifest["workflows"]:
         row = {"id": entry["id"], "baseline": None, "reference": None}
         for mode in ("baseline", "reference"):
-            with tempfile.TemporaryDirectory(prefix="teeport-workflow-", dir="/tmp/opencode") as tmp:
+            with tempfile.TemporaryDirectory(prefix="teeport-workflow-") as tmp:
                 scratch = Path(tmp)
                 project = scratch / "project"
                 project.mkdir()
@@ -270,7 +270,7 @@ def verify_rust(manifest, runner, root=ROOT):
                     "compiler": compiler[0],
                     "compiler_argv": version_argv,
                     "test_argv": runner + TEST_ARGS,
-                    "working_directory": str(project),
+                    "working_directory": "temporary-project",
                     "timeout_seconds_per_command": 30,
                     "environment_sha256": freeze.digest(freeze.json_bytes(env)),
                     "started_utc": started,

@@ -34,16 +34,16 @@ Its input is a list of `{"calls": [...]}` round events followed by
 
 ## Offline checks
 
-From this worktree, with the pinned Rust 1.88.0 and Python environment:
+From the repository root, with the pinned Rust 1.88.0 and Python environment:
 
 ```sh
-nix develop /home/nullcopy/src/nullcopy/teeport/main --command python3 -m unittest discover -s tests/workflows -p 'test_*.py'
-nix develop /home/nullcopy/src/nullcopy/teeport/main --command python3 tests/workflows/check_suite.py --verify-rust --runner-json '["cargo"]' --report /tmp/opencode/teeport-workflow-fixtures.json
+nix develop --command python3 -m unittest discover -s tests/workflows -p 'test_*.py'
+nix develop --command python3 tests/workflows/check_suite.py --verify-rust --runner-json '["cargo"]'
 ```
 
 `check_suite.py` checks exact coverage, fixed bytes, file scopes and patches.
 With `--verify-rust`, it copies only the committed baselines and references to
-temporary directories under `/tmp/opencode`, applies each private patch and
+temporary directories, applies each private patch and
 runs the actual Rust tests. Baselines must fail regression assertions, not
 compilation; references must pass every test. The compiler Cargo invokes must
 report 1.88.0. Output contains counts and identities, not subprocess payloads.

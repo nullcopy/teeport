@@ -28,3 +28,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked --offline -- -D warnings
       - name: Test components offline
         run: cargo test --workspace --locked --offline
+      - name: Validate frozen workflow fixtures
+        run: |
+          python3 -m unittest discover -s tests/workflows -p 'test_*.py'
+          python3 tests/workflows/check_suite.py --verify-rust

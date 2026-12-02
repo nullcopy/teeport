@@ -99,7 +99,7 @@ class IntegrityTests(unittest.TestCase):
                 check_suite.apply_reference_patch("tampered\n" + old, patch)
 
     def test_digests_and_symlinks_rejected(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "file").write_bytes(b"frozen\n")
             reference = {"path": "file", "sha256": freeze.digest(b"frozen\n")}
@@ -119,7 +119,7 @@ class IntegrityTests(unittest.TestCase):
 
     def test_unregistered_coverage_and_source_mutations_rejected(self):
         assets = freeze.render()
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for path, content in assets.items():
                 destination = root / path
@@ -141,7 +141,7 @@ class IntegrityTests(unittest.TestCase):
                 check_suite.validate_suite(root)
 
     def test_fixed_subprocess_timeout(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             env = check_suite.clean_environment(root)
             with self.assertRaisesRegex(ValueError, "trusted_fixture_timeout"):
@@ -149,7 +149,7 @@ class IntegrityTests(unittest.TestCase):
                                       root, env, 0.1)
 
     def test_environment_does_not_inherit_credentials_or_cargo_configuration(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
+        with tempfile.TemporaryDirectory() as directory:
             canaries = {"VENICE_API_KEY": "synthetic-only", "OPENAI_API_KEY": "synthetic-only",
                         "AWS_SECRET_ACCESS_KEY": "synthetic-only", "CARGO_TOKEN": "synthetic-only",
                         "CARGO_HOME": "/untrusted/config", "RUSTC_WRAPPER": "/untrusted/wrapper",

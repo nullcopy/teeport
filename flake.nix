@@ -47,6 +47,18 @@
           rustProbe = clockProbe;
         };
 
+        workflow-fixtures = pkgs.runCommand "teeport-workflow-fixtures" {
+          nativeBuildInputs = [ toolchain pkgs.stdenv.cc pkgs.python3 ];
+          src = pkgs.lib.cleanSource self;
+        } ''
+          cp -r "$src" source
+          chmod -R u+w source
+          cd source
+          python3 -m unittest discover -s tests/workflows -p 'test_*.py'
+          python3 tests/workflows/check_suite.py --verify-rust
+          touch "$out"
+        '';
+
         components = rustPlatform.buildRustPackage {
           pname = "teeport-components";
           version = "0.1.0";
@@ -67,6 +79,7 @@
           python3 scripts/check_docs.py
           python3 scripts/check_dependencies.py
           python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 -m unittest discover -s tests/workflows -p 'test_*.py'
           touch "$out"
         '';
       };

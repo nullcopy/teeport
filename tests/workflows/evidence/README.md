@@ -2,15 +2,15 @@
 
 `offline-fixture-check.json` records trusted baseline/reference tests only.
 Every baseline must fail a regression assertion; every source-only reference
-patch must pass. It records the actual temporary working directories, fixed
+patch must pass. It records normalized temporary-project locations, fixed
 argv, compiler versions, timeouts, environment digests, UTC times and counts.
 Temporary directories are removed after each check.
 
-Reproduction from `/home/nullcopy/src/nullcopy/teeport/qualify-workflows`:
+Reproduction from the repository root:
 
 ```sh
-nix develop /home/nullcopy/src/nullcopy/teeport/main --command python3 -m unittest discover -s tests/workflows -p 'test_*.py'
-nix develop /home/nullcopy/src/nullcopy/teeport/main --command python3 tests/workflows/check_suite.py --verify-rust --runner-json '["cargo"]' --report tests/workflows/evidence/offline-fixture-check.json
+nix develop --command python3 -m unittest discover -s tests/workflows -p 'test_*.py'
+nix develop --command python3 tests/workflows/check_suite.py --verify-rust --runner-json '["cargo"]' --report tests/workflows/evidence/offline-fixture-check.json
 ```
 
 The development environment pins nixpkgs
