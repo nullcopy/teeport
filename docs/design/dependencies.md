@@ -1,15 +1,20 @@
 # Candidate dependency manifest
 
-This is the researched Phase 1 selection for the proposed Rust runtime, not an
-installed or qualified dependency graph. Workspace edition is **2021** and
-`rust-version = "1.88"` in `Cargo.toml`. No build/install was performed for this
-review. No claim that “all dependencies are pinned” is justified until the
-workspace has a reviewed `Cargo.lock`, Nix lock and helper dependency closure.
+This manifest specifies candidate dependencies for the Rust runtime, not a
+qualified dependency graph. Workspace edition is **2021** and
+`rust-version = "1.88"` in `Cargo.toml`. Declared compatibility is distinct
+from a verified build. Complete pinning requires a reviewed `Cargo.lock`,
+Nix lock and helper dependency closure.
 
 Use established, **unmodified** cryptographic and attestation implementations.
 No local cryptographic/X.509/SPDM fork, patch or “temporary permissive verifier”
 is selected. Glue code may apply stricter application policy, bound inputs and
 translate typed claims; it must not reimplement the verification primitive.
+
+Third-party license identifiers describe the upstream packages and retain their
+original meaning. They do not replace Teeport's AGPL-3.0-or-later licensing.
+Distribution must retain required notices and satisfy the licenses of the
+complete linked and packaged closure.
 
 ## Source identities and selection rules
 
@@ -279,7 +284,7 @@ semantic preflight budget, or a further reviewed extension/engine choice.
 Do not describe an unapproved reduced subset as the full current supported API.
 Keep the real OpenCode workflow qualification unchanged; if its actual schemas
 fall outside the chosen subset, the useful-MVP gate fails rather than stripping
-constraints or changing tools silently. The focused DEPS-SCHEMA spike must:
+constraints or changing tools silently. DEPS-SCHEMA qualification requires:
 
 1. Freeze the codec's exact allowed keyword/type/reference subset and definition
    of a visit, preserving its required exact-decimal semantics. Document all
@@ -675,7 +680,7 @@ was inspected for legacy primitives/wire behavior. Live docs URLs are mutable
 specification references, not immutable dependencies; qualification should retain
 a content-digested copy of the exact protocol reference alongside test vectors.
 
-## Named dependency gates and implementation handoff
+## Dependency qualification gates
 
 Component selection is a G1 design decision, not evidence of runtime/live
 qualification. TOML/JCS/kernel-clock and the schema engine/measured-boot
@@ -692,7 +697,7 @@ schema contract as a later implementation detail is not acceptable.
 | DEPS-BOOT | Selected dstack 0.6.3 library closure and notices/MSRV decision, no-runtime-image-fetch packaging/IPC, and quoted measurements/event-log/VM-shape/OS/custody negative fixtures |
 | DEPS-NVIDIA | Official NVAT pin plus full native/Rust closure, supported remote evidence format and signed-claim mapping, revocation coverage, network/IPC/resource containment and GPU relationship tests |
 
-These focused Phase 2 dependency spikes must record pass/fail/blocked with
+Dependency qualification must record pass/fail/blocked with
 sanitized evidence and exact revisions. A blocker does not authorize a dependency
 patch, numeric approximation, missing boot check, weaker route or reduced real
 OpenCode workflow qualification.
