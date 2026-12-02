@@ -1,0 +1,553 @@
+{
+  "entries": [
+    {
+      "acquired_lower": 1796204025,
+      "acquired_upper": 1796204028,
+      "after": {
+        "healthy": true
+      },
+      "aia": [
+        "http://ocsp.ndis.nvidia.com"
+      ],
+      "algorithm": "sha256",
+      "before": {
+        "healthy": true
+      },
+      "elapsed_seconds": 0.21233657794073224,
+      "endpoint": "http://ocsp.ndis.nvidia.com/",
+      "endpoint_source": "authenticated_cert_aia",
+      "foundation_after_sha256": "6c3641c774b6cb77ebf56453c858ab682c7878f8359878c5ea57ae8530a6d42f",
+      "foundation_before_sha256": "911b068e066e4baea1df3b621cce78c58ac395978f862abf0512759623e14bce",
+      "historical_native_result": {
+        "admission": false,
+        "failure": 8,
+        "next_update_bound": 0,
+        "nonce_matches": false,
+        "operation_fingerprint": "472e06b583aea6cccd246124a7776eca808632ea461b256202c5605b0085df6a",
+        "produced_at": 0,
+        "production_cache_authenticated": false,
+        "response_valid": false,
+        "status": 2,
+        "this_update": 0
+      },
+      "historical_operation": {
+        "config_sha256": "c7afa9b7879a5717812fe4b62064e1aed3c1e0a415f30b30d2f32d3215b1fae9",
+        "endpoint": "http://ocsp.ndis.nvidia.com/",
+        "fixture_sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+        "helper_sha256": "f837011d490516687421f54cd5500449baa289cfd5c22d00798fd6999670a385",
+        "issuer_sha256": "102bf659d5419614c9d8e6aecebc80454eb26b1df6a769ac720b9a690b167b48",
+        "lease_end": 1796204483,
+        "lower": 1796204296,
+        "manifest_sha256": "006aca8d9ccc428f05fc55823b143ee3454434fd947ade2903b45a601f793252",
+        "nonce_sha256": "0d90193c5f6f66a5f2c02379e242dd76f6c9ef3a5b000455c30f1434018fced8",
+        "policy_sha256": "39791219e1c052bb5e23386ac9c4d56e1eaacc871d8bf140433eddd365104080",
+        "raw_request_sha256": "950b6143c7a4e343ecd6c62f9bf76b80a9ebc450fe6088cf533e21b4e2405ae5",
+        "raw_response_sha256": "fb78b346d234febd3c39e6b3545ed7c831bfd9f9553209400ea5acc5ffaf7329",
+        "request_sha256": "f287aa85f441a1fda9a39aced897aecf200fdb462d85daf8d293313fe4502781",
+        "schema": "teeport.nvidia.public-ocsp-diagnostic-request.v1",
+        "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+        "subject_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+        "upper": 1796204303
+      },
+      "http_status": 200,
+      "index": 3,
+      "inspection": {
+        "certificate_status": 0,
+        "der": true,
+        "embedded_signer_found": true,
+        "next_update_present": true,
+        "nonce_check": 1,
+        "ocsp_status": 0,
+        "signer_digital_signature": true,
+        "signer_has_key_usage": true,
+        "signer_nocheck_count": 0,
+        "signer_ocsp_signing_eku": true,
+        "statuses": 1
+      },
+      "issuer_sha256": "102bf659d5419614c9d8e6aecebc80454eb26b1df6a769ac720b9a690b167b48",
+      "method": "POST",
+      "nonce_sha256": "0d90193c5f6f66a5f2c02379e242dd76f6c9ef3a5b000455c30f1434018fced8",
+      "number": 1,
+      "received_bytes": 1373,
+      "request": "3-sha256.der",
+      "request_sha256": "950b6143c7a4e343ecd6c62f9bf76b80a9ebc450fe6088cf533e21b4e2405ae5",
+      "response_bytes": 974,
+      "response_sha256": "fb78b346d234febd3c39e6b3545ed7c831bfd9f9553209400ea5acc5ffaf7329",
+      "result": "raw_ocsp_captured",
+      "state": "complete",
+      "subject_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+      "verification_clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "718d99435dfd2054ee02c93db0bd77b66ba6820b8b5fac9f6f9be960cf72e3ad",
+          "upper": 1796204298
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "64eaa8eb5948698462f316725a65ceb403b2cafbf9c8b0d0f809047210792692",
+          "upper": 1796204298
+        }
+      }
+    },
+    {
+      "acquired_lower": 1796204025,
+      "acquired_upper": 1796204028,
+      "after": {
+        "healthy": true
+      },
+      "aia": [
+        "http://ocsp.ndis.nvidia.com"
+      ],
+      "algorithm": "sha256",
+      "before": {
+        "healthy": true
+      },
+      "elapsed_seconds": 0.16475501097738743,
+      "endpoint": "http://ocsp.ndis.nvidia.com/",
+      "endpoint_source": "authenticated_cert_aia",
+      "foundation_after_sha256": "549e484512a2dcca2470ceb7e1832fef0771e47e38fa97e6c16823274317eae3",
+      "foundation_before_sha256": "15b611b2f5119809dc12592eadeb155cb5f577fcc3fc852d49b21e536a54f9b1",
+      "historical_native_result": {
+        "admission": false,
+        "failure": 8,
+        "next_update_bound": 0,
+        "nonce_matches": false,
+        "operation_fingerprint": "5ab9b4b82574966435d0ff1fa7c9c2886d38f7d2f93bfd5a91b9ffb353f90254",
+        "produced_at": 0,
+        "production_cache_authenticated": false,
+        "response_valid": false,
+        "status": 2,
+        "this_update": 0
+      },
+      "historical_operation": {
+        "config_sha256": "fbbba029724e6cdaf1d66579b6ce52e2074b3dcd72de004f21058b4c08530892",
+        "endpoint": "http://ocsp.ndis.nvidia.com/",
+        "fixture_sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+        "helper_sha256": "f837011d490516687421f54cd5500449baa289cfd5c22d00798fd6999670a385",
+        "issuer_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+        "lease_end": 1796204483,
+        "lower": 1796204296,
+        "manifest_sha256": "73c8c63e586bb9f74dbaf72bbfb2a4bcb2caa1372e01d668276c2bd53eafbb1a",
+        "nonce_sha256": "d5890763453d78c6ef7fe08d6b1eb252aa98c964d7465528eab445e7628dcaa7",
+        "policy_sha256": "39791219e1c052bb5e23386ac9c4d56e1eaacc871d8bf140433eddd365104080",
+        "raw_request_sha256": "2b7d846604f1963f5f6ac76a4b7e0409e68f1f43af4247086d4eb64c0ecfa172",
+        "raw_response_sha256": "c761d272dd85f8bb112e659510b1a644994db370ac3829884477174afb3f46e8",
+        "request_sha256": "4d12a39f6f4008162192989199f791cbc473ccee77da974904d61ad815f4f51d",
+        "schema": "teeport.nvidia.public-ocsp-diagnostic-request.v1",
+        "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+        "subject_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+        "upper": 1796204303
+      },
+      "http_status": 200,
+      "index": 2,
+      "inspection": {
+        "certificate_status": 0,
+        "der": true,
+        "embedded_signer_found": true,
+        "next_update_present": true,
+        "nonce_check": 1,
+        "ocsp_status": 0,
+        "signer_digital_signature": true,
+        "signer_has_key_usage": true,
+        "signer_nocheck_count": 0,
+        "signer_ocsp_signing_eku": true,
+        "statuses": 1
+      },
+      "issuer_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+      "method": "POST",
+      "nonce_sha256": "d5890763453d78c6ef7fe08d6b1eb252aa98c964d7465528eab445e7628dcaa7",
+      "number": 2,
+      "received_bytes": 1403,
+      "request": "2-sha256.der",
+      "request_sha256": "2b7d846604f1963f5f6ac76a4b7e0409e68f1f43af4247086d4eb64c0ecfa172",
+      "response_bytes": 1004,
+      "response_sha256": "c761d272dd85f8bb112e659510b1a644994db370ac3829884477174afb3f46e8",
+      "result": "raw_ocsp_captured",
+      "state": "complete",
+      "subject_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+      "verification_clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "a4510e4eb67a9e9301b2abb02febb67af426e1e2e3a5736c7f9c18fe958b442e",
+          "upper": 1796204298
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "eb5b34883b22e489900392971e6594e74edf1755dba1a2021819cc4c539eb9d9",
+          "upper": 1796204298
+        }
+      }
+    },
+    {
+      "acquired_lower": 1796204025,
+      "acquired_upper": 1796204028,
+      "after": {
+        "healthy": true
+      },
+      "aia": [
+        "http://ocsp.ndis.nvidia.com"
+      ],
+      "algorithm": "sha384",
+      "before": {
+        "healthy": true
+      },
+      "elapsed_seconds": 0.21832283306866884,
+      "endpoint": "https://ocsp.ndis.nvidia.com/",
+      "endpoint_source": "pinned_sdk_include/nv_attestation/nv_ocsp.h:105",
+      "foundation_after_sha256": "4445a5ed0e2a4b87a38e973f8909ebb82f875d5d8e7898e13aa02d3e83a89f13",
+      "foundation_before_sha256": "d047fc88deb78b8cf0b5236d411995e3c61be203f81d6c791deabb04bf4d0d47",
+      "historical_native_result": {
+        "admission": false,
+        "failure": 8,
+        "next_update_bound": 0,
+        "nonce_matches": false,
+        "operation_fingerprint": "dac8a295abcf50ab76c6cc714222bc9ffe5d262681043a1239942d71947b383c",
+        "produced_at": 0,
+        "production_cache_authenticated": false,
+        "response_valid": false,
+        "status": 2,
+        "this_update": 0
+      },
+      "historical_operation": {
+        "config_sha256": "bf2527a08f441782cb4e735c0a99902e1e7e16a122efc15361073ffce06dfd8e",
+        "endpoint": "https://ocsp.ndis.nvidia.com/",
+        "fixture_sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+        "helper_sha256": "f837011d490516687421f54cd5500449baa289cfd5c22d00798fd6999670a385",
+        "issuer_sha256": "102bf659d5419614c9d8e6aecebc80454eb26b1df6a769ac720b9a690b167b48",
+        "lease_end": 1796204483,
+        "lower": 1796204296,
+        "manifest_sha256": "69935dce3d7021786b6c2afd19564f3547e6e727280558b1bce6a4402cb1e6a7",
+        "nonce_sha256": "31a561bf72520169c8f76c244660ddfeea6e13b97aa1f271c66e65e7c55af3d9",
+        "policy_sha256": "39791219e1c052bb5e23386ac9c4d56e1eaacc871d8bf140433eddd365104080",
+        "raw_request_sha256": "6e1890a79cbc33e84be003172b0f30d1f3f5bf312718d1ca5522518c6a2018f5",
+        "raw_response_sha256": "ce8e2165e9a092b17bbe2bead6c16bfc9f631079842922b3556d948d905d7f2f",
+        "request_sha256": "23e92587928b972827ed7b36d61e92281e40be38299f495a5bae2527fe448c10",
+        "schema": "teeport.nvidia.public-ocsp-diagnostic-request.v1",
+        "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+        "subject_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+        "upper": 1796204303
+      },
+      "http_status": 200,
+      "index": 3,
+      "inspection": {
+        "certificate_status": 0,
+        "der": true,
+        "embedded_signer_found": true,
+        "next_update_present": true,
+        "nonce_check": 1,
+        "ocsp_status": 0,
+        "signer_digital_signature": true,
+        "signer_has_key_usage": true,
+        "signer_nocheck_count": 0,
+        "signer_ocsp_signing_eku": true,
+        "statuses": 1
+      },
+      "issuer_sha256": "102bf659d5419614c9d8e6aecebc80454eb26b1df6a769ac720b9a690b167b48",
+      "method": "POST",
+      "nonce_sha256": "31a561bf72520169c8f76c244660ddfeea6e13b97aa1f271c66e65e7c55af3d9",
+      "number": 3,
+      "received_bytes": 1479,
+      "request": "3-sha384.der",
+      "request_sha256": "6e1890a79cbc33e84be003172b0f30d1f3f5bf312718d1ca5522518c6a2018f5",
+      "response_bytes": 1007,
+      "response_sha256": "ce8e2165e9a092b17bbe2bead6c16bfc9f631079842922b3556d948d905d7f2f",
+      "result": "raw_ocsp_captured",
+      "state": "complete",
+      "subject_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+      "verification_clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "706433293d8afdab5e1857c33252ba224bf7cf44c161e323d62d0e99fd06f3fe",
+          "upper": 1796204298
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "fad318a51850217ad3bd927cf036a4dda39ca2ecb938fcd1b27cf40e19f328f5",
+          "upper": 1796204298
+        }
+      }
+    },
+    {
+      "acquired_lower": 1796204025,
+      "acquired_upper": 1796204029,
+      "after": {
+        "healthy": true
+      },
+      "aia": [
+        "http://ocsp.ndis.nvidia.com"
+      ],
+      "algorithm": "sha384",
+      "before": {
+        "healthy": true
+      },
+      "elapsed_seconds": 0.2746037619654089,
+      "endpoint": "https://ocsp.ndis.nvidia.com/",
+      "endpoint_source": "pinned_sdk_include/nv_attestation/nv_ocsp.h:105",
+      "foundation_after_sha256": "d959c314cece22856b2ce46b28c06267302aae82131063d7bfa642d83cc3cc12",
+      "foundation_before_sha256": "b2867880cc4066d9a371824858fba2f2eb38ef34bf4249dfad4b5c7be5d17df7",
+      "historical_native_result": {
+        "admission": false,
+        "failure": 8,
+        "next_update_bound": 0,
+        "nonce_matches": false,
+        "operation_fingerprint": "c1c3a746fa849df11ef159ebd7f922701eacf7d4699980556f3eaf282366ae32",
+        "produced_at": 0,
+        "production_cache_authenticated": false,
+        "response_valid": false,
+        "status": 2,
+        "this_update": 0
+      },
+      "historical_operation": {
+        "config_sha256": "d6802dc9d5f3f5c1a106c3bb7fa0668fa05a7c57db584d0914669e245ae6e9a3",
+        "endpoint": "https://ocsp.ndis.nvidia.com/",
+        "fixture_sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+        "helper_sha256": "f837011d490516687421f54cd5500449baa289cfd5c22d00798fd6999670a385",
+        "issuer_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+        "lease_end": 1796204483,
+        "lower": 1796204296,
+        "manifest_sha256": "cfdfc7e1e93dcfbdeded3474b2e6b5940f57d9dc4a78cfdc6291be897a9f7ad4",
+        "nonce_sha256": "03f9ac33fff89f1143d5d78ba26a74da0eb2ecd36acd50544c17ddab4b76d943",
+        "policy_sha256": "39791219e1c052bb5e23386ac9c4d56e1eaacc871d8bf140433eddd365104080",
+        "raw_request_sha256": "64eb3627517c219b2873a94f1658162452903871b8c6741f14865d6aa89dc512",
+        "raw_response_sha256": "bf83d21c691f534126cda8a0e66c0ace7b7c156650fb2bc639cff89b7e699f60",
+        "request_sha256": "9aeaeff1a17f82b561a49815291448984bfde330f4492abdbfbdc63d4489dd56",
+        "schema": "teeport.nvidia.public-ocsp-diagnostic-request.v1",
+        "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+        "subject_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+        "upper": 1796204303
+      },
+      "http_status": 200,
+      "index": 2,
+      "inspection": {
+        "certificate_status": 0,
+        "der": true,
+        "embedded_signer_found": true,
+        "next_update_present": true,
+        "nonce_check": 1,
+        "ocsp_status": 0,
+        "signer_digital_signature": true,
+        "signer_has_key_usage": true,
+        "signer_nocheck_count": 0,
+        "signer_ocsp_signing_eku": true,
+        "statuses": 1
+      },
+      "issuer_sha256": "24713555df10fcfd2cb8941e94a064edd1e14e028be12c6523b2136694bbe5f5",
+      "method": "POST",
+      "nonce_sha256": "03f9ac33fff89f1143d5d78ba26a74da0eb2ecd36acd50544c17ddab4b76d943",
+      "number": 4,
+      "received_bytes": 1510,
+      "request": "2-sha384.der",
+      "request_sha256": "64eb3627517c219b2873a94f1658162452903871b8c6741f14865d6aa89dc512",
+      "response_bytes": 1038,
+      "response_sha256": "bf83d21c691f534126cda8a0e66c0ace7b7c156650fb2bc639cff89b7e699f60",
+      "result": "raw_ocsp_captured",
+      "state": "complete",
+      "subject_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+      "verification_clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "b08c5123c543c830129f9d36afbb31f8b0c5dd94c8a5194694a5060c55aa58ef",
+          "upper": 1796204298
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "80dc54a9495af47183ad16720f964c628101beadeca9be624d9c253a49fb04fa",
+          "upper": 1796204298
+        }
+      }
+    },
+    {
+      "acquired_lower": 1796204026,
+      "acquired_upper": 1796204029,
+      "after": {
+        "healthy": true
+      },
+      "aia": [],
+      "algorithm": "sha256",
+      "before": {
+        "healthy": true
+      },
+      "elapsed_seconds": 0.2271733188536018,
+      "endpoint": "https://ocsp.ndis.nvidia.com/",
+      "endpoint_source": "pinned_sdk_include/nv_attestation/nv_ocsp.h:105",
+      "foundation_after_sha256": "f2497e44a4e11dd4704e5613f1957669c348645318190f77ecb4ca745c2cd297",
+      "foundation_before_sha256": "0a24623f386d41789e1ff5c034edcd00c57afa0a6f65e742503824ab931fd8c2",
+      "historical_native_result": {
+        "admission": false,
+        "failure": 8,
+        "next_update_bound": 0,
+        "nonce_matches": false,
+        "operation_fingerprint": "3b5c91cf17735672e95348c41861e9e3db8d608df5c95c034061d878be76a383",
+        "produced_at": 0,
+        "production_cache_authenticated": false,
+        "response_valid": false,
+        "status": 2,
+        "this_update": 0
+      },
+      "historical_operation": {
+        "config_sha256": "f7c5ca65c906f6e7cff896965b3d6e1243784fb2e2bd6d1c155f996afcc41c81",
+        "endpoint": "https://ocsp.ndis.nvidia.com/",
+        "fixture_sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+        "helper_sha256": "f837011d490516687421f54cd5500449baa289cfd5c22d00798fd6999670a385",
+        "issuer_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+        "lease_end": 1796204483,
+        "lower": 1796204296,
+        "manifest_sha256": "b0cac730e758d51b639382fd1743c9b39f716be0afe6bf0b100451e4d2a403f0",
+        "nonce_sha256": "e3248cff69ff405f1cb05c348a8da235ea1b6c051206c7324014fbe606158be1",
+        "policy_sha256": "39791219e1c052bb5e23386ac9c4d56e1eaacc871d8bf140433eddd365104080",
+        "raw_request_sha256": "da7fc414a7cef5f69e987582cf861bc2bab8042694e1917ac498e5051589986f",
+        "raw_response_sha256": "c5ef6c6ce961e4719fb968a2f7cf8071ff639060213ccf71a0094152ea131241",
+        "request_sha256": "59be116e53225ad98c983e33b1231dde206ded7ef5ed471a3a44cdf69311ccc9",
+        "schema": "teeport.nvidia.public-ocsp-diagnostic-request.v1",
+        "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+        "subject_sha256": "61f45af3a5d32eee3b9f69edc692a9dff201eb387643a719b4265dd80be0adb5",
+        "upper": 1796204303
+      },
+      "http_status": 200,
+      "index": 1,
+      "inspection": {
+        "certificate_status": 0,
+        "der": true,
+        "embedded_signer_found": true,
+        "next_update_present": true,
+        "nonce_check": 1,
+        "ocsp_status": 0,
+        "signer_digital_signature": true,
+        "signer_has_key_usage": true,
+        "signer_nocheck_count": 0,
+        "signer_ocsp_signing_eku": true,
+        "statuses": 1
+      },
+      "issuer_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+      "method": "POST",
+      "nonce_sha256": "e3248cff69ff405f1cb05c348a8da235ea1b6c051206c7324014fbe606158be1",
+      "number": 5,
+      "received_bytes": 1496,
+      "request": "1-sha256.der",
+      "request_sha256": "da7fc414a7cef5f69e987582cf861bc2bab8042694e1917ac498e5051589986f",
+      "response_bytes": 1024,
+      "response_sha256": "c5ef6c6ce961e4719fb968a2f7cf8071ff639060213ccf71a0094152ea131241",
+      "result": "raw_ocsp_captured",
+      "state": "complete",
+      "subject_sha256": "61f45af3a5d32eee3b9f69edc692a9dff201eb387643a719b4265dd80be0adb5",
+      "verification_clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "1294cc3fa5abd44e1ba0c917b732960f1f6c6c4d7d7c208c8f02481b667b9b81",
+          "upper": 1796204298
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "cb65d7ca3eff9efe959089fda197b265e2ea83db3f3e0462b3f15922f3744c93",
+          "upper": 1796204298
+        }
+      }
+    },
+    {
+      "acquired_lower": 1796204026,
+      "acquired_upper": 1796204029,
+      "after": {
+        "healthy": true
+      },
+      "aia": [],
+      "algorithm": "sha384",
+      "before": {
+        "healthy": true
+      },
+      "elapsed_seconds": 0.2228892189450562,
+      "endpoint": "https://ocsp.ndis.nvidia.com/",
+      "endpoint_source": "pinned_sdk_include/nv_attestation/nv_ocsp.h:105",
+      "foundation_after_sha256": "7b3f573a8df5a1986d41c28d6c512b2c84e6b9fce7286acf8c80a8b4a92eacda",
+      "foundation_before_sha256": "fc2a1d3a29654d482ddbe346ae6c8be4e01c3a16bed50af41f7448d2e243b9ee",
+      "historical_native_result": {
+        "admission": false,
+        "failure": 8,
+        "next_update_bound": 0,
+        "nonce_matches": false,
+        "operation_fingerprint": "9e5c8ff776becd0c1ec1baccbc33f6247b2f974b72c212d083a4ba30c51686d2",
+        "produced_at": 0,
+        "production_cache_authenticated": false,
+        "response_valid": false,
+        "status": 2,
+        "this_update": 0
+      },
+      "historical_operation": {
+        "config_sha256": "1c0cb885ba1abd96a439e564f36e12d3970aae838b52c2f94a8fcee9c1dac9a8",
+        "endpoint": "https://ocsp.ndis.nvidia.com/",
+        "fixture_sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+        "helper_sha256": "f837011d490516687421f54cd5500449baa289cfd5c22d00798fd6999670a385",
+        "issuer_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+        "lease_end": 1796204483,
+        "lower": 1796204296,
+        "manifest_sha256": "f30f3ba1d28aabf3b834d9126604e096b51e40d6391f98ff050e56317fabd37b",
+        "nonce_sha256": "fd5b32dd8cf683263aaf0e6e62b82411be76c92bedd1fdee328b0dd80f38620d",
+        "policy_sha256": "39791219e1c052bb5e23386ac9c4d56e1eaacc871d8bf140433eddd365104080",
+        "raw_request_sha256": "5274a5f7f082cd914807e72ed43ee27ebcece14f36ae0797dd77537c5f88e657",
+        "raw_response_sha256": "0cbf9cbb7b9bb8f8c798304ac000f2e2b697cc715cdd2ecae7a4225760a90937",
+        "request_sha256": "6a116a1d84032073f733e824d1afb845a6ae627a90067f1b45f7c1c442db714e",
+        "schema": "teeport.nvidia.public-ocsp-diagnostic-request.v1",
+        "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+        "subject_sha256": "61f45af3a5d32eee3b9f69edc692a9dff201eb387643a719b4265dd80be0adb5",
+        "upper": 1796204303
+      },
+      "http_status": 200,
+      "index": 1,
+      "inspection": {
+        "certificate_status": 0,
+        "der": true,
+        "embedded_signer_found": true,
+        "next_update_present": true,
+        "nonce_check": 1,
+        "ocsp_status": 0,
+        "signer_digital_signature": true,
+        "signer_has_key_usage": true,
+        "signer_nocheck_count": 0,
+        "signer_ocsp_signing_eku": true,
+        "statuses": 1
+      },
+      "issuer_sha256": "b20040bdc80f6961a2b9c9493cb804b61f41f1008f14ba80010039f4dd467ee9",
+      "method": "POST",
+      "nonce_sha256": "fd5b32dd8cf683263aaf0e6e62b82411be76c92bedd1fdee328b0dd80f38620d",
+      "number": 6,
+      "received_bytes": 1528,
+      "request": "1-sha384.der",
+      "request_sha256": "5274a5f7f082cd914807e72ed43ee27ebcece14f36ae0797dd77537c5f88e657",
+      "response_bytes": 1056,
+      "response_sha256": "0cbf9cbb7b9bb8f8c798304ac000f2e2b697cc715cdd2ecae7a4225760a90937",
+      "result": "raw_ocsp_captured",
+      "state": "complete",
+      "subject_sha256": "61f45af3a5d32eee3b9f69edc692a9dff201eb387643a719b4265dd80be0adb5",
+      "verification_clock": {
+        "after": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "7da95cf84b9b58318e87cb860e9b1be21ed73c0aca49378c6d1ad6c94fbf233a",
+          "upper": 1796204298
+        },
+        "before": {
+          "healthy": true,
+          "lower": 1796204297,
+          "observation_sha256": "1a3aba1fd39d48cdc920d18488710384a97b5d2b3b23750c31c220992b9ecd24",
+          "upper": 1796204298
+        }
+      }
+    }
+  ],
+  "fixture_sha256": "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42c1",
+  "fixture_source": "nv-attestation-sdk-cpp/unit-tests/testdata/evidence_hopper_590_12.json",
+  "foundation_source_sha256": "ef92265d6ced2c7d6440033822bfb04557f5d18841e8f39a1b0aae637b28b0b8",
+  "maximum_requests": 6,
+  "scope": "public-ocsp-historical-responder-policy-denial;not-admission",
+  "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+  "state": "complete"
+}
