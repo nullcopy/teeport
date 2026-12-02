@@ -53,7 +53,27 @@ impl Deployment {
 #[test]
 #[ignore = "requires explicitly provisioned disposable root VM"]
 fn vm_updater_initialization_rotation_rollback_and_substitution() {
-    let d = Deployment::new();
+    let mut d = Deployment::new();
+    if let Some(path) = std::env::var_os("TEEPORT_POLICY_VM_PUBLIC_FLOOR") {
+        const PUBLIC_FLOOR: &str = "/var/lib/teeport-policy-vm-tests/public-read/floor.json";
+        assert!(
+            Path::new(&path) == Path::new(PUBLIC_FLOOR),
+            "public VM probe path invalid"
+        );
+        for directory in [
+            "/var/lib/teeport-policy-vm-tests",
+            "/var/lib/teeport-policy-vm-tests/public-read",
+        ] {
+            let file = files::open_trusted(Path::new(directory), true, true)
+                .expect("public VM probe directory untrusted");
+            assert_eq!(
+                file.metadata().unwrap().mode() & 0o7777,
+                0o755,
+                "public VM probe directory must be searchable"
+            );
+        }
+        d.floor = PathBuf::from(path);
+    }
     let one = d.config(1, "one");
     assert_eq!(
         update_policy_floor(&one, UpdateMode::Advance),
@@ -67,7 +87,11 @@ fn vm_updater_initialization_rotation_rollback_and_substitution() {
     let first = d.record();
     let meta = fs::metadata(&d.floor).unwrap();
     assert_eq!(meta.uid(), 0);
-    assert_eq!(meta.mode() & 0o7777, 0o600);
+    assert_eq!(meta.mode() & 0o7777, 0o444);
+    let lock_path = d.floor.parent().unwrap().join(LOCK_NAME.to_str().unwrap());
+    let lock = fs::metadata(&lock_path).unwrap();
+    assert_eq!(lock.uid(), 0);
+    assert_eq!(lock.mode() & 0o7777, 0o600);
     assert_eq!(first.epoch.get(), 1);
     assert_eq!(
         update_policy_floor(&one, UpdateMode::Initialize),
@@ -78,12 +102,26 @@ fn vm_updater_initialization_rotation_rollback_and_substitution() {
         Ok(UpdateOutcome::Unchanged)
     );
     assert_eq!(d.record(), first);
+    // A root-only record remains a valid input. Explicit root advancement can
+    // publish the same authorization as a new public read-only inode.
+    let private_inode = fs::metadata(&d.floor).unwrap().ino();
+    fs::set_permissions(&d.floor, fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(
+        update_policy_floor(&one, UpdateMode::Advance),
+        Ok(UpdateOutcome::Unchanged)
+    );
+    let public = fs::metadata(&d.floor).unwrap();
+    assert_eq!(public.mode() & 0o7777, 0o444);
+    assert_ne!(public.ino(), private_inode);
+    assert_eq!(d.record(), first);
     let two = d.config(2, "two");
     assert_eq!(
         update_policy_floor(&two, UpdateMode::Advance),
         Ok(UpdateOutcome::Advanced)
     );
     assert_eq!(d.record().epoch.get(), 2);
+    assert_eq!(fs::metadata(&d.floor).unwrap().mode() & 0o7777, 0o444);
+    assert_eq!(fs::metadata(&lock_path).unwrap().mode() & 0o7777, 0o600);
     let saved = fs::read(&d.floor).unwrap();
     assert_eq!(
         update_policy_floor(&one, UpdateMode::Advance),
@@ -259,4 +297,103 @@ fn vm_updater_precommit_failures_preserve_floor_and_uncertain_commit_never_rolls
         update_policy_floor(&two, UpdateMode::Advance),
         Ok(UpdateOutcome::Unchanged)
     );
+}
+
+#[test]
+#[ignore = "requires explicitly provisioned disposable root VM and immutable updater binary"]
+fn vm_actual_cli_initialization_rotation_rollback_and_fixed_output() {
+    use std::{
+        ffi::OsStr,
+        process::{Command, Output},
+    };
+    const CANARY: &str = "SYNTHETIC_POLICY_CLI_OUTPUT_CANARY";
+    let d = Deployment::new();
+    let updater = std::env::var_os("TEEPORT_POLICY_VM_UPDATER")
+        .map(PathBuf::from)
+        .expect("immutable VM updater prerequisite missing");
+    assert!(
+        updater.to_str().is_some_and(crate::schema::store_path),
+        "immutable VM updater path invalid"
+    );
+    let binary =
+        files::open_trusted(&updater, false, false).expect("immutable VM updater file untrusted");
+    assert_ne!(
+        binary.metadata().unwrap().mode() & 0o111,
+        0,
+        "VM updater is not executable"
+    );
+    let command = || {
+        let mut command = Command::new(&updater);
+        command.env_clear().env("LANG", "C").env("TZ", "UTC");
+        command
+    };
+    let check = |result: Output, code: i32, stdout: &[u8], stderr: &[u8]| {
+        for bytes in [&result.stdout, &result.stderr] {
+            assert!(
+                !bytes.windows(CANARY.len()).any(|w| w == CANARY.as_bytes()),
+                "CLI emitted an output canary"
+            );
+        }
+        assert_eq!(result.status.code(), Some(code));
+        assert_eq!(result.stdout, stdout);
+        assert_eq!(result.stderr, stderr);
+    };
+    let invoke = |mode: &str, config: &Path| {
+        command()
+            .args([OsStr::new(mode), OsStr::new("--config"), config.as_os_str()])
+            .output()
+            .expect("VM updater execution failed")
+    };
+    let one = d.config(1, "cli-one");
+    let two = d.config(2, "cli-two");
+    check(
+        command()
+            .args(["initialize", "--unknown", CANARY])
+            .output()
+            .unwrap(),
+        2,
+        b"",
+        b"policy_floor_arguments_invalid\n",
+    );
+    assert!(!d.floor.exists());
+    assert!(!d.sandbox.path.join(LOCK_NAME.to_str().unwrap()).exists());
+    check(
+        invoke("initialize", &one),
+        0,
+        b"policy_floor_initialized\n",
+        b"",
+    );
+    assert_eq!(d.record().epoch.get(), 1);
+    assert_eq!(fs::metadata(&d.floor).unwrap().mode() & 0o7777, 0o444);
+    assert_eq!(
+        fs::metadata(d.sandbox.path.join(LOCK_NAME.to_str().unwrap()))
+            .unwrap()
+            .mode()
+            & 0o7777,
+        0o600
+    );
+    check(invoke("advance", &one), 0, b"policy_floor_unchanged\n", b"");
+    check(invoke("advance", &two), 0, b"policy_floor_advanced\n", b"");
+    assert_eq!(d.record().epoch.get(), 2);
+    let saved = fs::read(&d.floor).unwrap();
+    check(invoke("advance", &one), 2, b"", b"policy_rollback\n");
+    check(
+        invoke("initialize", &two),
+        2,
+        b"",
+        b"policy_floor_already_initialized\n",
+    );
+    let mut malformed = fs::read(&two).unwrap();
+    malformed.extend(format!("\n{CANARY} = \"{CANARY}\"\n").as_bytes());
+    let bad_config = d
+        .sandbox
+        .write("cli-unknown-config.toml", &malformed, 0o444);
+    check(
+        invoke("advance", &bad_config),
+        2,
+        b"",
+        b"policy_config_invalid\n",
+    );
+    assert_eq!(fs::read(&d.floor).unwrap(), saved);
+    assert_eq!(fs::metadata(&d.floor).unwrap().mode() & 0o7777, 0o444);
 }

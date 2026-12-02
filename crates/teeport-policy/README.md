@@ -106,27 +106,34 @@ administrator-controlled distribution, not a policy signature or route proof.
 The updater does not use network access or replace trusted-clock checks.
 
 The persistent parent directory under `/var/lib` must already exist and meet
-the trusted ownership/permission checks. `initialize` requires an absent floor.
+the trusted ownership/permission checks. Root-owned mode-0755 directories allow
+the unprivileged service to traverse the public floor path without write access.
+`initialize` requires an absent floor.
 `advance` requires a valid existing floor and never implicitly initializes or
 repairs it. Identical epoch/digest is unchanged; lower epochs and same-epoch
-digest substitutions fail. Invalid, writable or symlinked state is not repaired.
+digest substitutions fail. Invalid, group/other-writable or symlinked state is
+not repaired.
 
 A stable private `.teeport-policy-floor.lock` serializes the entire transaction.
-New records use exclusive temporary creation, mode 0600, complete write, file
-fsync, descriptor-relative atomic rename and parent-directory fsync. No daemon
+New records use exclusive temporary creation at mode 0600. After the complete
+bytes are written and parsed, the new root-owned file becomes mode 0444 before
+file fsync, descriptor-relative atomic rename and parent-directory fsync. No daemon
 write capability or privileged service action is involved. Precommit failure
 preserves the old record and removes this transaction's temporary file.
 Failure after atomic rename is reported as `policy_floor_durability_uncertain`:
 the new epoch may already be committed and must **never** be rolled back.
 Retry the same or a higher reviewed policy to confirm durability.
 Errors and statuses contain only fixed codes, not paths or file contents.
-The updater's final record mode is 0600. An unprivileged service therefore needs
-a separately reviewed read-access mechanism before it can load that record;
-unreadable state remains a denial, not permission to initialize or bypass it.
+The published floor is public read-only deployment state containing only the
+epoch and policy digest. The stable lock remains mode 0600. An explicit root
+`advance` can publish the same epoch/digest at mode 0444 by atomic replacement;
+`Unchanged` describes authorization, not an inode or permission guarantee.
+The daemon neither initializes state nor repairs permissions. It reads the live
+path at every boundary without a stale credential copy or extra read capability.
 
 ## Privileged VM qualification
 
-Eight ignored library tests exercise real descriptor-relative file operations,
+Nine ignored library tests exercise real descriptor-relative file operations,
 not a decoder substituted for trusted ownership. They require a disposable
 root VM with all of these explicit prerequisites:
 
@@ -141,6 +148,8 @@ root VM with all of these explicit prerequisites:
 - Ordinary root-owned `/nix/store` mode 1775, with a private writable VM store
   overlay for newly created adversarial fixture entries. A writable shared host
   store must not be used.
+- `TEEPORT_POLICY_VM_UPDATER` identifying the actual executable
+  `teeport-policy-floor` binary in an immutable root-owned Nix store package.
 
 Build the library test executable with `cargo test -p teeport-policy --lib
 --no-run`, then execute that binary in the provisioned VM with
@@ -153,8 +162,31 @@ writable store descendants and symlinked entries.
 The `floor::privileged_tests::` tests cover initialization, identical updates,
 rotation, rollback/substitution, malformed/untrusted/symlink/FIFO state, concurrent
 competing epochs, preparation failures and uncertain-commit recovery.
+The actual CLI test spawns that immutable binary with a clean environment
+containing only `LANG=C` and `TZ=UTC`. It checks initialization, identical updates,
+advancement, rollback, unknown arguments/config fields, exact fixed statuses and
+absence of synthetic output canaries.
 Each test creates a fresh isolated directory below the provisioned fixture root.
 No test creates the prerequisite marker or changes its process privileges.
+
+For an external unprivileged read probe, provision both
+`/var/lib/teeport-policy-vm-tests` and its `public-read` subdirectory as root-owned
+mode 0755, leave `public-read/floor.json` absent, and set:
+
+```text
+TEEPORT_POLICY_VM_PUBLIC_FLOOR=/var/lib/teeport-policy-vm-tests/public-read/floor.json
+```
+
+The existing initialization/rotation test then publishes its final epoch-2
+record at that fixed path, asserting root ownership, mode 0444 and a mode-0600
+lock. After the test, the VM runner can execute:
+
+```sh
+runuser -u nobody -- cat /var/lib/teeport-policy-vm-tests/public-read/floor.json
+```
+
+The probe needs no additional ignored test and does not change the test process's
+privileges. The production loader's ordinary read checks remain mandatory.
 
 These tests do not require or spoof clock health. They do not turn a VM clock
 failure into successful `InstalledPolicy::load`; live loading still fails closed

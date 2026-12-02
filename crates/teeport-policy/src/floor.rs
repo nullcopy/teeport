@@ -159,10 +159,19 @@ fn update(
         (UpdateMode::Advance, Some(current)) => {
             match current.check_update(&candidate).map_err(Error::from)? {
                 FloorUpdate::Unchanged => {
-                    // Retrying an uncertain commit confirms the installed
-                    // record's durability without rewriting or lowering it.
                     let file =
                         open_at(&dir, &name, libc::O_RDONLY, 0).map_err(|_| UpdateError::Io)?;
+                    let metadata = file.metadata().map_err(|_| UpdateError::Io)?;
+                    files::trusted_metadata(&metadata, false, true)?;
+                    // Publishing public read-only state does not change the
+                    // accepted epoch/digest. Normalize permissions by exclusive
+                    // preparation and replacement, never chmod an existing inode.
+                    if metadata.mode() & 0o7777 != 0o444 {
+                        replace_record(&dir, &name, &candidate, fault)?;
+                        return Ok(UpdateOutcome::Unchanged);
+                    }
+                    // Retrying an uncertain commit confirms the installed
+                    // record's durability without rewriting or lowering it.
                     file.sync_all()
                         .map_err(|_| UpdateError::DurabilityUncertain)?;
                     dir.sync_all()
@@ -276,6 +285,20 @@ fn replace_record(
     #[cfg(test)]
     if matches!(fault, CommitFault::AfterWrite) {
         return Err(UpdateError::Io);
+    }
+    if crate::decode::<PolicyFloorRecord>(&bytes)? != *candidate {
+        return Err(Error::Invalid.into());
+    }
+    // SAFETY: this descriptor still identifies the exclusively created,
+    // root-owned preparation file whose complete bytes were written and parsed.
+    // The record is public deployment state; no writer permission is published.
+    if unsafe { libc::fchmod(file.as_raw_fd(), 0o444) } != 0 {
+        return Err(UpdateError::Io);
+    }
+    let metadata = file.metadata().map_err(|_| UpdateError::Io)?;
+    files::trusted_metadata(&metadata, false, false)?;
+    if metadata.mode() & 0o7777 != 0o444 || metadata.nlink() != 1 {
+        return Err(Error::FileUntrusted.into());
     }
     file.sync_all().map_err(|_| UpdateError::Io)?;
     #[cfg(test)]
