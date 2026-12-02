@@ -1,0 +1,67 @@
+{
+  "status": "pass",
+  "mode": "offline_native_audit_and_synthetic_mutations",
+  "sdk_sessions": 0,
+  "tool_executions": 0,
+  "http_sends": 0,
+  "tests": 5,
+  "rejected_mutations": 38,
+  "native_schema_validated_bodies": 14,
+  "replay": [
+    {
+      "candidate": 1,
+      "requests": 4,
+      "accepted": 2,
+      "excluded_tool_sets": 2
+    },
+    {
+      "candidate": 2,
+      "requests": 6,
+      "accepted": 6,
+      "excluded_tool_sets": 0
+    },
+    {
+      "candidate": 3,
+      "requests": 4,
+      "accepted": 4,
+      "excluded_tool_sets": 0
+    }
+  ],
+  "input_sha256": {
+    "../fixtures/requests.json": "2b93d5cd733d5736d2a6b4c90236633384297c8a473a316c0f9f8b88b6d87df6",
+    "../candidate-2/fixtures/requests.json": "06ae7bbc491ae356072acceed24fa0d459731edb977464163753b506767ac220",
+    "../candidate-3/fixtures/requests.json": "68d9075e72aa47e267fef5472510b3526d1ad8bbc4edc3f5813e2c5871ec0eff",
+    "./contract.ts": "1e1e3d6576860281acf47061ab4f1c45160e24331b0d39806f45813d41a2ea85",
+    "./offline.ts": "fa2cf983e8eeb39e39f83a53049497a3b32925e4f8dbd431bafd33ea6ba055b3",
+    "./profile.json": "0a3edf807e8f6bdd078e025931276ef697f1744f2e2fdc46ed47af02c36babb9",
+    "./sdk.ts": "ccb9126a0e3388ac6b3d0b6e45ff1228817000420c8d6108869b377c9b31f791",
+    "../candidate-3/config.ts": "739639f38ca2fcaa46c5b30e5011873092fd5c026c0898aacf68adc8374b111b",
+    "../candidate-3/plan.json": "e2360a06c3099c7d55748f9175606a669f76cc02d79775b7a57cf6441f48000c",
+    "../candidate-3/profile.json": "7a1e856eb6e7a2aca8a968dd1fbe0e8fb1c8aaf069576a95df920404e29833fd",
+    "../candidate-3/dry-policy-evidence.json": "836fdd07a10c3e07695063d15795a6e5afa75f56c16ebcc6a232a7324b7c32f7",
+    "../../transport/test_transport.py": "2b22f63637876a4b0489797b52547d16b6d9fea8c320116d0b466ca6053a6d35"
+  },
+  "synthetic_static": {
+    "posts": 10,
+    "completed_tool_states": 6,
+    "actual_execution": false
+  },
+  "candidate3_native_body_mismatches": [],
+  "candidate3_previous_fixture_mismatches": [
+    "function.strict:false omitted"
+  ],
+  "native_wrapper_keys": [
+    "type",
+    "function"
+  ],
+  "native_function_keys": [
+    "name",
+    "description",
+    "parameters",
+    "strict"
+  ],
+  "native_strict": false,
+  "native_policy_decisions_reused": 31,
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "native_protocol_sha256": "b832c244c08bb0272262d25dcb0a676ef54aa84fea974ad73fdb0a77e8755ce6"
+}

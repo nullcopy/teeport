@@ -180,3 +180,19 @@ harness error, not an upstream or permission blocker; no capture is retried.
 All three failed corpora remain independent. The extended Nix static check
 verifies their failures; the parent will run it after review. No current
 third-candidate Nix build or coding-workflow pass is claimed.
+
+## Fourth configured candidate
+
+`candidate-4/` uses one request-contract implementation for both offline replay
+and its controlled HTTP server. The full audit uses the pinned native body
+decoder, the existing transport whitelist and all 14 original request bodies.
+All candidate-2/3 requests and first-candidate titles pass; the two original
+five-tool requests remain intentionally excluded. The only candidate-3 contract
+mismatch is its omitted native `function.strict: false` field.
+
+Its ten-post/six-state mutation-test fixture is explicitly synthetic static
+input, not executed SDK evidence. Metadata, exact shell output and readonly
+file checks follow the pinned source. Configuration, two-case plan and the
+31-decision permission proof are reused unchanged in a fresh isolated profile.
+See `candidate-4/README.md` and its hash-bound offline report. Candidates 1–3
+remain immutable harness-error evidence, not upstream failure claims.

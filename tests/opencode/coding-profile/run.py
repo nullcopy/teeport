@@ -44,6 +44,7 @@ def main():
     candidates = parser.add_mutually_exclusive_group()
     candidates.add_argument("--candidate-2", action="store_true")
     candidates.add_argument("--candidate-3", action="store_true")
+    candidates.add_argument("--candidate-4", action="store_true")
     args = parser.parse_args()
     try:
         verification, _ = bounded(
@@ -51,6 +52,9 @@ def main():
             timeout=SOURCE_VERIFICATION_TIMEOUT_SECONDS, stage="source-verification", cwd="/")
         if verification["exit_code"] != 0:
             return 1
+        if args.candidate_4:
+            from check_contract_evidence import verify
+            verify()
         # Refuse reuse: every run keeps its original attempt, including failures.
         args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
     except Exception:
@@ -91,7 +95,7 @@ ip link set lo up
 cd /tmp/teeport-test/project
 exec "$@"
 """
-    candidate = 3 if args.candidate_3 else 2 if args.candidate_2 else 1
+    candidate = 4 if args.candidate_4 else 3 if args.candidate_3 else 2 if args.candidate_2 else 1
     harness = HERE / f"candidate-{candidate}" if candidate != 1 else HERE
     command = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--propagation", "private",
                "sh", "-c", setup, "opencode-coding", str(args.bun.resolve()), str(harness / "sdk.ts")]
@@ -107,6 +111,8 @@ exec "$@"
         command.append("--candidate-2")
     if args.candidate_3:
         command.append("--candidate-3")
+    if args.candidate_4:
+        command.append("--candidate-4")
     checked, _ = bounded(command, timeout=ORACLE_TIMEOUT_SECONDS, stage="oracle")
     print(json.dumps({"status": "oracle_pass" if checked["exit_code"] == 0 else "oracle_failed"}))
     return 0 if checked["exit_code"] == 0 else 1

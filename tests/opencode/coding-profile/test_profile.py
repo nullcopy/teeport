@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 import subprocess
 import run
 import outer
+import check_contract_evidence
 
 HERE = Path(__file__).resolve().parent
 
@@ -93,6 +94,18 @@ class Profile(unittest.TestCase):
             self.assertEqual(hashlib.sha256((harness / "fixtures" / name).read_bytes()).hexdigest(), digest)
         for name, digest in manifest["harness_sha256"].items():
             self.assertEqual(hashlib.sha256((harness / name).read_bytes()).hexdigest(), digest)
+
+    def test_third_candidate_capture_and_harness_unchanged(self):
+        harness = HERE / "candidate-3"
+        manifest = json.loads((harness / "fixtures/manifest.json").read_text())
+        for name, digest in manifest["sha256"].items():
+            self.assertEqual(hashlib.sha256((harness / "fixtures" / name).read_bytes()).hexdigest(), digest)
+        for name, digest in manifest["harness_sha256"].items():
+            self.assertEqual(hashlib.sha256((harness / name).read_bytes()).hexdigest(), digest)
+
+    def test_fourth_candidate_full_offline_contract_proof(self):
+        report = check_contract_evidence.verify()
+        self.assertEqual(report["candidate3_previous_fixture_mismatches"], ["function.strict:false omitted"])
 
 
 if __name__ == "__main__":

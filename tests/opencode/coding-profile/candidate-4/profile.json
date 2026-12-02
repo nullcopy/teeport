@@ -1,0 +1,13 @@
+{
+  "candidate": 4,
+  "reuse_plan": "../candidate-3/plan.json",
+  "reuse_configuration": "../candidate-3/config.ts",
+  "reuse_native_policy_evidence": "../candidate-3/dry-policy-evidence.json",
+  "expected_tools": ["read", "edit", "write", "shell"],
+  "expected_posts": 10,
+  "expected_main_posts_per_case": 4,
+  "expected_title_posts_per_case": 1,
+  "expected_rounds_per_case": 3,
+  "post_cap": 10,
+  "budgets_seconds": {"source_verification": 120, "sdk": 180, "oracle": 10, "parent_outer": 320}
+}

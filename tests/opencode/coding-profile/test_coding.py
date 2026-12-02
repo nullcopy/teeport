@@ -17,7 +17,8 @@ PLAN = json.loads((HERE / "plan.json").read_text())
 def configuration():
     result = json.loads((HERE / "configuration.json").read_text())
     if HARNESS != HERE:
-        profile = json.loads((HARNESS / "profile.json").read_text())
+        profile_root = HERE / "candidate-3" if HARNESS.name == "candidate-4" else HARNESS
+        profile = json.loads((profile_root / "profile.json").read_text())
         result["plugins"].append("-" + profile["disable_builtin"])
         if "permissions" in profile:
             result["permissions"] = profile["permissions"]
@@ -88,6 +89,8 @@ class Coding(unittest.TestCase):
                    "stream_options", "max_tokens", "temperature", "top_p", "n"}
         if HARNESS.name == "candidate-3":
             allowed = {"model", "messages", "tools", "stream", "stream_options", "max_tokens", "parallel_tool_calls"}
+        if HARNESS.name == "candidate-4":
+            allowed.remove("n")
         for request in self.requests:
             body = request["body"]
             self.assertLessEqual(set(body), allowed)
@@ -103,6 +106,10 @@ class Coding(unittest.TestCase):
                     if HARNESS.name == "candidate-3":
                         self.assertEqual(set(tool), {"type", "function"})
                         self.assertEqual(set(tool["function"]), {"name", "description", "parameters"})
+                    if HARNESS.name == "candidate-4":
+                        self.assertEqual(set(tool), {"type", "function"})
+                        self.assertEqual(set(tool["function"]), {"name", "description", "parameters", "strict"})
+                        self.assertIs(tool["function"]["strict"], False)
                     self.assertTrue(tool["function"]["parameters"] == schemas[tool["function"]["name"]])
             else:
                 self.assertEqual(body["model"], "coding-title")
@@ -186,7 +193,7 @@ class Coding(unittest.TestCase):
             self.assertEqual(hashlib.sha256((HARNESS / name).read_bytes()).hexdigest(), digest)
 
     def test_third_candidate_measured_composition(self):
-        if HARNESS.name != "candidate-3" or CAPTURE != HARNESS / "fixtures":
+        if HARNESS.name not in ("candidate-3", "candidate-4") or CAPTURE != HARNESS / "fixtures":
             return
         outer = load("outer-execution.json")
         self.assertEqual(outer["exit_code"], 0)
@@ -198,6 +205,28 @@ class Coding(unittest.TestCase):
             self.assertEqual(stage["exit_code"], 0)
             self.assertFalse(stage["timed_out"])
             self.assertLess(stage["elapsed_ms"], maximum)
+
+    def test_fourth_candidate_shell_metadata_and_readonly_files(self):
+        if HARNESS.name != "candidate-4":
+            return
+        for item in PLAN["cases"]:
+            actual = self.cases[item["id"]]
+            executed = parts(actual["messages"])
+            self.assertEqual(len(executed), 3)
+            for part in executed:
+                self.assertNotIn("error", part["state"])
+                self.assertEqual(part["state"]["status"], "completed")
+            shell = executed[2]["state"]
+            self.assertIs(type(shell["metadata"]["exit"]), int)
+            self.assertEqual(shell["metadata"]["exit"], 0)
+            self.assertEqual(shell["metadata"]["status"], "completed")
+            self.assertIs(shell["metadata"]["truncated"], False)
+            for key in ("signal", "timeout", "killed"):
+                self.assertNotIn(key, shell["metadata"])
+            self.assertEqual(text(shell["content"]), item["rounds"][2]["result_canary"] + "\n")
+            for path, original in item["initial_files"].items():
+                if path not in item["expected_files"]:
+                    self.assertTrue(actual["files"][path] == original)
 
 
 class FailureEvidence(Coding):
@@ -373,11 +402,15 @@ def main():
     candidates = parser.add_mutually_exclusive_group()
     candidates.add_argument("--candidate-2", action="store_true")
     candidates.add_argument("--candidate-3", action="store_true")
+    candidates.add_argument("--candidate-4", action="store_true")
     args = parser.parse_args()
-    if args.candidate_2 or args.candidate_3:
-        HARNESS = HERE / ("candidate-3" if args.candidate_3 else "candidate-2")
-        PLAN = json.loads((HARNESS / "plan.json").read_text())
+    if args.candidate_2 or args.candidate_3 or args.candidate_4:
+        HARNESS = HERE / ("candidate-4" if args.candidate_4 else "candidate-3" if args.candidate_3 else "candidate-2")
+        plan_root = HERE / "candidate-3" if args.candidate_4 else HARNESS
+        PLAN = json.loads((plan_root / "plan.json").read_text())
         CAPTURE = HARNESS / "fixtures"
+    if args.candidate_4 and args.failure_evidence:
+        parser.error("No candidate-4 failure classification is preregistered")
     if args.capture_dir:
         CAPTURE = args.capture_dir.resolve()
     suite = unittest.TestSuite()
