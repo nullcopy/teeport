@@ -142,6 +142,9 @@ impl OfflineCpuVerifier {
 }
 
 #[cfg(test)]
+mod crl_tests;
+
+#[cfg(test)]
 pub(crate) mod tests {
     use super::*;
 

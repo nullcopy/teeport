@@ -26,3 +26,10 @@ independent approval of their OS, workload, keys, or serving path.
 
 Historical collateral is exercised only at explicitly fixed fixture times.
 It is not current deployment collateral.
+
+`sgx_quote`, `sgx_quote_collateral.json`, `tdx_quote_td15ex`, and
+`tdx_quote_td15ex_collateral.json` are byte-exact additional files from the same
+archive's `sample/` directory. Their CRLs supply authentic issuer/time-window
+regression inputs. The SGX and TD15ex vectors do not expand the helper's supported
+CPU profile. `CRL-COVERAGE.md` separates implemented rejection cases from
+unavailable matching signed revocation cases.
