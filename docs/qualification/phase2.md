@@ -73,9 +73,10 @@ These results do not establish functional admission.
 | Resource runtime | 35 tests and two compile-fail doctests; independent source review passed | HTTP/helper integration, policy/route checks and actual complete-response replay |
 | Policy | 39 default tests, 12 compile-fail doctests; nine privileged and two historical QVL-negative VM cases; independent source review passed | Genuine positive bound-key/workload fixtures, authenticated proof assembly and dispatch/release integration |
 | NVIDIA appraiser | 61 native checks and 26 framed containment cases; explicit RIM interval/lease checks and actual GPU signature/path/nonce/device findings | Authenticated NVIDIA OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and complete appraisal |
-| NVIDIA Rust broker | Ten tests, three compile-fail doctests; four genuine-time real-worker tests; independent source review passed | Current configured-helper reproduction, complete authenticated GPU findings and admission integration |
-| Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; independent source review passed | Authentic NVIDIA-positive corpus and complete-chain revocation; test-root authentication is not NVIDIA appraisal |
-| OpenCode corpus and SDK | 12 schema/inventory, 21 transport and three reporting tests; fresh VM runs the actual SDK through the current codec and immutable schema worker: 47 original requests, 42 accepted and five incompatible | Only builtin `read` profile; unexplained intermittent qualification failure, ambiguous retries, real daemon integration and admitted live workflows |
+| NVIDIA Rust broker | Ten tests, three compile-fail doctests; five genuine-time real-worker tests, including configured empty-cache denial; independent source review passed | Final driver reproduction, complete authenticated GPU findings and admission integration |
+| Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
+| Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
+| OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 38 runner/source/reporting/transport tests pass | Only builtin `read` profile; latest staged VM fails during SDK execution; ambiguous retries, real daemon integration and admitted live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
 at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
@@ -138,6 +139,13 @@ terminates with SIGKILL after 2.000243 CPU seconds and 2.015195 elapsed seconds.
 This is a test-scheduling failure record, not permission to increase the
 production two-CPU-second or three-second elapsed ceilings. Serialized combined
 qualification remains required.
+
+A serialized run at `b7db571` was interrupted by its executor's 600-second
+limit. The unlimited-duration serialized run at `5c89e0b` failed the SDK test
+service's 200-second startup deadline. A staged run at `e90a8d1` passed mandatory
+source verification in 43,842 ms, then failed SDK execution after 123,992 ms
+with exit one. It did not reach the oracles or the aggregate service deadline.
+There is no passing full-flake claim for these newer combined revisions.
 
 ## Inputs required to admit a route
 
@@ -241,6 +249,36 @@ and verification checks are unchanged. See the
 [OCSP scope](../../crates/teeport-nvidia/OCSP-CACHE.md) and
 [native probe scope](../../nix/nvat/qualification.md).
 
+The opt-in broker driver passed four baseline cases and one configured
+empty-cache case using actual NTP-backed foundation time. Neither broker
+service gained network access or clock-setting capabilities. This run predates
+the `c287890` network-online ordering change; building the final driver is not
+execution evidence for that change.
+
+The [genuine OCSP corpus](../../tests/nvat/nvidia-ocsp/README.md) contains six
+original request/response pairs. All six advertise GOOD and match their request
+nonces, but all six production-cache replays deny: the three delegated signers
+lack the locally required `id-pkix-ocsp-nocheck` extension and have no independent
+revocation proof. This is an unsupported local qualification condition, not a
+claim that NVIDIA's responses violate RFC 6960. The responses cover none of the
+three signer certificates' complete CertIDs.
+
+A separate [two-GET CRL phase](../../tests/nvat/nvidia-crl/README.md) used only
+locators from authenticated issuer metadata. Both returned 301; redirects were
+denied and no CRL DER was retained. Every CRL authentication/coverage check is
+unevaluated, not passing. Both acquisition budgets are exhausted. Historical
+OCSP captures cannot be combined with later acquisition timestamps to create a
+current positive.
+
+The exact [VBIOS RIM](../../tests/nvat/vbios-rim-results.md) passes 70 offline
+checks, including its XML signature, separate NVIDIA production-root path and
+explicit historical whole-lease certificate interval. Twelve parsed measurements
+and matching VBIOS version do not establish report-measurement matching. The
+exact `NV_GPU_DRIVER_GH100_590.12` endpoint returned 404; the SDK's combined
+measurement comparison remains unexecuted. The pure root `vbios-rim` and
+`nvidia-ocsp-history` targets build successfully at `d8f2a2c`, without additional
+collateral acquisition or current-revocation claims.
+
 The signed opaque feature enum is not an independently authenticated
 CC-On/DevTools-off pair. Secure-boot and debug findings cannot substitute.
 The [claim-mapping record](../../crates/teeport-nvidia/CLAIM-MAPPING.md)
@@ -253,6 +291,10 @@ ES384 signing-key ID. The [NVIDIA qualification record](../../crates/teeport-nvi
 retains the endpoint, UTC, byte count and response digest. This was not an
 appraisal POST or a serving probe and did not authenticate the fixture or
 approve any fetched key.
+An offline check of both historical signatures against all 206 retained keys
+performed 412 actual ES384 verifications with zero matches. It used the pinned,
+unmodified jwt-cpp/OpenSSL primitives; no additional lookup or key approval
+occurred.
 
 ### OpenCode transport qualification
 
@@ -263,12 +305,21 @@ and actual immutable schema worker. The tested profile exposes only
 builtin `read`; lower-level choice probes are not session-level support.
 
 The qualification history retains an initial SDK exit zero/oracle exit one
-with an unidentified failed assertion, two unchanged diagnostic passes, and
-one 200-second diagnostic service timeout without a complete capture. The
-current integrated VM passes without changing schemas, expected counts or
-deadlines. Safe reporting now exposes only allowlisted failed method names,
-phase counts and numeric elapsed times. Passing reruns do not erase the
-unexplained intermittent failure.
+with an unidentified failed assertion, diagnostic passes, and 200-second
+service timeouts without complete captures. A reproducible background-title
+race has a focused regression: three unbarriered controls fail only inventory,
+while three title-barrier runs and a default run pass all 21 oracles and 47
+requests. The original captureless failure remains unexplained.
+
+Mandatory verification of all 15,759 source entries has its own 120-second
+subprocess bound, followed only on success by the unchanged 180-second SDK
+allocation and a ten-second oracle bound. The 320-second enclosing test service
+composes those stages plus ten seconds of margin; production worker, broker and
+request deadlines are unchanged. The 38 Python tests and independent source
+review pass. The latest staged VM nevertheless fails within SDK execution as
+recorded above. Safe reporting prints only fixed identifiers and numeric
+aggregates, never captured SDK diagnostics or conversation content. Passing
+reruns cannot erase that failure.
 
 Complete 503 responses with `X-Should-Retry: false` produce one attempt.
 Header and chunk timeouts each produce four attempts; missing `[DONE]` is

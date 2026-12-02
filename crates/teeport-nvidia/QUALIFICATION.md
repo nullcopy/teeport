@@ -20,6 +20,8 @@ test operation. It uses the unmodified NVAT 2.1.0 native implementation at
 | Historical GPU report | Signature, NVIDIA-rooted path, certificate usage/key sizes, signed nonce, exact device set and full requested chain-validity lease pass |
 | Full `LocalGpuVerifier::verify_evidence` | Actually invoked; unavailable offline OCSP denies complete appraisal |
 | Unmodified helper launcher and mandatory systemd VM | Pass; no syscall/device/network privilege exception |
+| Exact VBIOS RIM | 70 offline signature, production-root path and historical interval checks; report-measurement matching and OCSP are not tested |
+| Genuine NVIDIA OCSP corpus | Six original responses replay through the production cache; all deny delegated-responder policy, with zero cache positives |
 
 The SDK's `X509CertChain::verify` sets `X509_V_FLAG_NO_CHECK_TIME`; its success
 alone does not establish current certificate validity. The test separately
@@ -85,6 +87,10 @@ The shared missing ID is
 `nv-eat-kid-prod-20250609211310110-93b13aa1-17e4-4c14-9d33-dba2323329f2`.
 No fixture signature was authenticated by that lookup; fetched keys are not
 automatically approved production trust.
+An offline cross-check performed 412 actual ES384 verifications: both historical
+signatures against all 206 retained keys, with zero matches. The pinned,
+unmodified jwt-cpp and OpenSSL 3.6.4 primitives were used; this added no lookup,
+trust anchor or production approval.
 
 ## Reproduce
 
@@ -113,10 +119,19 @@ establish neither clock health nor current revocation.
 
 1. Authenticated OCSP material for the **verified** device and RIM paths,
    including request/response nonce binding and complete validity coverage.
-   No complete historical raw OCSP bundle is in the inspected fixture corpus.
+   The [six-response corpus](../../tests/nvat/nvidia-ocsp/README.md) has exact
+   nonces and advertised GOOD statuses, but all three delegated responders lack
+   the locally required `nocheck` extension. Independent responder revocation
+   remains unproven. Two separately authorized CRL GETs returned 301 without
+   redirects; no DER or proof was retained. See the
+   [CRL ledger](../../tests/nvat/nvidia-crl/README.md).
 2. Matching driver-590 and VBIOS reference manifests for the selected report.
    The driver-550 artifact is useful for authentic primitive/cache tests, not a
-   substitute for the requested device measurements.
+   substitute for the requested device measurements. The
+   [exact VBIOS RIM](../../tests/nvat/vbios-rim-results.md) authenticates its XML
+   signature and production-root path over a historical whole-lease interval.
+   The exact driver endpoint returned 404, so the SDK's combined
+   report-measurement comparison remains unexecuted.
 3. Matching authenticated historical NRAS ES384 signing-key material. No such
    key was identified in the inspected immutable source or bounded public JWKS
    lookup. Production static key

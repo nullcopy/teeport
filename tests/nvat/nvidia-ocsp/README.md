@@ -21,8 +21,9 @@ equality and final response status/time policy checks are not reached.
 No responder revocation status is inferred
 from this signature success. The adapter currently supports delegated signers
 only with canonical, noncritical `nocheck`; independently authenticated responder
-revocation evidence would need separate reviewed support. No such evidence was
-requested, and the six-request authorization is exhausted.
+revocation evidence would need separate reviewed support. The six-request
+authorization is exhausted. A separate [two-GET CRL phase](../nvidia-crl/README.md)
+returned only denied redirects and retained no DER or responder revocation proof.
 
 This is **not** a missing-nonce or non-GOOD-status result. It is not complete
 OCSP admission, current revocation assurance, GPU appraisal or inference.
