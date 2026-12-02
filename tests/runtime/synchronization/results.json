@@ -1,0 +1,45 @@
+{
+  "base_revision": "a5ee5d49a698f4f49fee9afab80bf0e02c0b7e41",
+  "rustc": "1.88.0 (6b00bc388 2025-06-23)",
+  "cargo": {"locked": true, "offline": true, "all_features": true, "package": "teeport-runtime"},
+  "frozen_control": {"unit_passed": 32, "unit_failed": 3},
+  "host_baseline": {"unit_passed": 35, "doctests_passed": 2, "failed": 0, "ignored": 0},
+  "fixed": {"unit_passed": 37, "doctests_passed": 2, "failed": 0, "ignored": 0},
+  "regressions": {
+    "yield_count_is_not_registration_but_first_pending_poll_is": "pass_with_exact_control_panic",
+    "panic_teardown_drops_last_task_owner_before_serial_unlock": "pass_with_exact_control_panic"
+  },
+  "contention_assertions": {
+    "tokio_workers": 4,
+    "active_owners": 4,
+    "pending_registrations": 64,
+    "barrier_participants": 65,
+    "available_active_queue_intake_before_cancellation": [0, 0, 0],
+    "cancelled_results": 64,
+    "available_active_queue_intake_after_completion": [4, 64, 68],
+    "registration_budget_ms": 2000,
+    "body_budget_ms": 15000,
+    "request_budget_ms": 180000
+  },
+  "focused_pressure": {
+    "tests": 1,
+    "passed": 1,
+    "process_local_affinity_cpus": 2,
+    "cpu_load_processes": 2,
+    "load_max_seconds": 2,
+    "load_active_before": 2,
+    "load_active_after": 2,
+    "test_launcher_limit_seconds": 10,
+    "test_elapsed_ms": 15
+  },
+  "sha256": {
+    "crates/teeport-runtime/src/lib.rs": "0bbc00f3f20360f1a66b06cea5010ee800bced13574b50540e58d4cac15208cc",
+    "crates/teeport-runtime/Cargo.toml": "30313ddee44ee39f65f21e4e5f8f973ce8a24301496f492c5e0dbd1e85fcf377",
+    "Cargo.toml": "e258d5db54237d14bdb630bda9bce2810c7c4bd1642f3ba91363869be63b43ad",
+    "Cargo.lock": "b499780e43853b25e5e63f6b1376f7a1b9aa66f570a4d1a9a2665e256a1cedbf",
+    "rust-toolchain.toml": "980c9752cb40dca3265ce4e3e31de1c369b469c9837be059b806ea93fe76799d",
+    "crates/teeport-runtime/src/tests.rs": "659548ac2437535b6ff654ee52c3a8c096a6c132f0af35e91372d0be3fdd89a8"
+  },
+  "production_unchanged": true,
+  "qualification_claim": false
+}

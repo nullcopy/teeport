@@ -62,6 +62,33 @@ async fn until_queued(runtime: &Runtime, remaining: usize) {
     panic!("queue not reached");
 }
 
+async fn acquire_registered(
+    pending: PendingRequest,
+    registered: tokio::sync::oneshot::Sender<Instant>,
+) -> Result<RequestPermit, Error> {
+    let mut acquire = std::pin::pin!(pending.acquire());
+    let mut registered = Some(registered);
+    std::future::poll_fn(|cx| {
+        let result = acquire.as_mut().poll(cx);
+        // acquire owns the real queue permit before its first Pending return.
+        if result.is_pending() {
+            if let Some(registered) = registered.take() {
+                registered.send(Instant::now()).unwrap();
+            }
+        }
+        result
+    })
+    .await
+}
+
+fn four_thread_executor() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .build()
+        .unwrap()
+}
+
 #[tokio::test(start_paused = true)]
 async fn configuration_checks_memory_relationships_and_process_singleton() {
     let _serial = SERIAL.lock().await;
@@ -716,42 +743,159 @@ async fn invalidated_and_shutdown_ready_operations_are_not_polled() {
     assert!(!ran.load(Ordering::Relaxed));
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn real_executor_contention_preserves_global_capacity_and_cancellation() {
-    let _serial = SERIAL.lock().await;
-    let runtime = runtime(Limits {
-        concurrent_requests: 4,
-        queue_requests: 64,
-        ..Limits::default()
+#[test]
+fn real_executor_contention_preserves_global_capacity_and_cancellation() {
+    // LIFO teardown keeps serialization until all executor-owned tasks are dropped.
+    let _serial = SERIAL.blocking_lock();
+    let executor = four_thread_executor();
+    executor.block_on(async {
+        let runtime = runtime(Limits {
+            concurrent_requests: 4,
+            queue_requests: 64,
+            ..Limits::default()
+        });
+        let mut held = Vec::new();
+        for _ in 0..4 {
+            held.push(permit(&runtime).await);
+        }
+        let mut queued = Vec::new();
+        let mut cancel_tasks = Vec::new();
+        let mut receipts = Vec::new();
+        let barrier = Arc::new(tokio::sync::Barrier::new(65));
+        let registered_by = Instant::now() + Duration::from_millis(runtime.limits().queue_ms);
+        for _ in 0..64 {
+            let pending = runtime.reserve().unwrap();
+            let cancel = pending.cancellation();
+            let barrier = barrier.clone();
+            let (registered, receipt) = tokio::sync::oneshot::channel();
+            receipts.push(receipt);
+            queued.push(tokio::spawn(acquire_registered(pending, registered)));
+            cancel_tasks.push(tokio::spawn(async move {
+                barrier.wait().await;
+                cancel.cancel();
+            }));
+        }
+        tokio::time::timeout_at(registered_by, async {
+            for receipt in receipts {
+                assert!(receipt.await.unwrap() < registered_by);
+            }
+        })
+        .await
+        .expect("all 64 acquires must register within the original queue budget");
+        assert!(Instant::now() < registered_by);
+        assert_eq!(runtime.inner.queue.available_permits(), 0);
+        assert_eq!(runtime.inner.active.available_permits(), 0);
+        assert_eq!(runtime.inner.intake.available_permits(), 0);
+        assert_eq!(runtime.reserve().err(), Some(Error::Capacity));
+        barrier.wait().await;
+        for task in cancel_tasks {
+            task.await.unwrap();
+        }
+        drop(held);
+        for task in queued {
+            assert_eq!(task.await.unwrap().err(), Some(Error::Cancelled));
+        }
+        assert_eq!(runtime.inner.active.available_permits(), 4);
+        assert_eq!(runtime.inner.queue.available_permits(), 64);
+        assert_eq!(runtime.inner.intake.available_permits(), 68);
     });
-    let mut held = Vec::new();
-    for _ in 0..4 {
-        held.push(permit(&runtime).await);
-    }
-    let mut queued = Vec::new();
-    let mut cancel_tasks = Vec::new();
-    let barrier = Arc::new(tokio::sync::Barrier::new(65));
-    for _ in 0..64 {
+}
+
+#[test]
+fn yield_count_is_not_registration_but_first_pending_poll_is() {
+    let _serial = SERIAL.blocking_lock();
+    let executor = four_thread_executor();
+    executor.block_on(async {
+        let runtime = runtime(single(1));
+        let held = permit(&runtime).await;
         let pending = runtime.reserve().unwrap();
         let cancel = pending.cancellation();
-        let barrier = barrier.clone();
-        queued.push(tokio::spawn(pending.acquire()));
-        cancel_tasks.push(tokio::spawn(async move {
-            barrier.wait().await;
-            cancel.cancel();
+        let (start, scheduled) = tokio::sync::oneshot::channel();
+        let (registered, receipt) = tokio::sync::oneshot::channel();
+        // Only this scheduling control delays the first poll; the contention test
+        // sends acquires directly to the real executor without a start gate.
+        let queued = tokio::spawn(async move {
+            scheduled.await.unwrap();
+            acquire_registered(pending, registered).await
+        });
+        let control_runtime = runtime.clone();
+        let control = tokio::spawn(async move { until_queued(&control_runtime, 0).await });
+        let budget = Duration::from_millis(runtime.limits().queue_ms);
+        let failure = tokio::time::timeout(budget, control)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert!(failure.is_panic());
+        let payload = failure.into_panic();
+        assert_eq!(
+            payload.downcast_ref::<&str>().copied(),
+            Some("queue not reached")
+        );
+        assert_eq!(runtime.inner.queue.available_permits(), 1);
+        assert_eq!(runtime.inner.active.available_permits(), 0);
+        assert_eq!(runtime.inner.intake.available_permits(), 0);
+        assert_eq!(runtime.reserve().err(), Some(Error::Capacity));
+
+        let registered_by = Instant::now() + budget;
+        start.send(()).unwrap();
+        let observed = tokio::time::timeout_at(registered_by, receipt)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(observed < registered_by);
+        assert!(Instant::now() < registered_by);
+        assert_eq!(runtime.inner.queue.available_permits(), 0);
+        assert_eq!(runtime.reserve().err(), Some(Error::Capacity));
+        cancel.cancel();
+        assert_eq!(queued.await.unwrap().err(), Some(Error::Cancelled));
+        drop((held, cancel));
+        assert_eq!(runtime.inner.active.available_permits(), 1);
+        assert_eq!(runtime.inner.queue.available_permits(), 1);
+        assert_eq!(runtime.inner.intake.available_permits(), 2);
+    });
+}
+
+#[test]
+fn panic_teardown_drops_last_task_owner_before_serial_unlock() {
+    let _serial = SERIAL.blocking_lock();
+    let mut last_owner = None;
+    let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let executor = four_thread_executor();
+        let body = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            executor.block_on(async {
+                let runtime = runtime(single(0));
+                let held = permit(&runtime).await;
+                last_owner = Some(Arc::downgrade(&runtime.inner));
+                let (started, receipt) = tokio::sync::oneshot::channel();
+                tokio::spawn(async move {
+                    started.send(()).unwrap();
+                    std::future::pending::<()>().await;
+                    drop(held);
+                });
+                tokio::time::timeout(Duration::from_millis(runtime.limits().queue_ms), receipt)
+                    .await
+                    .unwrap()
+                    .unwrap();
+                drop(runtime);
+                panic!("controlled test-body unwind");
+            });
         }));
-    }
-    until_queued(&runtime, 0).await;
-    assert_eq!(runtime.reserve().err(), Some(Error::Capacity));
-    barrier.wait().await;
-    for task in cancel_tasks {
-        task.await.unwrap();
-    }
-    drop(held);
-    for task in queued {
-        assert_eq!(task.await.unwrap().err(), Some(Error::Cancelled));
-    }
-    assert_eq!(runtime.inner.active.available_permits(), 4);
-    assert_eq!(runtime.inner.queue.available_permits(), 64);
-    assert_eq!(runtime.inner.intake.available_permits(), 68);
+        let payload = body.expect_err("the body must unwind while a child owns the permit");
+        assert!(last_owner.as_ref().unwrap().upgrade().is_some());
+        assert_eq!(
+            Runtime::new(single(0), MEMORY, HEADROOM).err(),
+            Some(Error::AlreadyRunning)
+        );
+        assert!(SERIAL.try_lock().is_err());
+        // Unwinding drops the executor and its children before the outer guard.
+        std::panic::resume_unwind(payload);
+    }));
+    let payload = unwind.expect_err("the executor scope must propagate the controlled panic");
+    assert_eq!(
+        payload.downcast_ref::<&str>().copied(),
+        Some("controlled test-body unwind")
+    );
+    assert!(last_owner.unwrap().upgrade().is_none());
+    assert!(SERIAL.try_lock().is_err());
+    assert!(Runtime::new(single(0), MEMORY, HEADROOM).is_ok());
 }

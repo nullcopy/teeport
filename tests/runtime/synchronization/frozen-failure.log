@@ -1,0 +1,27 @@
+teeport-components> failures:
+teeport-components> 
+teeport-components> ---- tests::shutdown_drops_cooperative_operations_and_drain_finishes stdout ----
+teeport-components> 
+teeport-components> thread 'tests::shutdown_drops_cooperative_operations_and_drain_finishes' panicked at crates/teeport-runtime/src/tests.rs:35:62:
+teeport-components> called `Result::unwrap()` on an `Err` value: AlreadyRunning
+teeport-components> 
+teeport-components> ---- tests::shutdown_deadline_is_fixed_and_retained_owners_are_not_falsely_drained stdout ----
+teeport-components> 
+teeport-components> thread 'tests::shutdown_deadline_is_fixed_and_retained_owners_are_not_falsely_drained' panicked at crates/teeport-runtime/src/tests.rs:35:62:
+teeport-components> called `Result::unwrap()` on an `Err` value: AlreadyRunning
+teeport-components> 
+teeport-components> ---- tests::real_executor_contention_preserves_global_capacity_and_cancellation stdout ----
+teeport-components> 
+teeport-components> thread 'tests::real_executor_contention_preserves_global_capacity_and_cancellation' panicked at crates/teeport-runtime/src/tests.rs:62:5:
+teeport-components> queue not reached
+teeport-components> note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+teeport-components> 
+teeport-components> 
+teeport-components> failures:
+teeport-components>     tests::real_executor_contention_preserves_global_capacity_and_cancellation
+teeport-components>     tests::shutdown_deadline_is_fixed_and_retained_owners_are_not_falsely_drained
+teeport-components>     tests::shutdown_drops_cooperative_operations_and_drain_finishes
+teeport-components> 
+teeport-components> test result: FAILED. 32 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+teeport-components> 
+teeport-components> error: test failed, to rerun pass `-p teeport-runtime --lib`
