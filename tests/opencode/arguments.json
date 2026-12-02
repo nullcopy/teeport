@@ -1,0 +1,15 @@
+{
+  "read": {"valid": {"path": "src/lib.rs", "offset": -2, "limit": 1}, "invalid": {"path": "src/lib.rs", "limit": -1}},
+  "glob": {"valid": {"pattern": "**/*.rs", "hidden": false, "limit": 1}, "invalid": {"pattern": "*.rs", "limit": 0}},
+  "grep": {"valid": {"pattern": "counter", "literal": true}, "invalid": {"pattern": ""}},
+  "shell": {"valid": {"command": "cargo test --offline", "timeout": 0}, "invalid": {"command": "cargo test --offline", "timeout": -1}},
+  "write": {"valid": {"path": "src/lib.rs", "content": ""}, "invalid": {"path": "src/lib.rs"}},
+  "edit": {"valid": {"path": "src/lib.rs", "oldString": "a", "newString": "b", "replaceAll": false}, "invalid": {"path": "src/lib.rs", "oldString": "a", "newString": "b", "replaceAll": 1}},
+  "patch": {"valid": {"patchText": "*** Begin Patch\n*** End Patch"}, "invalid": {"patchText": 1}},
+  "skill": {"valid": {"id": "synthetic"}, "invalid": {"id": null}},
+  "webfetch": {"valid": {"url": "https://example.invalid", "timeout": 120}, "invalid": {"url": "https://example.invalid", "timeout": 121}},
+  "websearch": {"valid": {"query": "synthetic"}, "invalid": {}},
+  "question": {"valid": {"questions": [{"question": "Proceed?", "header": "Choice", "options": [{"label": "Yes", "description": "Continue"}], "multiple": false}]}, "invalid": {"questions": []}},
+  "todowrite": {"valid": {"todos": [{"content": "Synthetic task", "status": "in_progress"}]}, "invalid": {"todos": [{"content": "Synthetic task", "status": "unknown"}]}},
+  "cd": {"valid": {"path": "src"}, "invalid": {"path": 1}}
+}

@@ -1,0 +1,643 @@
+{
+  "initial": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      }
+    ]
+  },
+  "serial_round_1": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "input": {
+              "path": "fixture-1.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 1"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "serial_round_2": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "input": {
+              "path": "fixture-1.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 1"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000002",
+            "name": "read",
+            "input": {
+              "path": "fixture-2.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000002",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 2"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "serial_round_3": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "input": {
+              "path": "fixture-1.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 1"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000002",
+            "name": "read",
+            "input": {
+              "path": "fixture-2.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000002",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 2"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000003",
+            "name": "read",
+            "input": {
+              "path": "fixture-3.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000003",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 3"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "parallel": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "input": {
+              "path": "fixture-1.txt"
+            }
+          },
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000002",
+            "name": "read",
+            "input": {
+              "path": "fixture-2.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "call_tp_00000000000000000000000000000002",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 2"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "orphan": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 1"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      }
+    ]
+  },
+  "pending": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "input": {
+              "path": "fixture-1.txt"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "interposed": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "input": {
+              "path": "fixture-1.txt"
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "result": {
+              "type": "content",
+              "value": [
+                {
+                  "type": "text",
+                  "text": "Synthetic result 1"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "reasoning": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "reasoning",
+            "text": "Synthetic reasoning"
+          },
+          {
+            "type": "text",
+            "text": "Synthetic answer"
+          }
+        ]
+      }
+    ]
+  },
+  "late_system": {
+    "model": {
+      "id": "REVIEWED_ROUTE_ALIAS",
+      "provider": "teeport",
+      "route": {
+        "endpoint": {
+          "baseURL": "http://127.0.0.1:8787/v1"
+        }
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false
+      }
+    },
+    "system": [
+      {
+        "type": "text",
+        "text": "Synthetic system"
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic task"
+          }
+        ]
+      },
+      {
+        "role": "system",
+        "content": [
+          {
+            "type": "text",
+            "text": "Synthetic <update>"
+          }
+        ]
+      }
+    ]
+  }
+}

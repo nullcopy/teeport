@@ -1,0 +1,44 @@
+{
+  "status": "offline-subset-not-deployment-qualified",
+  "captured_compatible": {
+    "read": "read",
+    "glob": "glob",
+    "grep": "grep",
+    "shell": "shell",
+    "write": "write",
+    "edit": "edit",
+    "patch": "patch",
+    "skill": "skill",
+    "webfetch": "webfetch",
+    "websearch": "websearch",
+    "question": "question",
+    "todo": "todowrite",
+    "cd": "cd"
+  },
+  "captured_incompatible": {
+    "subagent": {"tool": "subagent", "reason": "unsupported-pattern"},
+    "session-interrupt": {"tool": "opencode_session_interrupt", "reason": "unsupported-pattern"}
+  },
+  "excluded_unqualified_modules": [
+    "artifact",
+    "automation",
+    "codemode-agents",
+    "image-generate",
+    "machine",
+    "mcp-events",
+    "mcp-resource",
+    "opencode",
+    "session-search",
+    "video-generate"
+  ],
+  "required_integration_controls": [
+    "Effective model-facing tool catalog contains only explicitly qualified function schemas",
+    "Disable Code Mode, namespaces, external MCP, browser and arbitrary plugin tools unless separately qualified",
+    "Suppress incompatible tools through supported tool selection or permissions; never remove schema constraints",
+    "No freeform tools; parallel_tool_calls is false on every actual request",
+    "Reject parallel, orphan, duplicate, pending and interposed call/result histories",
+    "Use explicit max_tokens and reasoning_content compatibility; disable cache markers and affinity",
+    "Route normal, compaction, title, summary and other auxiliary generations only through Teeport",
+    "Qualify retries, cancellation, credentials and complete HTTP encoding in an isolated real OpenCode instance"
+  ]
+}

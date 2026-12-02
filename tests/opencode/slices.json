@@ -1,0 +1,152 @@
+[
+  {
+    "path": "packages/schema/src/schema.ts",
+    "first": 3,
+    "last": 41
+  },
+  {
+    "path": "packages/util/src/record.ts",
+    "first": 1,
+    "last": 3
+  },
+  {
+    "path": "packages/core/src/filesystem.ts",
+    "first": 68,
+    "last": 85
+  },
+  {
+    "path": "packages/core/src/tool/read-filesystem.ts",
+    "first": 68,
+    "last": 71
+  },
+  {
+    "path": "packages/schema/src/skill.ts",
+    "first": 8,
+    "last": 8
+  },
+  {
+    "path": "packages/schema/src/session-id.ts",
+    "first": 5,
+    "last": 11
+  },
+  {
+    "path": "packages/schema/src/question.ts",
+    "first": 6,
+    "last": 18
+  },
+  {
+    "path": "packages/core/src/tool/runtime.ts",
+    "first": 224,
+    "last": 320
+  },
+  {
+    "path": "packages/core/src/tool/plugin/read.ts",
+    "first": 19,
+    "last": 28
+  },
+  {
+    "path": "packages/core/src/tool/plugin/glob.ts",
+    "first": 18,
+    "last": 29
+  },
+  {
+    "path": "packages/core/src/tool/plugin/grep.ts",
+    "first": 19,
+    "last": 40
+  },
+  {
+    "path": "packages/core/src/tool/plugin/shell.ts",
+    "first": 29,
+    "last": 29
+  },
+  {
+    "path": "packages/core/src/tool/plugin/shell.ts",
+    "first": 61,
+    "last": 74
+  },
+  {
+    "path": "packages/core/src/tool/plugin/write.ts",
+    "first": 18,
+    "last": 23
+  },
+  {
+    "path": "packages/core/src/tool/plugin/edit.ts",
+    "first": 21,
+    "last": 31
+  },
+  {
+    "path": "packages/core/src/tool/plugin/patch.ts",
+    "first": 22,
+    "last": 26
+  },
+  {
+    "path": "packages/core/src/tool/plugin/skill.ts",
+    "first": 12,
+    "last": 14
+  },
+  {
+    "path": "packages/core/src/tool/plugin/webfetch.ts",
+    "first": 16,
+    "last": 16
+  },
+  {
+    "path": "packages/core/src/tool/plugin/webfetch.ts",
+    "first": 22,
+    "last": 32
+  },
+  {
+    "path": "packages/core/src/tool/plugin/websearch.ts",
+    "first": 25,
+    "last": 27
+  },
+  {
+    "path": "packages/core/src/tool/plugin/subagent.ts",
+    "first": 30,
+    "last": 44
+  },
+  {
+    "path": "packages/core/src/tool/plugin/question.ts",
+    "first": 23,
+    "last": 25
+  },
+  {
+    "path": "packages/core/src/tool/plugin/todo.ts",
+    "first": 12,
+    "last": 22
+  },
+  {
+    "path": "packages/core/src/tool/plugin/cd.ts",
+    "first": 13,
+    "last": 18
+  },
+  {
+    "path": "packages/core/src/tool/plugin/session-interrupt.ts",
+    "first": 11,
+    "last": 13
+  },
+  {
+    "path": "packages/ai/src/utils/json.ts",
+    "first": 3,
+    "last": 5
+  },
+  {
+    "path": "packages/ai/src/protocols/shared.ts",
+    "first": 220,
+    "last": 255
+  },
+  {
+    "path": "packages/ai/src/protocols/shared.ts",
+    "first": 489,
+    "last": 492
+  },
+  {
+    "path": "packages/ai/src/protocols/openai-chat.ts",
+    "first": 87,
+    "last": 90
+  },
+  {
+    "path": "packages/ai/src/protocols/openai-chat.ts",
+    "first": 402,
+    "last": 755
+  }
+]

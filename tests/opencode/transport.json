@@ -1,0 +1,315 @@
+{
+  "initial": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      }
+    ]
+  },
+  "serial_round_1": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-1.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000001",
+        "content": "Synthetic result 1"
+      }
+    ]
+  },
+  "serial_round_2": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-1.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000001",
+        "content": "Synthetic result 1"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000002",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-2.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000002",
+        "content": "Synthetic result 2"
+      }
+    ]
+  },
+  "serial_round_3": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-1.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000001",
+        "content": "Synthetic result 1"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000002",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-2.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000002",
+        "content": "Synthetic result 2"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000003",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-3.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000003",
+        "content": "Synthetic result 3"
+      }
+    ]
+  },
+  "parallel": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-1.txt\"}"
+            }
+          },
+          {
+            "id": "call_tp_00000000000000000000000000000002",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-2.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000001",
+        "content": "Synthetic result 1"
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000002",
+        "content": "Synthetic result 2"
+      }
+    ]
+  },
+  "orphan": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000001",
+        "content": "Synthetic result 1"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      }
+    ]
+  },
+  "pending": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-1.txt\"}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "interposed": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_tp_00000000000000000000000000000001",
+            "type": "function",
+            "function": {
+              "name": "read",
+              "arguments": "{\"path\":\"fixture-1.txt\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_tp_00000000000000000000000000000001",
+        "content": "Synthetic result 1"
+      }
+    ]
+  },
+  "reasoning": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task"
+      },
+      {
+        "role": "assistant",
+        "content": "Synthetic answer",
+        "reasoning_content": "Synthetic reasoning"
+      }
+    ]
+  },
+  "late_system": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Synthetic system"
+      },
+      {
+        "role": "user",
+        "content": "Synthetic task\n<system-update>\nSynthetic &lt;update&gt;\n</system-update>"
+      }
+    ]
+  }
+}
