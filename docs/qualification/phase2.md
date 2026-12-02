@@ -54,10 +54,11 @@ satisfying the profile.
 
 ## Offline component results
 
-At `395c4f3`, the integrated Rust 1.88 all-feature workspace passes **209
-unit/integration tests and 12 compile-fail doctests**, formatting and all-target
-Clippy with warnings denied. Two codec worker integration tests require the
-networkless VM and pass there; they are not counted as ordinary host tests.
+Through `b2f9135`, the integrated Rust 1.88 all-feature workspace passes **231
+unit/integration tests and 16 compile-fail doctests**, formatting and all-target
+Clippy with warnings denied. Two codec and two API worker integration tests
+require the networkless VM and pass there; nine privileged policy tests pass
+in a disposable VM. These are not counted as ordinary host tests.
 These results do not establish functional admission.
 
 | Component | Executed result | Remaining boundary |
@@ -65,15 +66,18 @@ These results do not establish functional admission.
 | Cryptography and encrypted stream | Independent frozen vectors; strict bounded complete-generation parsing/decryption; corrected k256 pin independently checked | Legacy origin/order/finality limitations remain |
 | CPU and boot adapter | 21 tests, two compile-fail doctests; actual Intel authentication and complete authenticated dstack runtime replay | Complete matching legacy OS-image bundle, full revocation corpus and contained worker integration |
 | Transcript codec | 37 tests, three compile-fail doctests, two real immutable-worker/decrypted-generation VM tests; independent source review passed | Model compliance, runtime context/reply-key pairing and admission/release wiring |
-| Acquisition | 18 controlled-TLS tests, one compile-fail doctest; all 18 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and exact-closure qualification |
-| Policy | 29 tests, four compile-fail doctests; closed loader/profiles and private lifecycle fixtures | Root-positive file loading, durable floor updater and actual authenticated proof assembly |
+| Acquisition | 19 controlled-TLS tests, one compile-fail doctest; all 19 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and final closure qualification |
+| Local API | 17 tests, four compile-fail doctests and two real encrypted-wire/schema-worker VM tests; independent source review passed | Original-byte HTTP reception, listener/dispatch, cancellation and release integration |
+| Policy | 33 offline tests, four compile-fail doctests and nine privileged VM tests; actual updater CLI, concurrency, uncertain-commit recovery and unprivileged read-only access pass | Actual authenticated proof assembly and dispatch/release integration |
+| NVIDIA appraiser | 46 policy/crypto checks and 26 framed containment cases pass with the packaged launcher; actual signature/path/nonce/device findings | RIM date qualification, authenticated OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and broker integration |
 | OpenCode corpus | 65 source hashes, 12 Python tests, 41 preflight assertions and 80 isolated-worker VM assertions | Application/provider HTTP/SSE, supported profile, account isolation and live workflows |
 
-The complete Nix checks pass for the corrected cryptographic/runtime pins,
-CPU/boot tests, NVAT, clock/schema/helper containment and codec VM integration.
-The separately reproduced OpenCode check and VM also pass through `a61e98e`.
-That full Nix result predates acquisition and policy integration; it is not
-qualification of their current combined closure.
+The complete `nix flake check --no-update-lock-file --print-build-logs` passes
+at `b2f9135`, including acquisition, policy updater, API, codec, OpenCode corpus
+and dependency inventory. The inventory covers 489 active packages and does
+not imply advisory or license clearance. The separately reproduced NVIDIA
+appraiser checks use source commits `0be6d62` and `9d87e8c`; their integration
+postdates that full check.
 
 The NixOS clock-confinement VM passes on the pinned systemd 261.3 deployment:
 the actual Rust raw query and elapsed clocks work, unhealthy VM time is rejected,
@@ -132,14 +136,19 @@ positive OS-image/CPU/collateral bundle. The required CRL/revocation regression
 corpus and context-bound contained worker remain unqualified.
 
 The selected NVIDIA SDK builds unmodified with a frozen native/Rust closure.
-The integrated native probe passes 65 checks, four inventory tests, and the
-mandatory helper-containment VM without GPU access or network syscalls.
-It uses a frozen historical GPU signature fixture and ephemeral JWT primitive
-signers, not positive NVIDIA appraisal evidence. Expiry equality and missing
-OCSP booleans require explicit policy rejection. Authenticated CC-mode/DevTools
-mapping, positive historical authentication, revocation/RIM coverage and
-helper/broker integration remain unqualified; see
-[NVAT qualification](../../nix/nvat/qualification.md).
+The native probe passes 65 checks and four inventory tests. The
+[offline appraiser](../../crates/teeport-nvidia/QUALIFICATION.md) additionally
+authenticates the frozen historical GPU report's signature, NVIDIA-rooted path,
+signed nonce, exact device set and full requested certificate-validity lease.
+Its 26 framed cases pass without GPU access or network syscalls.
+
+The historical RIM XML signature and path checks run, but the SDK disables
+certificate date checks in that path operation. Current-time RIM validity is
+not established by it. Complete local appraisal is actually invoked and denies
+on unavailable authenticated OCSP. Matching RIM material, historical NRAS keys,
+authenticated CC-mode/DevTools mapping, revocation coverage and broker
+integration remain unqualified. See also the
+[native probe scope](../../nix/nvat/qualification.md).
 
 ### Offline resource and helper boundary
 
@@ -194,11 +203,18 @@ also remains open; see
 ### Policy and dependency limits
 
 The policy loader checks exact bytes, closed provenance references and root-owned
-files, but its positive immutable-store path is not qualified: ordinary
-`/nix/store` has root-owned sticky `1775` permissions, which the strict ancestor
-check currently rejects. General writable-ancestor protections must not be
-weakened to accommodate it. Lifecycle tests use private fixture witnesses;
-they do not prove production admission or runtime dispatch/release.
+files. Positive descriptor-relative traversal of ordinary root-owned sticky
+`/nix/store` at mode `1775` passes in the disposable VM. The exception applies
+only to that exact parent; writable, unowned or symlinked descendants reject.
+Floor ancestors retain the general writable-ancestor prohibition.
+
+The root-only updater prepares private mode-0600 temporaries and locks, fsyncs
+complete records, atomically replaces the floor and fsyncs its parent.
+Published epoch/digest records are root-owned mode `0444`; unprivileged reads
+succeed and writes deny. Tests cover actual CLI updates, competing epochs and
+post-rename uncertainty without rollback. Lifecycle scaffolding is test-only;
+its private fixture witnesses do not prove production admission or runtime
+dispatch/release.
 
 The corrected direct secret-ECDH path uses unmodified k256 0.14.0 and
 crypto-bigint 0.7.11. Independent review verified the three selected
@@ -208,7 +224,8 @@ fixes. These choices do not clear every dependency in the dstack closure.
 
 Cargo-audit 0.22.2 against RustSec database
 `8b46c1ad6c00f8bf237b4b12a64652364eb3b2e8` reports four residual vulnerabilities
-in the pre-acquisition combined lock, without ignores:
+in the URL-fixed combined lock, without ignores. URL 2.5.9 fixes
+RUSTSEC-2026-0592; deep nested-`blob:` origin/evidence inputs also reject:
 
 | Package | Scoped applicability evidence, not a broad waiver |
 | --- | --- |
@@ -217,9 +234,21 @@ in the pre-acquisition combined lock, without ignores:
 | rsa 0.9.10 | Examined selected paths use public signature verification, not affected private-key operations |
 | ruzstd 0.7.3 | dstack-mr uses object for PE constants; no decoder caller identified in the adapter |
 
-The Regorus lock scan reports zero vulnerabilities and maintenance warnings for
-chrono, chrono-tz and unsafe-libyaml. Whole-lock feature/source/license/build-script
-review, the post-acquisition advisory scan and final helper scope remain open.
+The root scan also reports maintenance warnings for bincode, chrono, pin-utils
+and serde_cbor. The Regorus lock scan reports zero vulnerabilities and maintenance
+warnings for chrono, chrono-tz and unsafe-libyaml.
+
+Independent integrity review at `395c4f3` verified 461 active registry archives
+and 22,206 extracted files, 18 pinned dstack packages, the Regorus registry
+closure (161 archives and 7,848 files), and all 12 native archives with their
+selected top-level notices. That review predates the URL update and does not
+clear nested notices or legal obligations. Thirteen archives lack packaged
+notices; immutable upstream notice collection and compound-license accounting
+remain open. Both ring and AWS-LC are active; dstack also enables report,
+RustCrypto and network-capable features. Explicit offline/ring calls and OS
+network denial support the scoped tests, not feature-absence claims.
+
+Final whole-lock source/license/build-script review and helper scope remain open.
 Use `scripts/dependency_inventory.py` to reproduce portable active-feature,
 source/checksum, declared-license and build-script metadata; declarations alone
 are not license clearance.
