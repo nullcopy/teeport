@@ -47,7 +47,8 @@ Transport cancellation does not promise that remote generation or billing stops.
 Maps API-01, API-03–04, PROTO-03–04, TOOL-02, CONF-03 and OC-04 to
 [local-api](../local-api.md#completion-and-buffered-sse) and
 [OpenCode qualification](../opencode.md#qualification).
-Tests must show zero bytes released before complete validation, failures at every
+Tests must show no successful completion headers or model content released before
+complete validation; fixed non-200 errors remain permitted. Check failures at every
 fragment boundary, bounded allocation/deadlines, JSON/SSE result equivalence,
 no success on truncated transport, cancellation cleanup and real client timeout
 behavior. A separate reviewer grades evidence for the exact candidate revision.

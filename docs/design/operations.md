@@ -252,21 +252,17 @@ those controls, rollback qualification is blocked.
 ## Build, development and verification
 
 The repository uses gwt's `.bare` plus sibling `main` and branch worktrees.
-Consult the installed helper's help before using its setup commands:
+Follow [Contributing](../../CONTRIBUTING.md#workspace) to install/source the
+helper. From an existing branch worktree:
 
 ```sh
-gwt --help
+gwt add -c docs-api main
+gwt switch docs-api
+git status --short --branch
 ```
 
-The helper is not a build dependency; if unavailable, do not guess its command
-syntax. Within the repository container, `main/` is the main checkout and
-`.bare/` the shared repository. Normal Git worktree commands remain usable;
-do not nest a second clone or alter another worker's branch:
-
-```sh
-git -C main worktree add -b docs-api ../docs-api
-git -C docs-api status --short --branch
-```
+The helper is not a build dependency. Do not nest a second clone or alter
+another worker's branch.
 
 Run from the owned worktree once implementation outputs exist:
 
