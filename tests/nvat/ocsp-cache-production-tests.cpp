@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
         const auto times = nlohmann::json::parse(bytes(directory + "/operation.json"));
         oc::Operation op{std::string(64,'1'), std::string(64,'2'), std::string(64,'3'), "",
             times.at("lower").get<int64_t>(), times.at("upper").get<int64_t>(),
-            times.at("lease_end").get<int64_t>()};
+            times.at("lease_end").get<int64_t>(), std::string(64,'5')};
         int checks = 0;
         auto check = [&](bool ok) {
             if (!ok) throw std::runtime_error("production check");
@@ -54,6 +54,23 @@ int main(int argc, char** argv) {
         };
         stage = "load pinned test bundle";
         auto cache = load("manifest.json");
+        const auto manifest_path = directory + "/manifest.json";
+        const auto manifest_sha = digest(bytes(manifest_path));
+        const auto raw_bytes = bytes(manifest_path).size() + bytes(directory + "/request.der").size() +
+            bytes(directory + "/response.der").size();
+        auto prepared = oc::Cache::prepare(manifest_path, manifest_sha, raw_bytes);
+        check(oc::Cache::artifact_bytes(*prepared) == raw_bytes);
+        bool budget_rejected = false;
+        try { oc::Cache::prepare(manifest_path, manifest_sha, raw_bytes-1); }
+        catch (...) { budget_rejected = true; }
+        check(budget_rejected);
+        auto wrong_operation = op;
+        wrong_operation.manifest_sha256 = std::string(64, 'a');
+        bool binding_rejected = false;
+        try { oc::Cache::bind(prepared, wrong_operation); }
+        catch (...) { binding_rejected = true; }
+        check(binding_rejected);
+        cache = oc::Cache::bind(prepared, op);
         stage = "read test certificates";
         auto subject = certificate(directory + "/leaf.pem");
         auto issuer = certificate(directory + "/issuer.pem");

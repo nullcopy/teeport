@@ -67,6 +67,46 @@ int main() {
         rejects([] { utc_text("2026-02-30T00:00:00Z"); });
         rejects([] { utc_text("2026-01-01T00:00:00+00:00"); });
         rejects([] { utc_text("2026-01-01T00:00:00.1Z"); });
+        {
+            MissingOfflineOcsp missing;
+            missing.calls = 63;
+            nv::nv_unique_ptr<X509> subject, issuer;
+            nv::nv_unique_ptr<stack_st_X509> intermediates;
+            nv::nv_unique_ptr<X509_STORE> store;
+            nv::NvOcspResponse response{};
+            response.response_valid = response.nonce_matches = true;
+            missing.get_ocsp_response(subject, issuer, intermediates, store, response);
+            missing.get_ocsp_response(subject, issuer, intermediates, store, response);
+            check(missing.calls == 64);
+            check(!response.response_valid && !response.nonce_matches &&
+                  response.status == V_OCSP_CERTSTATUS_UNKNOWN && !response.skipped);
+            ConfiguredOfflineOcsp configured(nullptr);
+            configured.calls = 64;
+            configured.get_ocsp_response(subject, issuer, intermediates, store, response);
+            check(configured.calls == 64 && configured.failure == ocsp::Failure::resource &&
+                  !response.response_valid && response.status == V_OCSP_CERTSTATUS_UNKNOWN);
+            Config empty;
+            OfflineRims bounded(empty);
+            bounded.calls = 63;
+            nv::RimDocument absent;
+            bounded.get_rim("", absent); bounded.get_rim("", absent);
+            check(bounded.calls == 64);
+            check(std::string(ocsp_failure(ocsp::Failure::validity)) == "collateral_expired");
+            Config budget;
+            budget.policy = std::string(64, '1'); budget.sha = std::string(64, '3');
+            budget.artifact_bytes = MAX_ARTIFACTS - 2;
+            const auto now = std::time(nullptr);
+            const auto self = std::string(64, '2');
+            Json value{{"schema", "teeport.nvidia.request.v1"}, {"request_id", std::string(32, '2')},
+                {"evidence", "[]"}, {"evidence_sha256", digest("[]")},
+                {"nonce", std::string(64, 'a')}, {"expected_devices", Json::array({"1"})},
+                {"policy_sha256", budget.policy}, {"helper_sha256", self},
+                {"profile", "legacy-confidential-v1"}, {"mode", "gpu-local-v4"},
+                {"time", {{"lower", now-2}, {"upper", now+5}, {"lease_end", now+180}}}};
+            check(request(value.dump(), budget, self).evidence == "[]");
+            budget.artifact_bytes++;
+            rejects([&] { request(value.dump(), budget, self); });
+        }
         // Authentic frozen RIM signature primitive; no OCSP or current appraisal is inferred.
         const std::string root = POLICY_FIXTURE_DIRECTORY;
         std::ifstream rim_file(root + "/driver550.xml", std::ios::binary);
@@ -151,7 +191,7 @@ int main() {
         check(nv::GpuEvidence::collection_from_json(evidence_json.dump(), evidence) == nv::Error::Ok);
         nv::X509CertChain gpu_chain;
         check(nv::X509CertChain::create_from_cert_chain_str(
-                  nv::CertificateChainType::GPU_DEVICE_IDENTITY, nv::DEVICE_ROOT_CERT,
+                  nv::CertificateChainType::GPU_DEVICE_IDENTITY, ocsp::production_roots::DEVICE_ROOT_CERT,
                   evidence.at(0)->get_attestation_cert_chain(), gpu_chain) == nv::Error::Ok);
         std::string unrelated_key;
         check(gpu_chain.get_end_entity_public_key_pem(unrelated_key) == nv::Error::Ok);

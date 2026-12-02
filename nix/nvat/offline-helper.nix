@@ -72,7 +72,7 @@ pkgs.stdenv.mkDerivation {
       pkgs.lib.hasSuffix ".h" path ||
       pkgs.lib.hasSuffix ".hpp" path;
   };
-  nativeBuildInputs = [ pkgs.cmake ];
+  nativeBuildInputs = [ pkgs.cmake pkgs.python3 ];
   buildInputs = [ native deps.openssl deps.curl deps.xmlsec deps.libxml2 pkgs.zlib ];
   strictDeps = true;
   dontPatchShebangs = true;
@@ -83,6 +83,7 @@ pkgs.stdenv.mkDerivation {
   preConfigure = ''
     cmakeFlagsArray+=(
       "-DNVAT_SOURCE=$PWD/deps/nvat/nv-attestation-sdk-cpp"
+      "-DOCSP_ROOT_GENERATOR=${./ocsp-production-roots.py}"
       "-DNVAT_PREFIX=${native}"
       "-DNVAT_JSON=$PWD/deps/json"
       "-DNVAT_JWT=$PWD/deps/jwt-cpp"
@@ -100,6 +101,13 @@ pkgs.stdenv.mkDerivation {
     )
   '';
   doCheck = true;
+  postBuild = ''
+    python3 ${./ocsp-production-roots.py} \
+      ../deps/nvat/nv-attestation-sdk-cpp/src/internal/certs.h --check-object \
+      CMakeFiles/teeport-nvidia-offline.dir/src/ocsp_cache.cpp.o
+    nm -C teeport-nvidia-offline > helper-symbols.txt
+    if grep -q 'Cache::for_tests' helper-symbols.txt; then exit 1; fi
+  '';
   checkPhase = ''
     if ! ./teeport-nvidia-policy-tests > policy-tests.log 2> /dev/null; then
       cat policy-tests.log

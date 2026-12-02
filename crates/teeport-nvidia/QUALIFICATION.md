@@ -11,7 +11,7 @@ test operation. It uses the unmodified NVAT 2.1.0 native implementation at
 
 | Executed check | Result |
 | --- | --- |
-| Policy, immutable RIM callback and signature tests | 54 checks passed |
+| Policy, immutable RIM callback and signature tests | 61 checks passed |
 | Historical RIM XML signature and mutation | Valid signature passes; mutation rejects |
 | Historical RIM certificate path validity | Every returned verified-path certificate explicitly covers the current UTC interval and requested 180-second lease |
 | Real framed helper and adversarial requests | 26 cases passed |
@@ -34,7 +34,7 @@ Content-free accepted output:
 ```text
 historical_rim_verified_path_interval=pass
 historical_rim_current_utc_interval=pass
-offline policy and historical RIM signature checks=54 admission=false
+offline policy and historical RIM signature checks=61 admission=false
 offline appraiser cases=26 real_signature_chain_nonce_device_time=pass missing_ocsp=closed admission=false
 ```
 

@@ -96,7 +96,7 @@ struct Fixture {
     Ptr<X509> responder = certificate(leaf_key.get(), issuer.get(), issuer_key.get(), 4, "responder", now-7000, now+7000);
     oc::Operation operation() const {
         return {std::string(64,'1'), std::string(64,'2'), std::string(64,'3'), std::string(64,'4'),
-            now+30, now+31, now+180};
+            now+30, now+31, now+180, std::string(64,'5')};
     }
     oc::Cache::TestPair pair(const Options& options = {}, X509* signer = nullptr, EVP_PKEY* signing_key = nullptr) {
         if (!signer) signer = issuer.get();
@@ -362,6 +362,13 @@ int main(int argc, char** argv) {
         auto op = f.operation(); op.request_sha256 = std::string(64, 'a');
         const auto second = oc::Cache::for_tests(op, {positive}, {pem(f.root.get())});
         check(first->operation_fingerprint() != second->operation_fingerprint(), "operation binding");
+        op = f.operation(); op.config_sha256 = std::string(64, 'a');
+        const auto third = oc::Cache::for_tests(op, {positive}, {pem(f.root.get())});
+        check(first->operation_fingerprint() != third->operation_fingerprint(), "configuration binding");
+        rejects("missing configuration binding", [&] {
+            auto invalid = f.operation(); invalid.config_sha256.clear();
+            oc::Cache::for_tests(invalid, {positive}, {pem(f.root.get())});
+        });
         if (argc == 2) {
             const std::string directory = argv[1];
             auto write = [&](const std::string& name, const std::string& bytes) {

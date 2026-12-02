@@ -11,6 +11,7 @@ namespace teeport_nvidia { namespace ocsp {
 struct Operation {
     std::string request_sha256, policy_sha256, helper_sha256, manifest_sha256;
     int64_t lower = 0, upper = 0, lease_end = 0;
+    std::string config_sha256;
 };
 enum class Failure {
     none, configuration, resource, cache_miss, encoding, cert_id, nonce,
@@ -25,6 +26,11 @@ public:
     // Trust anchors are compiled NVIDIA production roots, never manifest input.
     static std::shared_ptr<Cache> load(const std::string& manifest_path,
                                        const Operation& operation);
+    struct Artifacts;
+    static std::shared_ptr<const Artifacts> prepare(const std::string& manifest_path,
+        const std::string& manifest_sha256, size_t maximum_bytes);
+    static size_t artifact_bytes(const Artifacts&);
+    static std::shared_ptr<Cache> bind(std::shared_ptr<const Artifacts>, const Operation&);
     nvattestation::Error get_ocsp_response(
         const nvattestation::nv_unique_ptr<X509>& subject,
         const nvattestation::nv_unique_ptr<X509>& issuer,

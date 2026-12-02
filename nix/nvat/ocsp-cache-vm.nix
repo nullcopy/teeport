@@ -47,7 +47,7 @@ pkgs.testers.runNixOSTest {
     journal = machine.succeed("journalctl -u ocsp-cache-check.service --no-pager")
     print(journal)
     assert status == 0
-    assert "production_ocsp_cache_checks=8 admission=false" in journal
+    assert "production_ocsp_cache_checks=11 admission=false" in journal
     machine.succeed("test \"$(systemctl show ocsp-cache-check -p Result --value)\" = success")
   '';
 }

@@ -23,7 +23,8 @@
 #include <jwt-cpp/jwt.h>
 #include <jwt-cpp/traits/nlohmann-json/traits.h>
 #include <nlohmann/json.hpp>
-#include "internal/certs.h"
+#include "ocsp_production_roots.hpp"
+#include "ocsp_cache.hpp"
 #include "nv_attestation/gpu/verify.h"
 #include "nv_attestation/init.h"
 #include "nv_attestation/utils.h"
@@ -171,6 +172,8 @@ struct Config {
     Json keys;
     std::map<std::string, std::string> rims;
     size_t artifact_bytes = 0;
+    std::string ocsp_manifest_sha;
+    std::shared_ptr<const ocsp::Cache::Artifacts> ocsp_artifacts;
 };
 std::string artifact(const Json& descriptor, size_t& budget) {
     fields(descriptor, {"path", "sha256"});
@@ -189,7 +192,8 @@ Config configuration() {
     auto bytes = immutable(path, 1024 * 1024);
     need(digest(bytes) == TEEPORT_NVIDIA_CONFIG_SHA256, "policy_invalid");
     auto config = strict_json(bytes, 1024 * 1024);
-    fields(config, {"schema", "purpose", "sdk_revision", "policy_sha256", "nras_keys", "rims"});
+    fields(config, {"schema", "purpose", "sdk_revision", "policy_sha256", "nras_keys", "rims"},
+                  {"ocsp_cache"});
     need(config.at("schema") == "teeport.nvidia.config.v1" &&
          config.at("sdk_revision") == SDK_REVISION, "policy_invalid");
     Config result;
@@ -200,7 +204,7 @@ Config configuration() {
     need(hex(result.policy, 64) && result.policy != std::string(64, '0'), "policy_invalid");
     result.keys = config.at("nras_keys");
     need(result.keys.is_array() && result.keys.size() <= 8, "policy_invalid");
-    size_t budget = MAX_ARTIFACTS;
+    size_t budget = MAX_ARTIFACTS - bytes.size();
     std::set<std::string> kids;
     for (auto& key : result.keys) {
         fields(key, {"kid", "pem", "not_before", "expires_at"});
@@ -219,6 +223,16 @@ Config configuration() {
         fields(rim, {"id", "artifact"});
         const auto id = text(rim.at("id"), 256);
         need(result.rims.emplace(id, artifact(rim.at("artifact"), budget)).second, "policy_invalid");
+    }
+    if (config.contains("ocsp_cache")) {
+        const auto& descriptor = config.at("ocsp_cache");
+        fields(descriptor, {"path", "sha256"});
+        const auto manifest = text(descriptor.at("path"), PATH_MAX - 1);
+        result.ocsp_manifest_sha = text(descriptor.at("sha256"), 64);
+        result.ocsp_artifacts = ocsp::Cache::prepare(manifest, result.ocsp_manifest_sha, budget);
+        const auto charged = ocsp::Cache::artifact_bytes(*result.ocsp_artifacts);
+        need(charged <= budget, "resource_limit");
+        budget -= charged;
     }
     result.artifact_bytes = MAX_ARTIFACTS - budget;
     return result;
@@ -289,6 +303,7 @@ public:
     unsigned calls = 0;
     explicit OfflineRims(const Config& value): config(value) {}
     nv::Error get_rim(const std::string& id, nv::RimDocument& out) override {
+        if (calls == 64) return nv::Error::BadArgument;
         ++calls;
         if (id.empty() || id.size() > 256) return nv::Error::BadArgument;
         const auto found = config.rims.find(id);
@@ -298,16 +313,55 @@ public:
         return error;
     }
 };
-// The supported IOcspHttpClient output is already-appraised status, not raw DER.
-// There is no public raw-cache validation entry point at this SDK revision.
 class MissingOfflineOcsp final : public nv::IOcspHttpClient {
 public:
     unsigned calls = 0;
     nv::Error get_ocsp_response(const nv::nv_unique_ptr<X509>&,
         const nv::nv_unique_ptr<X509>&, const nv::nv_unique_ptr<stack_st_X509>&,
-        const nv::nv_unique_ptr<X509_STORE>&, nv::NvOcspResponse&) override {
-        ++calls;
+        const nv::nv_unique_ptr<X509_STORE>&, nv::NvOcspResponse& out) override {
+        if (calls < 64) ++calls;
+        out = nv::NvOcspResponse{};
+        out.status = V_OCSP_CERTSTATUS_UNKNOWN;
+        out.reason = -1;
         return nv::Error::BadArgument;
+    }
+};
+const char* ocsp_failure(ocsp::Failure failure) {
+    switch (failure) {
+    case ocsp::Failure::resource: return "resource_limit";
+    case ocsp::Failure::configuration: return "policy_invalid";
+    case ocsp::Failure::validity: return "collateral_expired";
+    case ocsp::Failure::nonce: return "nonce_mismatch";
+    case ocsp::Failure::trust_path:
+    case ocsp::Failure::responder: return "chain_untrusted";
+    case ocsp::Failure::signature: return "signature_invalid";
+    case ocsp::Failure::encoding:
+    case ocsp::Failure::cert_id:
+    case ocsp::Failure::status: return "verifier_result_invalid";
+    default: return "verifier_unavailable";
+    }
+}
+class ConfiguredOfflineOcsp final : public nv::IOcspHttpClient {
+    std::shared_ptr<ocsp::Cache> cache;
+public:
+    unsigned calls = 0;
+    ocsp::Failure failure = ocsp::Failure::none;
+    explicit ConfiguredOfflineOcsp(std::shared_ptr<ocsp::Cache> value): cache(std::move(value)) {}
+    nv::Error get_ocsp_response(const nv::nv_unique_ptr<X509>& subject,
+        const nv::nv_unique_ptr<X509>& issuer, const nv::nv_unique_ptr<stack_st_X509>& intermediates,
+        const nv::nv_unique_ptr<X509_STORE>& store, nv::NvOcspResponse& out) override {
+        out = nv::NvOcspResponse{};
+        out.status = V_OCSP_CERTSTATUS_UNKNOWN;
+        out.reason = -1;
+        if (calls == 64) {
+            failure = ocsp::Failure::resource;
+            return nv::Error::OcspInvalidResponse;
+        }
+        ++calls;
+        const auto error = cache->get_ocsp_response(subject, issuer, intermediates, store, out);
+        if (error != nv::Error::Ok && failure == ocsp::Failure::none)
+            failure = cache->last_failure();
+        return error;
     }
 };
 void local(const Request& input, const Config& config, Findings& result) {
@@ -341,7 +395,7 @@ void local(const Request& input, const Config& config, Findings& result) {
         need(report_error == nv::Error::Ok);
         nv::X509CertChain chain;
         need(nv::X509CertChain::create_from_cert_chain_str(
-                 nv::CertificateChainType::GPU_DEVICE_IDENTITY, nv::DEVICE_ROOT_CERT,
+                 nv::CertificateChainType::GPU_DEVICE_IDENTITY, ocsp::production_roots::DEVICE_ROOT_CERT,
                  evidence->get_attestation_cert_chain(), chain) == nv::Error::Ok, "chain_untrusted");
         std::vector<nv::nv_unique_ptr<X509>> path;
         nv::CertificateKeySizeMinimums minimums;
@@ -371,15 +425,28 @@ void local(const Request& input, const Config& config, Findings& result) {
     need(identities == input.devices, "gpu_state_unacceptable");
     result.checks["device_set"] = "pass";
     auto rims = std::make_shared<OfflineRims>(config);
-    auto ocsp = std::make_shared<MissingOfflineOcsp>();
+    auto missing = std::make_shared<MissingOfflineOcsp>();
+    std::shared_ptr<ConfiguredOfflineOcsp> configured;
+    std::shared_ptr<nv::IOcspHttpClient> client = missing;
+    if (config.ocsp_artifacts) {
+        ocsp::Operation operation{
+            input.context.at("request_sha256").get<std::string>(), config.policy,
+            input.context.at("helper_sha256").get<std::string>(), config.ocsp_manifest_sha,
+            input.time.lower, input.time.upper, input.time.lease_end, config.sha};
+        configured = std::make_shared<ConfiguredOfflineOcsp>(
+            ocsp::Cache::bind(config.ocsp_artifacts, operation));
+        client = configured;
+    }
     nv::LocalGpuVerifier verifier;
-    need(nv::LocalGpuVerifier::create(verifier, rims, ocsp, nv::DetachedEATOptions{}) ==
+    need(nv::LocalGpuVerifier::create(verifier, rims, client, nv::DetachedEATOptions{}) ==
              nv::Error::Ok, "verifier_unavailable");
     nv::ClaimsCollection claims;
     result.full_local_verification_attempted = true;
     const auto error = verifier.verify_evidence(collection, nv::EvidencePolicy{}, nullptr, claims);
-    result.ocsp_calls = ocsp->calls;
+    result.ocsp_calls = configured ? configured->calls : missing->calls;
     result.rim_calls = rims->calls;
+    if (configured && configured->failure != ocsp::Failure::none)
+        throw Failure{ocsp_failure(configured->failure)};
     // Any non-Ok return invalidates every generated aggregate/partial claim.
     need(error == nv::Error::Ok, "verifier_unavailable");
     // NVAT 2.1.0 has no reviewed local DevTools-off semantic mapping.
@@ -511,6 +578,7 @@ Json appraise(const Request& input, const Config& config) {
         if (input.mode == "gpu-local-v4") local(input, config, result);
         else remote(input, config, result);
     } catch (const Failure& failure) { result.code = failure.code; }
+      catch (const ocsp::Rejection& failure) { result.code = ocsp_failure(failure.reason); }
       catch (...) { result.code = "evidence_malformed"; }
     return {
         {"schema", "teeport.nvidia.findings.v1"}, {"context", input.context},

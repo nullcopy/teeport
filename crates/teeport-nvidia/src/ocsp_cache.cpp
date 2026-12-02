@@ -99,13 +99,13 @@ void covers(const Operation& op, int64_t start, int64_t end) {
 }
 void validate_operation(const Operation& op) {
     need(hash(op.request_sha256) && hash(op.policy_sha256) && hash(op.helper_sha256) &&
-         hash(op.manifest_sha256), Failure::configuration);
+         hash(op.manifest_sha256) && hash(op.config_sha256), Failure::configuration);
     need(op.lower >= 0 && op.upper >= op.lower && op.upper <= UTC_LIMIT &&
          op.upper - op.lower <= 60 && op.lease_end > op.upper &&
          op.lease_end <= UTC_LIMIT && op.lease_end - op.upper <= 180, Failure::configuration);
 }
 std::string fingerprint(const Operation& op) {
-    return sha("teeport.nvidia.ocsp.operation.v1|" + op.request_sha256 + "|" +
+    return sha("teeport.nvidia.ocsp.operation.v2|" + op.config_sha256 + "|" + op.request_sha256 + "|" +
         op.policy_sha256 + "|" + op.helper_sha256 + "|" + op.manifest_sha256 + "|" +
         std::to_string(op.lower) + "|" + std::to_string(op.upper) + "|" + std::to_string(op.lease_end));
 }
@@ -184,11 +184,15 @@ struct Pair {
     std::string subject, issuer, nonce, request, response;
     int64_t acquired_lower = 0, acquired_upper = 0;
 };
-void validate_pair_metadata(const Pair& pair, const Operation& op) {
+void validate_pair_metadata(const Pair& pair) {
     need(hash(pair.subject) && hash(pair.issuer) && hash(pair.nonce), Failure::configuration);
     need(pair.acquired_lower >= 0 && pair.acquired_lower <= pair.acquired_upper &&
-         pair.acquired_upper <= op.lower && pair.acquired_upper - pair.acquired_lower <= 60,
+         pair.acquired_upper <= UTC_LIMIT && pair.acquired_upper - pair.acquired_lower <= 60,
          Failure::configuration);
+}
+void validate_pair_time(const Pair& pair, const Operation& op) {
+    validate_pair_metadata(pair);
+    need(pair.acquired_upper <= op.lower, Failure::validity);
     covers(op, pair.acquired_upper, pair.acquired_lower + MAX_AGE);
 }
 Store trust_store(const std::vector<std::string>& roots, const Operation& op) {
@@ -257,16 +261,22 @@ void delegated_no_check(X509* signer) {
 }
 } // namespace
 
+struct Cache::Artifacts {
+    std::map<std::string, Pair> pairs;
+    std::string sha;
+    size_t bytes = 0;
+};
 struct Cache::Impl {
     Operation operation;
     std::string fingerprint;
+    std::shared_ptr<const Artifacts> artifacts;
     std::map<std::string, Pair> pairs;
     std::vector<std::string> roots;
     mutable std::mutex mutex;
     Failure failure = Failure::none;
     void insert(Pair pair, size_t& budget, std::set<std::string>& requests,
                 std::set<std::string>& responses, std::set<std::string>& nonces) {
-        validate_pair_metadata(pair, operation);
+        validate_pair_metadata(pair);
         need(!pair.request.empty() && !pair.response.empty() &&
              pair.request.size() <= OBJECT_LIMIT && pair.response.size() <= OBJECT_LIMIT &&
              pair.request.size() <= budget && pair.response.size() <= budget - pair.request.size(),
@@ -394,10 +404,29 @@ struct Cache::Impl {
 Cache::Cache(std::unique_ptr<Impl> impl): impl_(std::move(impl)) {}
 Cache::~Cache() = default;
 std::shared_ptr<Cache> Cache::load(const std::string& path, const Operation& operation) {
+    return bind(prepare(path, operation.manifest_sha256, TOTAL_LIMIT), operation);
+}
+size_t Cache::artifact_bytes(const Artifacts& artifacts) { return artifacts.bytes; }
+std::shared_ptr<Cache> Cache::bind(std::shared_ptr<const Artifacts> artifacts,
+                                 const Operation& operation) {
     validate_operation(operation);
+    need(artifacts && artifacts->sha == operation.manifest_sha256, Failure::configuration);
+    for (const auto& entry : artifacts->pairs) validate_pair_time(entry.second, operation);
+    auto impl = std::unique_ptr<Impl>(new Impl);
+    impl->operation = operation;
+    impl->fingerprint = fingerprint(operation);
+    impl->artifacts = std::move(artifacts);
+    impl->roots = {production_roots::DEVICE_ROOT_CERT, production_roots::RIM_ROOT_CERT,
+                   production_roots::RIM_ROOT_CERT_CA001};
+    return std::shared_ptr<Cache>(new Cache(std::move(impl)));
+}
+std::shared_ptr<const Cache::Artifacts> Cache::prepare(const std::string& path,
+    const std::string& expected_sha, size_t maximum_bytes) {
+    need(hash(expected_sha), Failure::configuration);
     need(OpenSSL_version_num() == OPENSSL_VERSION_NUMBER, Failure::configuration);
-    auto bytes = immutable(path, 1024 * 1024);
-    need(sha(bytes) == operation.manifest_sha256, Failure::configuration);
+    const size_t maximum = std::min(maximum_bytes, TOTAL_LIMIT);
+    auto bytes = immutable(path, std::min(size_t(1024 * 1024), maximum));
+    need(sha(bytes) == expected_sha, Failure::configuration);
     std::vector<std::set<std::string>> names;
     size_t events = 0;
     auto manifest = Json::parse(bytes, [&](int depth, Json::parse_event_t event, Json& value) {
@@ -413,11 +442,7 @@ std::shared_ptr<Cache> Cache::load(const std::string& path, const Operation& ope
     need(manifest.at("schema") == "teeport.nvidia.ocsp-cache.v1" &&
          manifest.at("pairs").is_array() && manifest.at("pairs").size() <= 16, Failure::configuration);
     auto impl = std::unique_ptr<Impl>(new Impl);
-    impl->operation = operation;
-    impl->fingerprint = fingerprint(operation);
-    impl->roots = {production_roots::DEVICE_ROOT_CERT, production_roots::RIM_ROOT_CERT,
-                   production_roots::RIM_ROOT_CERT_CA001};
-    size_t read_budget = TOTAL_LIMIT - bytes.size(), pair_budget = read_budget;
+    size_t read_budget = maximum - bytes.size(), pair_budget = read_budget;
     std::set<std::string> requests, responses, nonces;
     for (const auto& record : manifest.at("pairs")) {
         fields(record, {"subject_sha256", "issuer_sha256", "nonce_sha256",
@@ -432,7 +457,11 @@ std::shared_ptr<Cache> Cache::load(const std::string& path, const Operation& ope
         pair.response = artifact(record.at("response"), read_budget);
         impl->insert(std::move(pair), pair_budget, requests, responses, nonces);
     }
-    return std::shared_ptr<Cache>(new Cache(std::move(impl)));
+    auto artifacts = std::make_shared<Artifacts>();
+    artifacts->sha = expected_sha;
+    artifacts->bytes = maximum - read_budget;
+    artifacts->pairs = std::move(impl->pairs);
+    return artifacts;
 }
 nv::Error Cache::get_ocsp_response(const nv::nv_unique_ptr<X509>& subject,
     const nv::nv_unique_ptr<X509>& issuer, const nv::nv_unique_ptr<stack_st_X509>& intermediates,
@@ -445,8 +474,9 @@ nv::Error Cache::get_ocsp_response(const nv::nv_unique_ptr<X509>& subject,
     ERR_clear_error();
     try {
         const auto key = cert_hash(subject.get()) + ":" + cert_hash(issuer.get());
-        const auto found = impl_->pairs.find(key);
-        need(found != impl_->pairs.end(), Failure::cache_miss);
+        const auto& pairs = impl_->artifacts ? impl_->artifacts->pairs : impl_->pairs;
+        const auto found = pairs.find(key);
+        need(found != pairs.end(), Failure::cache_miss);
         out = impl_->verify(found->second, subject.get(), issuer.get(), intermediates.get());
         ERR_clear_error();
         return nv::Error::Ok;
@@ -472,10 +502,13 @@ std::shared_ptr<Cache> Cache::for_tests(const Operation& operation,
     impl->roots = roots;
     size_t budget = TOTAL_LIMIT;
     std::set<std::string> requests, responses, nonces;
-    for (const auto& pair : pairs)
+    for (const auto& pair : pairs) {
+        validate_pair_time({pair.subject_sha256, pair.issuer_sha256, pair.nonce_sha256,
+                      pair.request_der, pair.response_der, pair.acquired_lower, pair.acquired_upper}, operation);
         impl->insert({pair.subject_sha256, pair.issuer_sha256, pair.nonce_sha256,
                       pair.request_der, pair.response_der, pair.acquired_lower, pair.acquired_upper},
                      budget, requests, responses, nonces);
+    }
     return std::shared_ptr<Cache>(new Cache(std::move(impl)));
 }
 #endif

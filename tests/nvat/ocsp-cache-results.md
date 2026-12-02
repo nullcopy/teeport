@@ -6,11 +6,11 @@ Pinned dependencies: unmodified NVAT 2.1.0 revision
 
 | Executed check | Result |
 | --- | --- |
-| Standard-authentication harness | 66 checks pass |
-| Production-factory checks in contained NixOS VM | 8 checks pass |
+| Standard-authentication harness | 68 checks pass |
+| Production-factory checks in contained NixOS VM | 11 checks pass |
 | Production object trust constants | Exactly the three selected SDK production PEMs present; SDK development PEM absent |
 | Production test factory | `Cache::for_tests` symbol absent |
-| Existing helper and launcher | Unchanged; standalone adapter not integrated |
+| Helper integration | Explicit immutable administrator configuration only; launcher unchanged |
 | NVIDIA-rooted OCSP positive | Unestablished; authentic raw bundle unavailable |
 
 The authentication harness uses official OpenSSL test private keys and
@@ -34,6 +34,9 @@ store files. Its production-compiled binary rejects an otherwise valid
 signed TESTONLY bundle even with that root in the SDK store. It also
 checks empty-cache denial, duplicate JSON keys, unknown fields, mismatched
 artifact and manifest pins, and a noncanonical symlink path.
+It checks exact aggregate artifact-byte accounting, denial with a budget one
+byte short, and manifest-binding mismatch. Operation fingerprints additionally
+bind the configuration hash.
 
 The VM service uses a dynamic user, private network and devices, read-only
 system, empty capabilities, syscall restrictions, and cgroup/resource
@@ -55,8 +58,8 @@ add `--arg vm false`. Native output contains
 by the production VM service:
 
 ```text
-authenticated_ocsp_cache_checks=66 admission=false
-production_ocsp_cache_checks=8 admission=false
+authenticated_ocsp_cache_checks=68 admission=false
+production_ocsp_cache_checks=11 admission=false
 ```
 
 Complete GPU appraisal, NVIDIA OCSP positive qualification, matching

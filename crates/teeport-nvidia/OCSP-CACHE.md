@@ -1,8 +1,10 @@
 # Standalone raw OCSP cache adapter
 
 `src/ocsp_cache.cpp` implements the NVAT 2.1.0 `IOcspHttpClient` callback.
-It is not connected to the helper. The helper's missing-OCSP denial, launcher,
-and mandatory VM checks remain unchanged.
+The helper selects it only for an explicit administrator-configured
+`ocsp_cache: {path,sha256}`. Omission preserves the missing-OCSP denial path.
+Explicit `null` and invalid configured caches deny without fallback. The
+launcher and diagnostic-only findings contract remain unchanged.
 
 ## Trust boundary
 
@@ -18,11 +20,16 @@ The acquisition interval is trusted administrator provenance: the OCSP
 signature does not authenticate when the administrator acquired a response.
 No acquisition, HTTP, DNS, NRAS, or inference operation is implemented here.
 
-The trusted caller supplies an operation binding for the request, policy,
-helper and manifest hashes, a UTC uncertainty interval of at most 60 seconds,
+The trusted caller supplies an operation binding for the request, configuration,
+policy, helper and manifest hashes, a UTC uncertainty interval of at most 60 seconds,
 and a lease of at most 180 seconds beyond its upper bound. Clock appraisal and
 checking the clock again before release are caller responsibilities. The
 adapter exposes a fingerprint of this immutable operation context.
+`prepare` loads and pins immutable bytes before IPC, reports their exact total
+through `artifact_bytes`, and accepts the caller's remaining aggregate budget.
+`bind` shares those bytes without rereading files and checks all acquisition
+intervals against the operation. The helper charges configuration, key/RIM,
+OCSP and evidence bytes against one 16 MiB ceiling.
 
 Production trust anchors are only the pinned SDK's `DEVICE_ROOT_CERT`,
 `RIM_ROOT_CERT`, and `RIM_ROOT_CERT_CA001`. SDK-supplied trust stores and
@@ -95,5 +102,4 @@ production object alone. Nix's build sandbox can remap store-file ownership; the
 checks the required root ownership without introducing a bypass.
 
 Authentic NVIDIA raw request/response bundles are not available. NVIDIA OCSP
-positive qualification, helper integration, and complete GPU admission remain
-unestablished.
+positive qualification and complete GPU admission remain unestablished.
