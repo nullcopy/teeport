@@ -8,8 +8,8 @@ use dstack_attest::attestation::{
 use dstack_types::{sha256sum, ImageInfo, TdxAttestationVariant, VmConfig};
 use dstack_verifier::{CvmVerifier, VerificationDetails};
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc, time::Duration};
 use std::os::unix::fs::PermissionsExt;
+use std::{collections::BTreeMap, path::PathBuf, sync::Arc, time::Duration};
 
 /// A complete launcher-provisioned image; no request can supply a file path.
 pub struct ProvisionedImage {

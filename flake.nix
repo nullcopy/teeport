@@ -72,6 +72,11 @@
       };
 
       checks.${system} = {
+        attestation-worker = import ./nix/check-attestation-worker.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+          launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+        };
         nvidia-offline = nvidiaOffline;
         nvidia-offline-containment = import ./nix/nvat/offline-helper-vm.nix {
           inherit pkgs;
