@@ -62,6 +62,31 @@ fn worker(config: PathBuf) {
     assert_eq!(unsafe { libc::setsid() }, -1);
     assert_eq!(unsafe { libc::setpgid(0, 0) }, -1);
     assert_eq!(
+        unsafe { libc::syscall(libc::SYS_clone3, std::ptr::null::<u8>(), 0) },
+        -1
+    );
+    assert_eq!(
+        std::io::Error::last_os_error().raw_os_error(),
+        Some(libc::ENOSYS)
+    );
+    assert_eq!(
+        unsafe {
+            libc::syscall(
+                libc::SYS_clone,
+                libc::CLONE_NEWUSER | libc::SIGCHLD,
+                0,
+                0,
+                0,
+                0,
+            )
+        },
+        -1
+    );
+    assert_eq!(
+        std::io::Error::last_os_error().raw_os_error(),
+        Some(libc::EPERM)
+    );
+    assert_eq!(
         std::fs::read(&config).unwrap(),
         b"immutable-synthetic-cache-hit\n"
     );

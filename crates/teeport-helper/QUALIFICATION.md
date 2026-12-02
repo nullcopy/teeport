@@ -54,6 +54,9 @@ failure rejects rather than falling back to incomplete FD enumeration.
 The worker receives a separate process group and an inherited x86-64 seccomp
 filter denying session/group changes, namespace changes, ptrace/process-memory
 writes and signal attacks on the supervisor. Other architectures fail closed.
+Namespace flags on `clone` reject; `clone3` returns ENOSYS because classic
+seccomp cannot inspect its pointed-to flags. Ordinary thread creation through
+libc's clone fallback is tested.
 The filter rejects x32 calls. It is not a general syscall allowlist.
 It also denies thread-directed signal syscalls, which may be incompatible with
 some native runtimes; each official helper closure needs compatibility tests.

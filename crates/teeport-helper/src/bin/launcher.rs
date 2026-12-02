@@ -197,6 +197,26 @@ fn deny_escape() -> Result<(), ()> {
             },
             stmt(ret, libc::SECCOMP_RET_KILL_PROCESS),
         ];
+        // clone3's flags are behind a pointer and cannot be inspected by classic
+        // seccomp. ENOSYS permits libc's ordinary clone fallback for threads.
+        filter.push(jump(libc::SYS_clone3 as u32, 0, 1));
+        filter.push(stmt(ret, libc::SECCOMP_RET_ERRNO | libc::ENOSYS as u32));
+        filter.push(jump(libc::SYS_clone as u32, 0, 4));
+        filter.push(stmt(load, 16)); // low word of seccomp_data.args[0]
+        filter.push(libc::sock_filter {
+            code: (libc::BPF_JMP | libc::BPF_JSET | libc::BPF_K) as u16,
+            jt: 0,
+            jf: 1,
+            k: (libc::CLONE_NEWNS
+                | libc::CLONE_NEWCGROUP
+                | libc::CLONE_NEWUTS
+                | libc::CLONE_NEWIPC
+                | libc::CLONE_NEWUSER
+                | libc::CLONE_NEWPID
+                | libc::CLONE_NEWNET) as u32,
+        });
+        filter.push(stmt(ret, libc::SECCOMP_RET_ERRNO | libc::EPERM as u32));
+        filter.push(stmt(load, 0));
         for syscall in [
             libc::SYS_setsid,
             libc::SYS_setpgid,

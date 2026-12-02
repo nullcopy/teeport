@@ -53,6 +53,7 @@ fn main() {
             assert!(std::env::var_os("HTTP_PROXY").is_none());
             assert!(std::env::var_os("RUST_LOG").is_none());
             assert_eq!(std::env::current_dir().unwrap(), std::path::Path::new("/"));
+            assert_eq!(std::thread::spawn(|| 7).join().unwrap(), 7);
             std::io::stdout()
                 .write_all(&(size as u32).to_be_bytes())
                 .unwrap();
