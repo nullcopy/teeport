@@ -474,7 +474,7 @@ fn execute(output: &mut File) -> Result<(), Error> {
     )?;
     let bytes = frame(&mut std::io::stdin().lock())?;
     let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
+        .enable_time()
         .build()
         .map_err(|_| Error::ArtifactInvalid)?;
     let reply = runtime.block_on(evaluate(&loaded, &bytes))?;

@@ -4723,6 +4723,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "teeport-nvidia-broker"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "hex",
+ "rand_core 0.6.4",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "teeport-crypto",
+ "teeport-foundation",
+ "teeport-helper",
+ "teeport-schema",
+ "thiserror 2.0.17",
+]
+
+[[package]]
 name = "teeport-policy"
 version = "0.1.0"
 dependencies = [
