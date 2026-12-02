@@ -109,7 +109,7 @@ impl InstalledPolicy {
     }
 }
 
-fn production_snapshot(bytes: &[u8], expected: PolicyDigest) -> Result<Policy, Error> {
+pub(crate) fn production_snapshot(bytes: &[u8], expected: PolicyDigest) -> Result<Policy, Error> {
     expected.verify_bytes(bytes)?;
     let policy = Policy::parse(bytes)?;
     if policy.purpose() != Purpose::Production {
@@ -226,7 +226,7 @@ fn validate_inventory(
     Ok(snapshots)
 }
 
-fn trusted_metadata(
+pub(crate) fn trusted_metadata(
     meta: &std::fs::Metadata,
     directory: bool,
     writable_root: bool,
@@ -235,17 +235,39 @@ fn trusted_metadata(
         || meta.mode() & 0o022 != 0
         || (directory && !meta.is_dir())
         || (!directory && !meta.is_file())
-        || (!directory && !writable_root && meta.mode() & 0o222 != 0)
+        || (!writable_root && meta.mode() & 0o222 != 0)
     {
         return Err(Error::FileUntrusted);
     }
     Ok(())
 }
 
-/// Walks directory descriptors without following any symlinks. Every ancestor
-/// is root-owned and not group/other writable; metadata belongs to the opened
+/// Walks descriptors without following symlinks. Metadata belongs to the opened
 /// descriptor, eliminating path-check/open substitution races.
-fn read_trusted(path: &Path, writable_root: bool, limit: usize) -> Result<Vec<u8>, Error> {
+pub(crate) fn read_trusted(
+    path: &Path,
+    writable_root: bool,
+    limit: usize,
+) -> Result<Vec<u8>, Error> {
+    read_bounded(open_trusted(path, false, writable_root)?, limit)
+}
+
+pub(crate) fn read_bounded(file: File, limit: usize) -> Result<Vec<u8>, Error> {
+    let mut bytes = Vec::new();
+    file.take((limit + 1) as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Error::FileUntrusted)?;
+    if bytes.len() > limit {
+        return Err(Error::ResourceLimit);
+    }
+    Ok(bytes)
+}
+
+pub(crate) fn open_trusted(
+    path: &Path,
+    directory: bool,
+    writable_root: bool,
+) -> Result<File, Error> {
     if !path.is_absolute() {
         return Err(Error::FileUntrusted);
     }
@@ -258,6 +280,8 @@ fn read_trusted(path: &Path, writable_root: bool, limit: usize) -> Result<Vec<u8
     {
         return Err(Error::FileUntrusted);
     }
+    let store_prefix = parts.get(1) == Some(&Component::Normal(std::ffi::OsStr::new("nix")))
+        && parts.get(2) == Some(&Component::Normal(std::ffi::OsStr::new("store")));
     let mut dir = File::open("/").map_err(|_| Error::FileUntrusted)?;
     trusted_metadata(
         &dir.metadata().map_err(|_| Error::FileUntrusted)?,
@@ -275,7 +299,11 @@ fn read_trusted(path: &Path, writable_root: bool, limit: usize) -> Result<Vec<u8
             | libc::O_CLOEXEC
             | libc::O_NOFOLLOW
             | libc::O_NONBLOCK
-            | if last { 0 } else { libc::O_DIRECTORY };
+            | if !last || directory {
+                libc::O_DIRECTORY
+            } else {
+                0
+            };
         // SAFETY: name is NUL terminated and dir remains open through openat.
         let raw = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags) };
         if raw < 0 {
@@ -284,25 +312,38 @@ fn read_trusted(path: &Path, writable_root: bool, limit: usize) -> Result<Vec<u8
         // SAFETY: openat returned a new descriptor owned solely by this scope.
         let fd = unsafe { OwnedFd::from_raw_fd(raw) };
         let file = File::from(fd);
-        trusted_metadata(
-            &file.metadata().map_err(|_| Error::FileUntrusted)?,
-            !last,
-            writable_root,
-        )?;
-        if last {
-            let mut bytes = Vec::new();
-            file.take((limit + 1) as u64)
-                .read_to_end(&mut bytes)
-                .map_err(|_| Error::FileUntrusted)?;
-            if bytes.len() > limit {
-                return Err(Error::ResourceLimit);
+        let metadata = file.metadata().map_err(|_| Error::FileUntrusted)?;
+        let is_directory = !last || directory;
+        // The ordinary Nix store parent permits group creation. Root ownership
+        // plus sticky mode protects existing root-owned immediate entries from
+        // group replacement. This exception applies only to /nix/store itself,
+        // never another sticky directory or a floor ancestor. Every store entry
+        // and descendant is root-owned, immutable and opened with NOFOLLOW.
+        if store_prefix && index == 2 && is_directory && metadata.mode() & 0o7777 == 0o1775 {
+            if metadata.uid() != 0 || !metadata.is_dir() {
+                return Err(Error::FileUntrusted);
             }
-            return Ok(bytes);
+        } else {
+            let allow_root_write = if store_prefix && index >= 3 {
+                false
+            } else if is_directory {
+                true
+            } else {
+                writable_root
+            };
+            trusted_metadata(&metadata, is_directory, allow_root_write)?;
+        }
+        if last {
+            return Ok(file);
         }
         dir = file;
     }
     Err(Error::FileUntrusted)
 }
+
+#[cfg(test)]
+#[path = "files/privileged_tests.rs"]
+mod privileged_tests;
 
 #[cfg(test)]
 mod tests {

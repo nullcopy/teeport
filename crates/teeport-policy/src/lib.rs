@@ -23,6 +23,8 @@ mod lifecycle;
 mod profiles;
 mod schema;
 mod timestamp;
+#[cfg(test)]
+mod vm_fixture;
 
 pub use diagnostic::{DiagnosticReport, MissingProperty};
 pub use files::{ArtifactKind, ArtifactReference, InstalledPolicy};
