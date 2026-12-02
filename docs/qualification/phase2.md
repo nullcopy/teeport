@@ -54,9 +54,18 @@ satisfying the profile.
 
 ## Offline component results
 
+Tested component revision:
+[`01caa0ac94f2f19ec61ec2077a8df199dd2dd097`](https://github.com/nullcopy/teeport/commit/01caa0ac94f2f19ec61ec2077a8df199dd2dd097).
+Independent review reproduced the component, fixture and VM checks at
+[`a44ab2402cfc4af8de251eff7a7378822d241cdb`](https://github.com/nullcopy/teeport/commit/a44ab2402cfc4af8de251eff7a7378822d241cdb)
+and reviewed the final test-runner portability correction. No outstanding
+finding remains within that scoped review. **G2 remains blocked** by the
+qualification gaps below.
+
 The integrated Rust 1.88 workspace passes 89 unit/integration tests and two
 compile-fail doctests. Clippy passes with warnings denied. The 11 frozen
 cryptographic vectors match independent Python/OpenSSL regeneration.
+The full `nix flake check --no-update-lock-file` passes at the tested revision.
 
 The NixOS clock-confinement VM passes on the pinned systemd 261.3 deployment:
 the actual Rust raw query and elapsed clocks work, unhealthy VM time is rejected,
