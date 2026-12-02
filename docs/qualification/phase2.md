@@ -54,11 +54,12 @@ satisfying the profile.
 
 ## Offline component results
 
-Through `7504914`, the integrated Rust 1.88 all-feature workspace passes **303
-unit/integration tests and 29 compile-fail doctests**, formatting and all-target
+At `32adfb4`, the integrated Rust 1.88 all-feature workspace passes **313
+unit/integration tests and 37 compile-fail doctests**, formatting and all-target
 Clippy with warnings denied. Two codec, two API and two provider integration
-tests require the networkless VM and pass there; nine privileged policy tests
-pass in a disposable VM. These are not counted as ordinary host tests.
+tests require the networkless VM and pass there. The policy VM passes nine
+privileged cases and two historical authenticated-CPU negatives. These are not
+counted as ordinary host tests.
 These results do not establish functional admission.
 
 | Component | Executed result | Remaining boundary |
@@ -67,24 +68,33 @@ These results do not establish functional admission.
 | CPU and boot adapter | 38 tests, three compile-fail doctests; contained worker passes two positive and 42 negative protocol cases, plus actual Runner integration | Complete matching legacy OS-image bundle, authentic target-revocation corpus and freshness/admission integration |
 | Transcript codec | 37 tests, three compile-fail doctests, two real immutable-worker/decrypted-generation VM tests; independent source review passed | Model compliance, runtime context/reply-key pairing and admission/release wiring |
 | Acquisition | 19 controlled-TLS tests, one compile-fail doctest; all 19 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and final closure qualification |
-| Local API | 17 tests, four compile-fail doctests and two real encrypted-wire/schema-worker VM tests; independent source review passed | Original-byte HTTP reception, listener/dispatch, cancellation and release integration |
+| Local API | 20 tests, four compile-fail doctests and two real encrypted-wire/schema-worker VM tests; independent source review passed; every error generates a local no-retry hint | Original-byte HTTP reception, listener/dispatch, cancellation and release integration; ambiguous client retries |
 | Provider pairing | 11 tests, seven compile-fail doctests and two actual protected-transcript/schema-worker VM tests; independent source review passed | Admission-bound dispatch, actual HTTP EOF/deadlines and release checks |
 | Resource runtime | 35 tests and two compile-fail doctests; independent source review passed | HTTP/helper integration, policy/route checks and actual complete-response replay |
-| Policy | 33 offline tests, four compile-fail doctests and nine privileged VM tests; actual updater CLI, concurrency, uncertain-commit recovery and unprivileged read-only access pass | Actual authenticated proof assembly and dispatch/release integration |
-| NVIDIA appraiser | 54 policy/crypto checks and 26 framed containment cases pass; explicit RIM path interval/lease checks and actual GPU signature/path/nonce/device findings | Authenticated NVIDIA OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and complete appraisal |
-| NVIDIA Rust broker | Nine tests, three compile-fail doctests; independent source review passed | Four actual-worker tests require genuine healthy time and contained execution; not yet qualified |
-| Raw OCSP cache | 66 authentication checks and eight production-factory VM checks; independent source review passed | Authentic NVIDIA-positive corpus and helper integration; test-root authentication is not NVIDIA appraisal |
-| OpenCode corpus | 65 source hashes, 12 Python tests, 41 preflight assertions and 80 isolated-worker VM assertions | Application/provider HTTP/SSE, supported profile, account isolation and live workflows |
+| Policy | 39 default tests, 12 compile-fail doctests; nine privileged and two historical QVL-negative VM cases; independent source review passed | Genuine positive bound-key/workload fixtures, authenticated proof assembly and dispatch/release integration |
+| NVIDIA appraiser | 61 native checks and 26 framed containment cases; explicit RIM interval/lease checks and actual GPU signature/path/nonce/device findings | Authenticated NVIDIA OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and complete appraisal |
+| NVIDIA Rust broker | Ten tests, three compile-fail doctests; four genuine-time real-worker tests; independent source review passed | Current configured-helper reproduction, complete authenticated GPU findings and admission integration |
+| Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; independent source review passed | Authentic NVIDIA-positive corpus and complete-chain revocation; test-root authentication is not NVIDIA appraisal |
+| OpenCode corpus and SDK | 12 schema/inventory, 21 transport and three reporting tests; fresh VM runs the actual SDK through the current codec and immutable schema worker: 47 original requests, 42 accepted and five incompatible | Only builtin `read` profile; unexplained intermittent qualification failure, ambiguous retries, real daemon integration and admitted live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
-at `17c940f`, including the NVIDIA appraiser, acquisition, policy updater, API,
-codec, provider pairing, resource runtime, OpenCode corpus and dependency
-inventory. The inventory covers 491 active packages and does not imply advisory
+at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
+codec, provider pairing, resource runtime, OpenCode corpus, standalone OCSP and
+notices. The inventory covers 492 active packages and does not imply advisory
 or license clearance.
 
-The boot-worker, Rust NVIDIA broker, raw OCSP cache and notice integrations
-postdate that full check. Targeted worker/OCSP/NVIDIA VM checks pass as listed;
-they do not establish qualification of the final combined closure.
+The CPU policy matching, configured OCSP, fresh SDK VM and no-retry API changes
+postdate that full check. Targeted checks pass as listed; they do not establish
+qualification of the final combined closure.
+
+Independent reproduction at `2fe41d9` passes 303 Rust tests, 29 doctests,
+Clippy, formatting, documentation and Python groups of 11 script, 20 workflow,
+four NVIDIA inventory and 29 notice tests. Its 492-package inventory matches
+the Nix output byte-for-byte. Forced rebuilds of the CPU worker, NVIDIA helper,
+OCSP loader, notices and inventory pass without nondeterminism errors.
+The notice bundle contains 9,764 files and 11,318,632 notice bytes. Root flake
+receipts validate the candidate inventory and bind its exact Cargo lock digest;
+`legal_clearance=false`. These remain same-builder results.
 
 Independent reproduction at `b2f9135` passes 231 Rust tests, 16 doctests,
 Clippy, formatting, documentation and fixture checks. Fresh forced VM rebuilds
@@ -164,6 +174,17 @@ issuer substitution, expiry and future-CRL rejection. Authentic signed fixtures
 revoking the target root, intermediate and PCK remain unavailable; see the
 [coverage map](../../crates/teeport-attestation/fixtures/CRL-COVERAGE.md).
 
+The frozen quote authenticates OS-image identity
+`14ad42d0270b444eaeb53918a5a94d9b17eec7a817cd336173b17c5327541c67`.
+Its original official image URL returned 403. A bounded official investigation
+covered 29 releases, 108 assets and two public measurement bundles with different
+identities. Neither bundle matched the 1,388 distinct source/history blobs
+examined at the pinned dstack revision. No substitute positive was enrolled.
+A separate revocation investigation authenticated eleven distinct Intel CRLs
+and checked 161 issuer-applicable certificate/CRL pairs without a matching
+revoked target serial. These bounded negative searches do not establish that
+no qualifying public fixture exists.
+
 The selected NVIDIA SDK builds unmodified with a frozen native/Rust closure.
 The native probe passes 65 checks and four inventory tests. The
 [offline appraiser](../../crates/teeport-nvidia/QUALIFICATION.md) additionally
@@ -178,15 +199,53 @@ Current-time RIM coverage is reported separately from path authentication.
 Complete local appraisal is actually invoked and denies on unavailable
 authenticated OCSP.
 
-The standalone raw OCSP cache verifies original DER, exact CertID/nonce binding,
+The configured raw OCSP cache verifies original DER, exact CertID/nonce binding,
 issuer/delegated-responder authentication and full interval/lease validity.
-Its 66 authentication checks use isolated test roots; eight production-factory
+Its 68 authentication checks use isolated test roots; eleven production-loader
 VM checks exercise immutable inputs and exclusion of those test roots.
 Neither establishes a positive NVIDIA OCSP result. Matching RIM material,
 historical NRAS keys, authenticated CC-mode/DevTools mapping, complete
-revocation coverage and helper integration remain unqualified. See the
+revocation coverage remain unqualified. The configured-helper VM uses an
+explicitly untrusted historical guest clock, not clock-health evidence. It runs
+26 original and ten configured cases, advances two hours for two cache-expiry
+controls, then restores the clock and repeats the same 36 cases against
+unchanged immutable artifacts: 74 invocations in total. Production freshness
+and verification checks are unchanged. See the
 [OCSP scope](../../crates/teeport-nvidia/OCSP-CACHE.md) and
 [native probe scope](../../nix/nvat/qualification.md).
+
+The signed opaque feature enum is not an independently authenticated
+CC-On/DevTools-off pair. Secure-boot and debug findings cannot substitute.
+The [claim-mapping record](../../crates/teeport-nvidia/CLAIM-MAPPING.md)
+identifies the missing authoritative version/architecture-specific definitions
+and authentic fixtures. Both required properties remain unknown and deny.
+
+### OpenCode transport qualification
+
+The [actual SDK harness](../../tests/opencode/transport/README.md) uses the
+unmodified pinned OpenCode V2 source and original HTTP bodies. A fresh parent
+VM passes all 21 oracles and sends those 47 bodies through the current codec
+and actual immutable schema worker. The tested profile exposes only
+builtin `read`; lower-level choice probes are not session-level support.
+
+The qualification history retains an initial SDK exit zero/oracle exit one
+with an unidentified failed assertion, two unchanged diagnostic passes, and
+one 200-second diagnostic service timeout without a complete capture. The
+current integrated VM passes without changing schemas, expected counts or
+deadlines. Safe reporting now exposes only allowlisted failed method names,
+phase counts and numeric elapsed times. Passing reruns do not erase the
+unexplained intermittent failure.
+
+Complete 503 responses with `X-Should-Retry: false` produce one attempt.
+Header and chunk timeouts each produce four attempts; missing `[DONE]` is
+accepted by the SDK and `length` produces two continuations. Teeport's
+successful encoder still requires complete validated output and emits its
+complete terminal framing. The
+[pinned retry-policy review](../../tests/opencode/transport/RETRY-POLICY.md)
+finds no supported configuration-only control over all ambiguous automatic
+reexecution paths. Response hints cannot resolve lost headers or replay loss;
+no idempotency or request-body deduplication is claimed. This client gate
+requires an upstream resolution and qualification at a newly pinned revision.
 
 ### Offline resource and helper boundary
 

@@ -10,7 +10,8 @@ describe verified production capabilities.
 
 [Phase 2 qualification is blocked](docs/qualification/phase2.md): no route has
 established the required authenticated CPU–GPU relationship. Teeport is not
-ready to deploy.
+ready to deploy. The pinned OpenCode also has an unresolved
+[ambiguous-retry gate](tests/opencode/transport/RETRY-POLICY.md).
 
 Teeport runs beside the OpenCode server, within the same trusted plaintext
 boundary. OpenCode supplies a Venice API key with each request. Teeport is
