@@ -151,6 +151,9 @@ credential option exists.
 Assert memoryBudgetBytes <= memoryMax, memoryHigh < memoryMax and that limits'
 checked reservation plus headroom fits memoryBudgetBytes. CPU quotas constrain
 throughput; deadline expiry under throttling must still fail closed.
+The checked reservation includes 256 MiB for one active schema worker. The
+runtime must reserve that slot before spawning it; concurrent callers cannot
+create additional compiler processes outside the reservation.
 Expose no global or OpenCode-user configuration mutation.
 
 Credential-free bootstrap NixOS example:

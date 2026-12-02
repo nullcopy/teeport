@@ -342,6 +342,7 @@ fn memory_reservations_and_overflows_fail_closed() {
             + reservation.connections_bytes
             + reservation.caches_bytes
             + reservation.verifiers_bytes
+            + reservation.schema_worker_bytes
     );
     let exact = reservation.total_bytes + DEFAULT_MEMORY_HEADROOM_BYTES;
     assert!(limits

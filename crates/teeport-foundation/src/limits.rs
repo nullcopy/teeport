@@ -122,6 +122,8 @@ pub struct MemoryReservation {
     pub connections_bytes: u64,
     pub caches_bytes: u64,
     pub verifiers_bytes: u64,
+    /// One active cold schema worker, including its complete address-space cap.
+    pub schema_worker_bytes: u64,
     /// Buffer reservation, excluding the explicit runtime headroom.
     pub total_bytes: u64,
 }
@@ -236,8 +238,9 @@ impl Limits {
 
     /// Reserves full buffer sets for active and queued requests, connection
     /// receive buffers, both caches, per-request verification acquisition and
-    /// process-wide fetch buffers. Runtime metadata, parsed trees, stacks and
-    /// verifier implementation allocations must stay within explicit headroom.
+    /// process-wide fetch buffers, and one cold schema worker's address space.
+    /// Other runtime metadata, parsed trees, stacks and verifier implementation
+    /// allocations must stay within explicit headroom.
     pub fn memory_reservation(&self) -> Result<MemoryReservation, LimitError> {
         self.validate()?;
         let per_request = sum(&[
@@ -280,11 +283,13 @@ impl Limits {
             connections_bytes,
             caches_bytes,
             verifiers_bytes,
+            schema_worker_bytes: 256 * 1024 * 1024,
             total_bytes: sum(&[
                 requests_bytes,
                 connections_bytes,
                 caches_bytes,
                 verifiers_bytes,
+                256 * 1024 * 1024,
             ])?,
         })
     }
