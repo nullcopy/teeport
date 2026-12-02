@@ -69,13 +69,12 @@ are not bypassed.
 
 ## Qualification
 
-Run the separate authentication and production-factory VM checks with an
-explicitly qualified native package:
+Run the separate authentication and production-factory VM checks with the
+pinned native package:
 
 ```sh
-nix build --impure --no-link --print-out-paths \
-  --file nix/nvat/ocsp-cache-qualification.nix \
-  --argstr native /nix/store/…-teeport-nvat-native-2.1.0
+nix build .#checks.x86_64-linux.ocsp-cache \
+  --no-update-lock-file --no-link --print-build-logs
 ```
 
 The test build alone defines `TEEPORT_OCSP_CACHE_TESTING`, enabling an
@@ -91,8 +90,8 @@ TESTONLY bundle with its root supplied in the ignored SDK store. Its oneshot
 service uses a dynamic user, private network/devices, read-only system,
 empty capabilities, syscall restrictions, and memory/process/time limits.
 This is a standalone callback test, not a framed-helper or launcher test.
-Use `--arg vm false` for the authentication harness and production-object
-build alone. Nix's build sandbox can remap store-file ownership; the VM
+The derivation's `vm = false` variant builds the authentication harness and
+production object alone. Nix's build sandbox can remap store-file ownership; the VM
 checks the required root ownership without introducing a bypass.
 
 Authentic NVIDIA raw request/response bundles are not available. NVIDIA OCSP

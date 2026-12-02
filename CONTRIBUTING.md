@@ -1,6 +1,7 @@
 # Contributing
 
-Teeport is in the design phase. Read the [design index](docs/design/README.md)
+Teeport has offline-tested components, not a deployable service.
+Read the [design index](docs/design/README.md)
 and [requirements](docs/design/requirements.md) before an implementation task.
 Normative specifications describe the target, not currently verified software.
 
@@ -13,6 +14,7 @@ Python 3.11 or newer is sufficient; no third-party packages are required:
 
 ```sh
 python3 scripts/check_docs.py
+python3 -m unittest discover -s tests/licenses -p 'test_*.py'
 git diff --check
 ```
 

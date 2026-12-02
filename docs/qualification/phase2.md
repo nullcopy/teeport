@@ -54,8 +54,8 @@ satisfying the profile.
 
 ## Offline component results
 
-Through `17c940f`, the integrated Rust 1.88 all-feature workspace passes **277
-unit/integration tests and 25 compile-fail doctests**, formatting and all-target
+Through `7504914`, the integrated Rust 1.88 all-feature workspace passes **303
+unit/integration tests and 29 compile-fail doctests**, formatting and all-target
 Clippy with warnings denied. Two codec, two API and two provider integration
 tests require the networkless VM and pass there; nine privileged policy tests
 pass in a disposable VM. These are not counted as ordinary host tests.
@@ -64,14 +64,16 @@ These results do not establish functional admission.
 | Component | Executed result | Remaining boundary |
 | --- | --- | --- |
 | Cryptography and encrypted stream | Independent frozen vectors; strict bounded complete-generation parsing/decryption; corrected k256 pin independently checked | Legacy origin/order/finality limitations remain |
-| CPU and boot adapter | 21 tests, two compile-fail doctests; actual Intel authentication and complete authenticated dstack runtime replay | Complete matching legacy OS-image bundle, full revocation corpus and contained worker integration |
+| CPU and boot adapter | 38 tests, three compile-fail doctests; contained worker passes two positive and 42 negative protocol cases, plus actual Runner integration | Complete matching legacy OS-image bundle, authentic target-revocation corpus and freshness/admission integration |
 | Transcript codec | 37 tests, three compile-fail doctests, two real immutable-worker/decrypted-generation VM tests; independent source review passed | Model compliance, runtime context/reply-key pairing and admission/release wiring |
 | Acquisition | 19 controlled-TLS tests, one compile-fail doctest; all 19 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and final closure qualification |
 | Local API | 17 tests, four compile-fail doctests and two real encrypted-wire/schema-worker VM tests; independent source review passed | Original-byte HTTP reception, listener/dispatch, cancellation and release integration |
 | Provider pairing | 11 tests, seven compile-fail doctests and two actual protected-transcript/schema-worker VM tests; independent source review passed | Admission-bound dispatch, actual HTTP EOF/deadlines and release checks |
 | Resource runtime | 35 tests and two compile-fail doctests; independent source review passed | HTTP/helper integration, policy/route checks and actual complete-response replay |
 | Policy | 33 offline tests, four compile-fail doctests and nine privileged VM tests; actual updater CLI, concurrency, uncertain-commit recovery and unprivileged read-only access pass | Actual authenticated proof assembly and dispatch/release integration |
-| NVIDIA appraiser | 46 policy/crypto checks and 26 framed containment cases pass with the packaged launcher; actual signature/path/nonce/device findings | RIM date qualification, authenticated OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and broker integration |
+| NVIDIA appraiser | 54 policy/crypto checks and 26 framed containment cases pass; explicit RIM path interval/lease checks and actual GPU signature/path/nonce/device findings | Authenticated NVIDIA OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and complete appraisal |
+| NVIDIA Rust broker | Nine tests, three compile-fail doctests; independent source review passed | Four actual-worker tests require genuine healthy time and contained execution; not yet qualified |
+| Raw OCSP cache | 66 authentication checks and eight production-factory VM checks; independent source review passed | Authentic NVIDIA-positive corpus and helper integration; test-root authentication is not NVIDIA appraisal |
 | OpenCode corpus | 65 source hashes, 12 Python tests, 41 preflight assertions and 80 isolated-worker VM assertions | Application/provider HTTP/SSE, supported profile, account isolation and live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
@@ -79,6 +81,10 @@ at `17c940f`, including the NVIDIA appraiser, acquisition, policy updater, API,
 codec, provider pairing, resource runtime, OpenCode corpus and dependency
 inventory. The inventory covers 491 active packages and does not imply advisory
 or license clearance.
+
+The boot-worker, Rust NVIDIA broker, raw OCSP cache and notice integrations
+postdate that full check. Targeted worker/OCSP/NVIDIA VM checks pass as listed;
+they do not establish qualification of the final combined closure.
 
 Independent reproduction at `b2f9135` passes 231 Rust tests, 16 doctests,
 Clippy, formatting, documentation and fixture checks. Fresh forced VM rebuilds
@@ -145,8 +151,18 @@ interfaces and independently verified CPU claims is implemented in
 The selected QVL production root authenticates genuine stored quotes, and a
 private bridge authenticates complete runtime replay. Image-miss paths deny
 without fetching. Official image-document/VM-shape vectors are not a complete
-positive OS-image/CPU/collateral bundle. The required CRL/revocation regression
-corpus and context-bound contained worker remain unqualified.
+positive OS-image/CPU/collateral bundle.
+
+The context-bound contained worker passes two positive and 42 negative
+protocol cases, and one actual Rust Runner test covering a positive diagnostic
+and three denials. Its runtime enables timers without initializing network or
+signal I/O; the no-network syscall filter and resource ceilings remain intact.
+The positive cases use historical authenticated CPU/runtime material and
+caller-owned historical UTC, not present clock health or challenge freshness.
+CRL coverage adds eleven tests and 27 rejection contexts, including signatures,
+issuer substitution, expiry and future-CRL rejection. Authentic signed fixtures
+revoking the target root, intermediate and PCK remain unavailable; see the
+[coverage map](../../crates/teeport-attestation/fixtures/CRL-COVERAGE.md).
 
 The selected NVIDIA SDK builds unmodified with a frozen native/Rust closure.
 The native probe passes 65 checks and four inventory tests. The
@@ -155,12 +171,21 @@ authenticates the frozen historical GPU report's signature, NVIDIA-rooted path,
 signed nonce, exact device set and full requested certificate-validity lease.
 Its 26 framed cases pass without GPU access or network syscalls.
 
-The historical RIM XML signature and path checks run, but the SDK disables
-certificate date checks in that path operation. Current-time RIM validity is
-not established by it. Complete local appraisal is actually invoked and denies
-on unavailable authenticated OCSP. Matching RIM material, historical NRAS keys,
-authenticated CC-mode/DevTools mapping, revocation coverage and broker
-integration remain unqualified. See also the
+The SDK disables certificate date checks in its RIM path operation. Separate
+checks require every returned path certificate to cover the entire requested
+UTC interval and lease, rejecting before-validity and expiry equality.
+Current-time RIM coverage is reported separately from path authentication.
+Complete local appraisal is actually invoked and denies on unavailable
+authenticated OCSP.
+
+The standalone raw OCSP cache verifies original DER, exact CertID/nonce binding,
+issuer/delegated-responder authentication and full interval/lease validity.
+Its 66 authentication checks use isolated test roots; eight production-factory
+VM checks exercise immutable inputs and exclusion of those test roots.
+Neither establishes a positive NVIDIA OCSP result. Matching RIM material,
+historical NRAS keys, authenticated CC-mode/DevTools mapping, complete
+revocation coverage and helper integration remain unqualified. See the
+[OCSP scope](../../crates/teeport-nvidia/OCSP-CACHE.md) and
 [native probe scope](../../nix/nvat/qualification.md).
 
 ### Offline resource and helper boundary
@@ -255,9 +280,14 @@ Independent integrity review at `395c4f3` verified 461 active registry archives
 and 22,206 extracted files, 18 pinned dstack packages, the Regorus registry
 closure (161 archives and 7,848 files), and all 12 native archives with their
 selected top-level notices. That review predates the URL update and does not
-clear nested notices or legal obligations. Thirteen archives lack packaged
-notices; immutable upstream notice collection and compound-license accounting
-remain open. Both ring and AWS-LC are active; dstack also enables report,
+clear nested notices or legal obligations. The pinned
+[notice bundle](../../nix/licenses/README.md) collects original upstream
+material for the thirteen registry notice gaps and native csbindgen, preserving
+compound declarations and nested notices. All collector inputs are bounded,
+hashed snapshots; parsers and outputs consume those exact bytes.
+Per-file interpretation, distribution/source-offer obligations and final
+Nix/toolchain/runtime notices remain open; `legal_clearance=false`.
+Both ring and AWS-LC are active; dstack also enables report,
 RustCrypto and network-capable features. Explicit offline/ring calls and OS
 network denial support the scoped tests, not feature-absence claims.
 
