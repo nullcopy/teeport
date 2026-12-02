@@ -69,13 +69,30 @@
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
       };
+      opencodeTransport = import ./nix/check-opencode-transport.nix {
+        inherit pkgs;
+        src = pkgs.lib.cleanSource self;
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
         packages = [ toolchain pkgs.python3 pkgs.pkg-config ];
       };
+      packages.${system}.nvidia-broker-qualification = import ./nix/check-nvidia-broker.nix {
+        inherit pkgs rustPlatform;
+        src = pkgs.lib.cleanSource self;
+        helper = nvidiaOffline;
+        launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+      };
 
       checks.${system} = {
+        opencode-transport = opencodeTransport;
+        opencode-transport-vm = import ./nix/check-opencode-transport-vm.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+          transport = opencodeTransport;
+          workers = schemaResources.workers;
+        };
         ocsp-cache = import ./nix/nvat/ocsp-cache-qualification.nix {
           inherit pkgs;
           native = nvatNative;
