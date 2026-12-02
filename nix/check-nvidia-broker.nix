@@ -1,0 +1,137 @@
+{ pkgs, rustPlatform, src, helper, launcher }:
+let
+  tests = rustPlatform.buildRustPackage {
+    pname = "teeport-nvidia-broker-tests";
+    version = "0.1.0";
+    inherit src;
+    cargoLock = import ./cargo-lock.nix;
+    nativeBuildInputs = [ pkgs.jq ];
+    strictDeps = true;
+    doCheck = false;
+    buildPhase = ''
+      runHook preBuild
+      cargo pkgid --locked --offline --package teeport-nvidia-broker > broker-package-id
+      cargo test --locked --offline --release --workspace --all-features --lib \
+        --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} \
+        --no-run --message-format=json > test-artifacts.json
+      runHook postBuild
+    '';
+    installPhase = ''
+      mkdir -p "$out/bin"
+      jq -r --arg package "$(cat broker-package-id)" '
+        select(.reason == "compiler-artifact" and .package_id == $package
+          and .target.name == "teeport_nvidia_broker" and .target.kind == ["lib"]
+          and .profile.test == true and .executable != null) | .executable
+      ' test-artifacts.json > executable-paths
+      test "$(wc -l < executable-paths)" = 1
+      cp "$(cat executable-paths)" "$out/bin/nvidia-broker-tests"
+    '';
+  };
+in
+pkgs.testers.runNixOSTest {
+  name = "teeport-nvidia-broker";
+  nodes.machine = { ... }: {
+    virtualisation.memorySize = 1536;
+    # QEMU's user.0 NIC supplies genuine outbound NTP/DNS only to the VM host
+    # network namespace. The broker's private namespace has neither facility.
+    virtualisation.restrictNetwork = false;
+    networking.interfaces.eth0.ipv4.addresses = [{
+      address = "10.0.2.15";
+      prefixLength = 24;
+    }];
+    networking.defaultGateway = "10.0.2.2";
+    networking.nameservers = [ "10.0.2.3" ];
+    services.timesyncd.enable = false;
+    services.chrony = {
+      enable = true;
+      servers = [ "time.cloudflare.com" "time.google.com" ];
+      enableRTCTrimming = false;
+      # Kernel synchronization is updated by chrony following real NTP
+      # measurements. No local reference source or synthetic health setter.
+      extraConfig = "rtcsync";
+    };
+    systemd.services.nvidia-broker-time-ready = {
+      requires = [ "chronyd.service" ];
+      after = [ "chronyd.service" "network-online.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${pkgs.coreutils}/bin/timeout 120 ${pkgs.chrony}/bin/chronyc -n waitsync 60 0.5 0 2";
+        TimeoutStartSec = 125;
+      };
+    };
+    systemd.services.nvidia-broker-tests = {
+      requires = [ "nvidia-broker-time-ready.service" ];
+      after = [ "nvidia-broker-time-ready.service" ];
+      environment = {
+        TEEPORT_TEST_NVIDIA_LAUNCHER = toString launcher;
+        TEEPORT_TEST_NVIDIA_WORKER = "${helper}/bin/teeport-nvidia-offline";
+        TEEPORT_TEST_NVIDIA_CONFIG = toString helper.config;
+      };
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${tests}/bin/nvidia-broker-tests worker_tests:: --ignored --test-threads=1";
+        DynamicUser = true;
+        NoNewPrivileges = true;
+        CapabilityBoundingSet = "";
+        AmbientCapabilities = "";
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateDevices = true;
+        PrivateNetwork = true;
+        RestrictAddressFamilies = [ "AF_UNIX" ];
+        IPAddressDeny = "any";
+        # Permit only the foundation's read-only raw clock query. Empty
+        # capabilities deny adjtimex setters; the other setters are filtered.
+        SystemCallFilter = [
+          "@system-service adjtimex"
+          "~@network-io clock_settime clock_settime64 settimeofday clock_adjtime clock_adjtime64"
+        ];
+        SystemCallErrorNumber = "EPERM";
+        RestrictNamespaces = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        RestrictSUIDSGID = true;
+        RestrictRealtime = true;
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        TemporaryFileSystem = "/tmp:rw,size=16M,mode=1777";
+        UMask = "0077";
+        LimitCORE = 0;
+        LimitAS = "1G";
+        LimitCPU = 10;
+        MemoryMax = "1G";
+        TasksMax = 64;
+        CPUQuota = "100%";
+        LimitNOFILE = 64;
+        TimeoutStartSec = 180;
+        TimeoutStopSec = 2;
+        KillMode = "control-group";
+        SendSIGKILL = true;
+      };
+    };
+  };
+  testScript = ''
+    machine.start()
+    machine.wait_for_unit("multi-user.target")
+    status, _ = machine.execute("systemctl start nvidia-broker-time-ready.service")
+    print(machine.succeed("journalctl -u chronyd -u nvidia-broker-time-ready --no-pager"))
+    assert status == 0, "real_NTP_health_unavailable"
+    status, _ = machine.execute("systemctl start nvidia-broker-tests.service")
+    journal = machine.succeed("journalctl -u nvidia-broker-tests.service --no-pager")
+    print(journal)
+    assert status == 0, "native_broker_diagnostics_failed"
+    for case in [
+        "historical_real_worker_establishes_only_partial_diagnostics",
+        "real_worker_wrong_nonce_devices_and_missing_nras_key_remain_gaps",
+        "real_worker_signature_chain_and_surplus_mutations_deny_required_claims",
+        "real_worker_rejects_hostile_nras_headers_without_fetches_or_trust",
+    ]:
+        assert "worker_tests::" + case + " ... ok" in journal, case
+    assert "4 passed; 0 failed; 0 ignored" in journal
+    machine.succeed('test "$(systemctl show nvidia-broker-tests -p Result --value)" = success')
+    print("historical_nonce_only=true current_revocation=false admission=false")
+  '';
+}
