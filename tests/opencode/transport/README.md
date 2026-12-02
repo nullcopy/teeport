@@ -164,10 +164,20 @@ elapsed times. Unknown phases are counted under `unknown_phase`; incomplete
 captures report `oracle_setup_error`. Assertion text, exceptions, request
 content and credentials are not printed. The packaged runner uses this mode.
 
-The runner also reports numeric monotonic elapsed times for source
-verification, SDK execution and oracle checking. Source verification precedes
-the SDK's 180-second subprocess bound; an enclosing service deadline covers
-that preflight too. No deadline is adjusted by these measurements.
+The runner flushes fixed JSON `start` and `end` events for
+`source-verification`, `sdk` and `oracle` before and after each stage. End
+events contain a numeric monotonic `elapsed_ms` and a fixed status. An SDK
+subprocess timeout reports `sdk_timeout`, exits 124, and never prints captured
+stdout/stderr or the exception. All result and summary reports are flushed too.
+Oracle reports are validated against known identifiers and numeric aggregates
+before printing. Source verification precedes the SDK's 180-second subprocess
+bound; an enclosing service deadline covers that preflight too. No deadline is
+adjusted by these measurements.
+
+`test_runner.py` tests stage ordering, flushing, timeout privacy, rejection of
+unknown report identifiers, and unique result selection without launching an
+SDK or namespace. The title regression selects its process, oracle and summary
+reports by fixed keys, not by the number or order of stage-event lines.
 
 ### Title completion boundary
 

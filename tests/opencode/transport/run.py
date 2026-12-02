@@ -7,8 +7,46 @@ import subprocess
 import sys
 import time
 import source
+from test_transport import PHASES, Transport
 
 HERE = Path(__file__).resolve().parent
+
+
+def emit(value):
+    print(json.dumps(value, sort_keys=True), flush=True)
+
+
+def stage_event(phase, event, started=None, status=None):
+    if phase not in ("source-verification", "sdk", "oracle") or event not in ("start", "end"):
+        raise ValueError("invalid-stage-event")
+    value = {"phase": phase, "event": event}
+    if event == "end":
+        if started is None or status not in ("success", "failed", "timeout"):
+            raise ValueError("invalid-stage-end")
+        value.update(elapsed_ms=round((time.monotonic() - started) * 1000), status=status)
+    emit(value)
+
+
+def safe_oracle_summary(value):
+    if not isinstance(value, dict) or set(value) != {"oracle_tests", "failed_methods", "phase_counts", "elapsed_ms"}:
+        raise ValueError("invalid-oracle-report")
+    known = {name for name in vars(Transport) if name.startswith("test_")} | {"oracle_setup_error"}
+    if type(value["oracle_tests"]) is not int or not 0 <= value["oracle_tests"] <= len(known) - 1:
+        raise ValueError("invalid-oracle-count")
+    failed = value["failed_methods"]
+    if not isinstance(failed, list) or any(not isinstance(name, str) or name not in known for name in failed):
+        raise ValueError("invalid-oracle-method")
+    for key, allowed, maximum in (
+        ("phase_counts", PHASES | {"unknown_phase"}, 128),
+        ("elapsed_ms", {"header-timeout-elapsed-ms", "chunk-timeout-elapsed-ms"}, 180000),
+    ):
+        entries = value[key]
+        if not isinstance(entries, dict) or any(
+            name not in allowed or type(count) is not int or not 0 <= count <= maximum
+            for name, count in entries.items()
+        ):
+            raise ValueError("invalid-oracle-aggregates")
+    return value
 
 
 def main():
@@ -20,7 +58,13 @@ def main():
     parser.add_argument("--title-scheduling-regression", choices=("barrier", "unbarriered"))
     args = parser.parse_args()
     verification_started = time.monotonic()
-    source.verify(args.source)
+    stage_event("source-verification", "start")
+    try:
+        source.verify(args.source)
+    except Exception:
+        stage_event("source-verification", "end", verification_started, "failed")
+        raise SystemExit(1) from None
+    stage_event("source-verification", "end", verification_started, "success")
     verification_elapsed_ms = round((time.monotonic() - verification_started) * 1000)
     args.output.mkdir(parents=True, exist_ok=True)
     environment = {
@@ -68,28 +112,37 @@ exec "$@"
                "--propagation", "private", "sh", "-c", setup, "opencode-loopback",
                str(args.bun.resolve()), str(HERE / "sdk.ts")]
     sdk_started = time.monotonic()
-    result = subprocess.run(command, cwd="/", env=environment,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+    stage_event("sdk", "start")
+    try:
+        result = subprocess.run(command, cwd="/", env=environment,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+    except subprocess.TimeoutExpired:
+        stage_event("sdk", "end", sdk_started, "timeout")
+        emit({"exit_code": 124, "error_code": "sdk_timeout"})
+        raise SystemExit(124) from None
+    stage_event("sdk", "end", sdk_started, "success" if result.returncode == 0 else "failed")
     # Dependencies can report native startup errors. Never persist their raw output.
-    print(json.dumps({"exit_code": result.returncode,
+    emit({"exit_code": result.returncode,
                       "stdout_bytes": len(result.stdout), "stderr_bytes": len(result.stderr),
                       "source_verification_elapsed_ms": verification_elapsed_ms,
-                      "sdk_elapsed_ms": round((time.monotonic() - sdk_started) * 1000)}))
+                      "sdk_elapsed_ms": round((time.monotonic() - sdk_started) * 1000)})
     if result.returncode:
         raise SystemExit(1)
     oracle_started = time.monotonic()
+    stage_event("oracle", "start")
     checked = subprocess.run([sys.executable, str(HERE / "test_transport.py"), "--capture-dir", str(args.output),
                               "--summary-only"],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    print(json.dumps({"oracle_exit_code": checked.returncode,
-                      "oracle_elapsed_ms": round((time.monotonic() - oracle_started) * 1000)}))
+    stage_event("oracle", "end", oracle_started, "success" if checked.returncode == 0 else "failed")
+    emit({"oracle_exit_code": checked.returncode,
+          "oracle_elapsed_ms": round((time.monotonic() - oracle_started) * 1000)})
     try:
-        summary = json.loads(checked.stdout)
+        summary = safe_oracle_summary(json.loads(checked.stdout))
     except (ValueError, UnicodeError):
         summary = {"failed_methods": ["oracle_report_error"]}
-        print(json.dumps(summary))
+        emit(summary)
         raise SystemExit(1)
-    print(json.dumps(summary, sort_keys=True))
+    emit(summary)
     if checked.returncode:
         raise SystemExit("transport oracle failed")
 

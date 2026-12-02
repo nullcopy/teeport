@@ -9,6 +9,20 @@ import sys
 HERE = Path(__file__).resolve().parent
 
 
+def select_reports(output):
+    reports = [json.loads(line) for line in output.splitlines() if line.startswith(b"{")]
+    markers = {"exit_code", "oracle_exit_code", "oracle_tests"}
+    if any(isinstance(report, dict) and len(markers & set(report)) > 1 for report in reports):
+        raise ValueError("mixed-runner-report")
+    selected = []
+    for key in ("exit_code", "oracle_exit_code", "oracle_tests"):
+        matches = [report for report in reports if isinstance(report, dict) and key in report]
+        if len(matches) != 1:
+            raise ValueError("nonunique-runner-report")
+        selected.append(matches[0])
+    return selected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
@@ -33,8 +47,7 @@ def main():
             )
             # Never echo subprocess output or assertion payloads.
             try:
-                reports = [json.loads(line) for line in result.stdout.splitlines() if line.startswith(b"{")]
-                process, oracle, summary = reports
+                process, oracle, summary = select_reports(result.stdout)
                 counts = expected.copy()
                 if mode == "unbarriered":
                     counts["serial"] -= 1
