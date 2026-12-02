@@ -92,9 +92,13 @@ Clippy, formatting, documentation and Python groups of 11 script, 20 workflow,
 four NVIDIA inventory and 29 notice tests. Its 492-package inventory matches
 the Nix output byte-for-byte. Forced rebuilds of the CPU worker, NVIDIA helper,
 OCSP loader, notices and inventory pass without nondeterminism errors.
-The notice bundle contains 9,764 files and 11,318,632 notice bytes. Root flake
-receipts validate the candidate inventory and bind its exact Cargo lock digest;
+The notice bundle contains 9,764 files and 11,318,632 notice bytes, with
 `legal_clearance=false`. These remain same-builder results.
+
+Receipt binding is separately implemented and source-reviewed at `939716f`;
+its targeted Nix build passes. That root flake bundle validates the supplied
+candidate inventory and records its exact Cargo lock digest. This result is
+not part of the frozen `2fe41d9` reproduction.
 
 Independent reproduction at `b2f9135` passes 231 Rust tests, 16 doctests,
 Clippy, formatting, documentation and fixture checks. Fresh forced VM rebuilds
@@ -127,6 +131,13 @@ nix develop --command cargo test --workspace --all-features --locked --offline
 nix develop --command cargo clippy --workspace --all-features --all-targets --locked --offline -- -D warnings
 nix flake check --no-update-lock-file --print-build-logs
 ```
+
+A combined run at `b0882a4` failed the CPU-limit probe's five-second outer
+deadline during parallel builds. The unchanged pinned probe separately
+terminates with SIGKILL after 2.000243 CPU seconds and 2.015195 elapsed seconds.
+This is a test-scheduling failure record, not permission to increase the
+production two-CPU-second or three-second elapsed ceilings. Serialized combined
+qualification remains required.
 
 ## Inputs required to admit a route
 
