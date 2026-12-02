@@ -19,7 +19,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned Rust toolchain
-        run: rustup show active-toolchain
+        run: |
+          rustup show active-toolchain
+          echo "RUSTUP_HOME=$(rustup show home)" >> "$GITHUB_ENV"
       - name: Fetch locked dependencies
         run: cargo fetch --locked
       - name: Check formatting

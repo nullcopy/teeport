@@ -191,8 +191,9 @@ def clean_environment(scratch):
     """Explicit environment for trusted fixture processes, not model isolation."""
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"),
            "HOME": str(scratch / "home"), "CARGO_HOME": str(scratch / "cargo-home"),
-           "CARGO_TARGET_DIR": str(scratch / "target"), "TMPDIR": str(scratch / "tmp"),
-           "CARGO_NET_OFFLINE": "true", "CARGO_INCREMENTAL": "0",
+            "CARGO_TARGET_DIR": str(scratch / "target"), "TMPDIR": str(scratch / "tmp"),
+            "CARGO_NET_OFFLINE": "true", "CARGO_INCREMENTAL": "0",
+            "RUSTUP_TOOLCHAIN": "1.88.0",
            "RUST_BACKTRACE": "0", "LANG": "C", "LC_ALL": "C", "TERM": "dumb"}
     # Nix compiler wrappers need these noncredential toolchain settings.
     for key in ("NIX_CC", "NIX_BINTOOLS", "NIX_CFLAGS_COMPILE", "NIX_LDFLAGS",

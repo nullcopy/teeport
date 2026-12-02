@@ -155,12 +155,15 @@ class IntegrityTests(unittest.TestCase):
                         "CARGO_HOME": "/untrusted/config", "RUSTC_WRAPPER": "/untrusted/wrapper",
                         "HTTP_PROXY": "synthetic-only", "HTTPS_PROXY": "synthetic-only",
                         "BASH_ENV": "/untrusted/rc", "LD_PRELOAD": "/untrusted/library"}
-            with mock.patch.dict(os.environ, {**canaries, "NIX_BUILD_TOP": "/build"}):
+            with mock.patch.dict(os.environ, {
+                **canaries, "NIX_BUILD_TOP": "/build", "RUSTUP_TOOLCHAIN": "nightly"
+            }):
                 env = check_suite.clean_environment(Path(directory))
             self.assertFalse((set(canaries) - {"CARGO_HOME"}) & env.keys())
             self.assertEqual(env["CARGO_HOME"], str(Path(directory) / "cargo-home"))
             self.assertEqual(env["CARGO_NET_OFFLINE"], "true")
             self.assertEqual(env["NIX_BUILD_TOP"], "/build")
+            self.assertEqual(env["RUSTUP_TOOLCHAIN"], "1.88.0")
 
     def test_integration_subchecks_do_not_count_as_workflows(self):
         refs = self.manifest["integration_subchecks"]
