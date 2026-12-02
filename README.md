@@ -1,3 +1,5 @@
+![Teeport — two portals connected by an arrow](assets/teeport-banner.jpg)
+
 # Teeport
 
 A local, self-hostable Venice legacy-E2EE relay for OpenCode.
@@ -41,4 +43,4 @@ Run repository commands from `main/` or another branch worktree.
 
 ## License
 
-Apache-2.0.
+[Apache-2.0](LICENSE).
