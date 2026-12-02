@@ -18,10 +18,15 @@ Policy data and diagnostic success cannot authorize inference.
   artifact inventory and current host clock. `recheck` checks the current floor,
   policy validity and clock continuity again. Neither method admits a route.
 
-Policy files must be root-owned regular files with no write bits. Every ancestor
-must be root-owned and not group/other writable. Descriptor-relative traversal
-rejects symlinks at every component. Artifact paths are immutable `/nix/store`
-file paths, and their exact contents must match administrator-supplied digests.
+Policy files must be root-owned regular files with no write bits. Ancestors must
+be root-owned and not group/other writable, except the exact ordinary root-owned
+sticky `/nix/store` parent at mode 1775. Its sticky bit protects existing
+root-owned immediate entries from group replacement. Every store entry,
+subdirectory and file must be root-owned with no write bits.
+There is no generic sticky-directory exception; floor ancestors remain strict.
+Descriptor-relative traversal rejects symlinks at every component. Artifact paths
+are immutable `/nix/store` file paths, and their exact contents must match
+administrator-supplied digests.
 Helpers' executable paths must identify their pinned verifier artifacts.
 Profiles' internal approval, replay-verifier and KMS-root references must resolve
 in the same inventory. Checked profile bytes remain in the installed snapshot.
@@ -78,7 +83,80 @@ cannot silently shorten that budget. Release does not reapply the initial
 dispatch window, and expired/revoked/cancelled work cannot release output.
 
 The actual authenticated GPU/relationship/worker verification bridge, atomic
-runtime generation/cancellation coordination, durable deployment updater,
-production transport/release integration and independent/live qualification
+runtime generation/cancellation coordination, production transport/release
+integration and independent/live qualification
 remain required. Structural approvals and private lifecycle fixtures do not
 complete those gates.
+
+## Privileged floor deployment
+
+`teeport-policy-floor` is a separate root-only offline binary:
+
+```text
+teeport-policy-floor initialize --config /nix/store/CONFIG/config.toml
+teeport-policy-floor advance --config /nix/store/CONFIG/config.toml
+```
+
+`floor::update_policy_floor(config_path, mode)` supplies the same operation to
+the privileged deployment CLI. It is not called by `InstalledPolicy::load`.
+Both real and effective UID must be zero. The configuration and production
+policy are read from root-owned, read-only regular files using the same trusted
+descriptor walk. The expected policy digest covers its exact bytes. This is
+administrator-controlled distribution, not a policy signature or route proof.
+The updater does not use network access or replace trusted-clock checks.
+
+The persistent parent directory under `/var/lib` must already exist and meet
+the trusted ownership/permission checks. `initialize` requires an absent floor.
+`advance` requires a valid existing floor and never implicitly initializes or
+repairs it. Identical epoch/digest is unchanged; lower epochs and same-epoch
+digest substitutions fail. Invalid, writable or symlinked state is not repaired.
+
+A stable private `.teeport-policy-floor.lock` serializes the entire transaction.
+New records use exclusive temporary creation, mode 0600, complete write, file
+fsync, descriptor-relative atomic rename and parent-directory fsync. No daemon
+write capability or privileged service action is involved. Precommit failure
+preserves the old record and removes this transaction's temporary file.
+Failure after atomic rename is reported as `policy_floor_durability_uncertain`:
+the new epoch may already be committed and must **never** be rolled back.
+Retry the same or a higher reviewed policy to confirm durability.
+Errors and statuses contain only fixed codes, not paths or file contents.
+The updater's final record mode is 0600. An unprivileged service therefore needs
+a separately reviewed read-access mechanism before it can load that record;
+unreadable state remains a denial, not permission to initialize or bypass it.
+
+## Privileged VM qualification
+
+Eight ignored library tests exercise real descriptor-relative file operations,
+not a decoder substituted for trusted ownership. They require a disposable
+root VM with all of these explicit prerequisites:
+
+- `TEEPORT_POLICY_VM_TESTS=1`.
+- Root-owned, non-group/other-writable directory
+  `/var/lib/teeport-policy-vm-tests`.
+- Root-owned read-only regular file `/run/teeport-policy-vm-tests` containing
+  exactly `teeport-policy-vm-tests-v1` followed by LF.
+- `TEEPORT_POLICY_VM_STORE_FILE` identifying a root-owned immutable Nix store
+  file below a package directory, containing exactly
+  `teeport-policy-vm-store-fixture-v1` followed by LF.
+- Ordinary root-owned `/nix/store` mode 1775, with a private writable VM store
+  overlay for newly created adversarial fixture entries. A writable shared host
+  store must not be used.
+
+Build the library test executable with `cargo test -p teeport-policy --lib
+--no-run`, then execute that binary in the provisioned VM with
+`--ignored --test-threads=1`. The `files::privileged_tests::` tests cover real
+Nix-store/VM-file reads, mode-0600 floor acceptance, epoch/digest checks,
+symlinks in each tested path component, writable ancestors/files, nonroot
+ownership, directories and nonblocking FIFO rejection. They explicitly test
+the mode-1775 store parent while rejecting mutable/nonroot-owned store entries,
+writable store descendants and symlinked entries.
+The `floor::privileged_tests::` tests cover initialization, identical updates,
+rotation, rollback/substitution, malformed/untrusted/symlink/FIFO state, concurrent
+competing epochs, preparation failures and uncertain-commit recovery.
+Each test creates a fresh isolated directory below the provisioned fixture root.
+No test creates the prerequisite marker or changes its process privileges.
+
+These tests do not require or spoof clock health. They do not turn a VM clock
+failure into successful `InstalledPolicy::load`; live loading still fails closed
+on unhealthy time. The ignored tests must be executed and reviewed separately
+before privileged filesystem/durability qualification is claimed.

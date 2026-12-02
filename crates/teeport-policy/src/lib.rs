@@ -18,6 +18,7 @@
 
 mod diagnostic;
 mod files;
+pub mod floor;
 #[cfg(test)]
 mod lifecycle;
 mod profiles;
