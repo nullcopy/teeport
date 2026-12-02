@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 from test_transport import PHASES, Transport
+from failure_diagnostics import failure_report
 
 HERE = Path(__file__).resolve().parent
 SOURCE_VERIFICATION_TIMEOUT_SECONDS = 120
@@ -125,12 +126,14 @@ exec "$@"
                "--propagation", "private", "sh", "-c", setup, "opencode-loopback",
                str(args.bun.resolve()), str(HERE / "sdk.ts")]
     sdk_started = time.monotonic()
+    sdk_started_wall_ns = time.time_ns()
     stage_event("sdk", "start")
     try:
         result = subprocess.run(command, cwd="/", env=environment,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=SDK_TIMEOUT_SECONDS)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as error:
         stage_event("sdk", "end", sdk_started, "timeout")
+        emit(failure_report(error.stdout, args.output, sdk_started_wall_ns))
         emit({"exit_code": 124, "error_code": "sdk_timeout"})
         raise SystemExit(124) from None
     stage_event("sdk", "end", sdk_started, "success" if result.returncode == 0 else "failed")
@@ -140,6 +143,7 @@ exec "$@"
                       "source_verification_elapsed_ms": verification_elapsed_ms,
                       "sdk_elapsed_ms": round((time.monotonic() - sdk_started) * 1000)})
     if result.returncode:
+        emit(failure_report(result.stdout, args.output, sdk_started_wall_ns))
         raise SystemExit(1)
     oracle_started = time.monotonic()
     stage_event("oracle", "start")

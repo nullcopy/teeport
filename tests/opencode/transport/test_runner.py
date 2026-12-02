@@ -62,6 +62,32 @@ class Runner(unittest.TestCase):
                          [("source-verification", "success"), ("sdk", "timeout")])
         self.assertTrue(all(type(r["elapsed_ms"]) is int and r["elapsed_ms"] >= 0 for r in ends))
         self.assertFalse(any(r.get("phase") == "oracle" for r in reports))
+        self.assertEqual(reports[-2]["sdk_failure"], {"classification": "unclassified"})
+
+    def test_sdk_failure_reports_only_allowlisted_marker_and_partial_counts(self):
+        def child(command, **kwargs):
+            if "--verify-tree" in command:
+                return subprocess.CompletedProcess(command, 0, b"", b"")
+            output = Path(kwargs["env"]["OPENCODE_HOST_OUTPUT"])
+            (output / "summary.json").write_text(json.dumps({
+                "phase": "cancel", "requests": 1, "deniedOrigins": 3, "deniedSensitiveRequests": 0,
+                "deniedDestinations": [CANARY],
+            }))
+            (output / "requests.json").write_text(json.dumps([
+                {"phase": "cancel", "body_utf8": CANARY, "headers": {"authorization": CANARY}},
+            ]))
+            return subprocess.CompletedProcess(command, 1, b"TEEPORT_TEST:sdk-failed:cancel:TimeoutError\n",
+                                               CANARY.encode())
+
+        code, reports, execute = self.invoke(child=child)
+        self.assertEqual(code, 1)
+        self.assertEqual(execute.call_count, 2)
+        self.assertEqual(reports[-1]["sdk_failure"], {
+            "classification": "recognized", "code": "sdk-failed", "phase": "cancel", "error_kind": "TimeoutError",
+        })
+        self.assertEqual(reports[-1]["partial_capture"]["requests"],
+                         {"status": "ok", "request_count": 1, "phase_counts": {"cancel": 1}})
+        self.assertFalse(any(r.get("phase") == "oracle" for r in reports))
 
     def test_source_failure_stays_private_and_never_starts_sdk(self):
         code, reports, execute = self.invoke(child=[

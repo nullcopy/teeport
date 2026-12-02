@@ -172,6 +172,25 @@ stdout/stderr or the exception. All result and summary reports are flushed too.
 Oracle reports are validated against known identifiers and numeric aggregates
 before printing.
 
+On SDK failure, `failure_diagnostics.py` accepts only one complete
+`TEEPORT_TEST:<code>:<phase>:<kind>` record: a fixed harness failure code,
+known source phase, and allowlisted JavaScript/client error kind. Arbitrary
+error names, extra output, malformed records and oversized records produce
+only `classification: unclassified`; raw stdout/stderr are never printed.
+Recognition identifies the harness catch location and error kind, not a cause.
+
+The runner also reports bounded partial-capture diagnostics on SDK failure or
+timeout. It reads at most 16 KiB of `summary.json` and 4 MiB/128 entries of
+`requests.json`, without following file symlinks or reading nonregular files.
+Only fixed file-status identifiers, known phases and numeric counts are
+reported. Unknown phases are counted under `unknown_phase`. Files older than
+the current SDK launch are marked `stale`, not attributed to the run.
+Messages, headers, bodies, outputs, exception payloads and destination URLs
+are excluded. Missing, malformed, unreadable and oversized captures have fixed
+statuses. These partial diagnostics never substitute for oracle success.
+`test_failure_diagnostics.py` tests the closed grammar, privacy and bounds
+without launching an SDK.
+
 The stages have independent fixed subprocess bounds:
 
 | Stage | Bound |
