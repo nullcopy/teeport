@@ -4748,6 +4748,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "teeport-runtime"
+version = "0.1.0"
+dependencies = [
+ "rand_core 0.6.4",
+ "teeport-foundation",
+ "thiserror 2.0.17",
+ "tokio",
+]
+
+[[package]]
 name = "teeport-schema"
 version = "0.1.0"
 dependencies = [
