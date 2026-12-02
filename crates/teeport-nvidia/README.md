@@ -90,7 +90,8 @@ The only configuration environment variable is `TEEPORT_HELPER_CONFIG`.
 Its exact path and SHA-256 are compiled into the executable. Files must be
 canonical, root-owned, non-writable regular files under `/nix/store`, opened
 without following a final symlink. Each public-key/RIM artifact has an explicit
-SHA-256; total loaded artifacts are at most 16 MiB. The helper hashes its own
+SHA-256. Configuration, key/RIM bytes, OCSP manifest and raw objects, and evidence
+share one 16 MiB budget. The helper hashes its own
 immutable executable and compares it with the request fingerprint.
 
 The closed configuration record has:
@@ -98,6 +99,12 @@ The closed configuration record has:
 the exact `sdk_revision`, a nonzero `policy_sha256`, `nras_keys` and `rims`.
 Each key has `kid`, `pem: {path,sha256}`, integer `not_before`, `expires_at`.
 Each RIM has `id`, `artifact: {path,sha256}`. No skip/accept-unknown switch exists.
+The optional `ocsp_cache: {path,sha256}` selects an administrator-pinned raw
+OCSP manifest. Omit it for the missing-cache denial path; explicit `null` is
+invalid. All configured cache files load and pin before IPC, without fetching.
+The loaded bytes bind to the exact request/config/policy/helper/manifest hashes
+and complete UTC interval/lease after request validation. Invalid configured
+caches never fall back to the missing-cache callback. See `OCSP-CACHE.md`.
 `offline-helper.nix` accepts a reviewed immutable `config` input for production
 packaging; its default is explicitly a qualification fixture.
 
@@ -139,3 +146,7 @@ device/time finding and the actual full SDK failure on unavailable offline OCSP.
 `nix/nvat/offline-helper-vm.nix` runs that same executable and request suite under
 the mandatory service restrictions. These tests never request service evidence,
 NRAS appraisal, credentials or inference.
+`nix/nvat/ocsp-helper-integration.nix` additionally runs configured-cache
+denials through the unchanged launcher under the same mandatory restrictions.
+Callback counters saturate at 64. Replies remain diagnostic-only: GPU
+requirements are false, CPU/GPU relationship is unknown, and admission is false.

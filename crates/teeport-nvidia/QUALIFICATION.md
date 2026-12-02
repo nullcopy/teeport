@@ -15,6 +15,7 @@ test operation. It uses the unmodified NVAT 2.1.0 native implementation at
 | Historical RIM XML signature and mutation | Valid signature passes; mutation rejects |
 | Historical RIM certificate path validity | Every returned verified-path certificate explicitly covers the current UTC interval and requested 180-second lease |
 | Real framed helper and adversarial requests | 26 cases passed |
+| Configured production OCSP cache in framed helper VM | 9 denial cases passed; no fallback or admission |
 | Historical GPU report | Signature, NVIDIA-rooted path, certificate usage/key sizes, signed nonce, exact device set and full requested chain-validity lease pass |
 | Full `LocalGpuVerifier::verify_evidence` | Actually invoked; unavailable offline OCSP denies complete appraisal |
 | Unmodified helper launcher and mandatory systemd VM | Pass; no syscall/device/network privilege exception |
