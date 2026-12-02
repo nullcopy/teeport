@@ -8,7 +8,8 @@ encrypted transcript emulation or prove model compliance.
 The fourth candidate passes ten original requests and six real serial tool
 rounds. The first three candidates retain their failed captures. Fresh parent
 Nix contract checks and contained codec/crypto replay pass. Fresh SDK VM and
-encrypted model-compliance qualification remain separate.
+encrypted model-compliance qualification remain separate: independent VM setup
+fails before any case or HTTP request, as recorded below.
 
 ## Preregistered cases
 
@@ -225,3 +226,21 @@ filesystem and the existing worker ceilings. Its 90-second service limit is an
 aggregate test budget, not a larger worker deadline. The successful replay
 establishes input/output component compatibility, not observed encrypted model
 compliance, fresh SDK execution, admission or release qualification.
+
+## Independent fresh SDK VM boundary
+
+At frozen `01685ebb4983b9ea8f94af10ff45a031848cbe58`, independent replay first
+passes the original 21-oracle/47-request transport profile and its 42/5 codec
+split. A subsequent fresh fourth-candidate SDK invocation retains the same
+service restrictions and 120/180/10-second stage bounds.
+
+Source verification passes in 19,051 ms. SDK execution exits one after
+86,461 ms without timeout. The last recorded phase is `catalog`, with zero
+cases, requests and responses. Source narrows the failure to catalog or
+credential setup; its exact cause is unrecorded. Six of ten post-hoc
+success-oracle methods fail. Captures are retained and process cleanup is
+confirmed. No retry follows this actual setup failure.
+
+The earlier host capture and synthetic codec replay remain valid within their
+scope; neither qualifies this fresh VM boundary. No fifth configured candidate
+is added, and no live model, inference or admission operation occurs.

@@ -54,13 +54,49 @@ satisfying the profile.
 
 ## Offline component results
 
-At `32adfb4`, the integrated Rust 1.88 all-feature workspace passes **313
-unit/integration tests and 37 compile-fail doctests**, formatting and all-target
-Clippy with warnings denied. Two codec, two API and two provider integration
-tests require the networkless VM and pass there. The policy VM passes nine
-privileged cases and two historical authenticated-CPU negatives. These are not
-counted as ordinary host tests.
-These results do not establish functional admission.
+Frozen `01685ebb4983b9ea8f94af10ff45a031848cbe58` passes the complete serialized
+flake check. Independent Rust 1.88 reproduction passes **315 unit/integration
+tests and 37 compile-fail doctests**, formatting, strict workspace Clippy,
+rustdoc, documentation and dependency-pin checks. The host run leaves 23
+privileged tests ignored; the mandatory VM suites and opt-in broker driver
+exercise those boundaries separately. No ignored test is an acceptance waiver.
+These results do not establish functional admission or deployment readiness.
+
+### Frozen checkpoint and independent scope
+
+| Surface | Result at `01685eb` |
+| --- | --- |
+| Combined offline closure | Complete serialized flake execution passes |
+| Independent host reproduction | 315 tests and 37 doctests pass; independent flake checking is evaluation-only, not another full execution |
+| Original OpenCode SDK | Fresh independent VM passes 21 oracles and 47 requests; actual codec/worker accepts 42 and rejects five incompatible controls |
+| Coding-tool profile | Host capture passes ten requests and six real tool rounds; contained codec/crypto replay passes ten preparations, six synthetic calls and four texts |
+| Fresh coding SDK VM | **Fails setup:** source verification passes in 19,051 ms; SDK exits one after 86,461 ms without timeout, with zero cases/requests/responses; last phase is `catalog` |
+| NVIDIA broker | Five real-worker cases independently pass with genuine NTP-backed kernel time, final network-online ordering and exact root helper/config identities |
+| VBIOS and historical OCSP | Independent deterministic VBIOS rebuild passes 70 checks; fresh historical OCSP replay confirms six expected denials |
+| Dependency inventory | 492 packages; independently byte-identical to frozen Nix output; SHA-256 `98dc8e8696f4c7bb809e3c5990cb78754c4f5ee30257e9a334e120aac6a6b2ea` |
+
+The combined SDK execution takes 25,992 ms for mandatory source verification,
+152,305 ms for SDK execution and 419 ms for oracles. All stage deadlines remain
+unchanged. Independent SDK replay confirms the original profile, but does not
+explain the earlier intermittent failures.
+
+The fresh coding VM reaches catalog/credential setup, not tool execution.
+Its exact failure cause is unrecorded; six of ten post-hoc success-oracle methods
+fail. The earlier host capture and synthetic codec replay do not qualify this
+fresh VM boundary. No VM retry follows the actual coding setup failure.
+
+An earlier independent launch ended with status 143 and no observable SDK
+phases; cleanup was confirmed. This does not establish that its VM never
+started. A host reproduction setup also failed a lock prerequisite. Three
+NVIDIA preflight failures preceded all VM/network execution: source-path
+construction, structured output-path parsing and an overinclusive dependency
+audit. These failures remain recorded separately from the passing executions.
+No new collateral or inference request was made during reproduction.
+
+All evidence is same-builder. No second clean builder, legal clearance,
+authenticated positive route or live-model workflow acceptance is claimed.
+The full-flake result applies to the frozen revision above; subsequent
+qualification-document updates do not claim another full execution.
 
 | Component | Executed result | Remaining boundary |
 | --- | --- | --- |
@@ -70,14 +106,14 @@ These results do not establish functional admission.
 | Acquisition | 19 controlled-TLS tests, one compile-fail doctest; all 19 pass in a private-network, loopback-only NixOS unit; independent review of resolver/framing fixes passed | Policy/helper integration and final closure qualification |
 | Local API | 20 tests, four compile-fail doctests and two real encrypted-wire/schema-worker VM tests; independent source review passed; every error generates a local no-retry hint | Original-byte HTTP reception, listener/dispatch, cancellation and release integration; ambiguous client retries |
 | Provider pairing | 11 tests, seven compile-fail doctests and two actual protected-transcript/schema-worker VM tests; independent source review passed | Admission-bound dispatch, actual HTTP EOF/deadlines and release checks |
-| Resource runtime | 37 tests and two compile-fail doctests; deterministic queue-registration and panic-cleanup controls; independent source review and affected-crate reproduction passed | Combined qualification, HTTP/helper integration, policy/route checks and actual complete-response replay |
+| Resource runtime | 37 tests and two compile-fail doctests; deterministic queue-registration and panic-cleanup controls; independent review/reproduction and combined check pass | HTTP/helper integration, policy/route checks and actual complete-response replay |
 | Policy | 39 default tests, 12 compile-fail doctests; nine privileged and two historical QVL-negative VM cases; independent source review passed | Genuine positive bound-key/workload fixtures, authenticated proof assembly and dispatch/release integration |
 | NVIDIA appraiser | 61 native checks and 26 framed containment cases; explicit RIM interval/lease checks and actual GPU signature/path/nonce/device findings | Authenticated NVIDIA OCSP, matching RIMs, historical NRAS keys, CC/DevTools mapping and complete appraisal |
-| NVIDIA Rust broker | Ten tests, three compile-fail doctests; five genuine-time real-worker tests, including configured empty-cache denial; independent source review passed | Final driver reproduction, complete authenticated GPU findings and admission integration |
+| NVIDIA Rust broker | Ten tests, three compile-fail doctests; five genuine-time real-worker tests, including configured empty-cache denial; independent final-driver reproduction passes | Complete authenticated GPU findings and admission integration |
 | Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
 | Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
 | OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 57 Python and ten Bun diagnostic/corpus tests pass | Original transport profile exposes only builtin `read`; recorded staged SDK failures, ambiguous retries, real daemon integration and admitted live workflows |
-| OpenCode coding tools | Fourth offline SDK candidate passes ten original requests and six real `read`/`edit`/`write`/`shell` rounds; reviewed Nix contract check and contained codec/crypto replay pass | Fresh SDK VM, encrypted model compliance and admitted live workflows |
+| OpenCode coding tools | Fourth host SDK candidate passes ten original requests and six real `read`/`edit`/`write`/`shell` rounds; reviewed Nix contract check and contained codec/crypto replay pass | Fresh SDK VM fails catalog/credential setup; encrypted model compliance and admitted live workflows remain unqualified |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
 at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
@@ -85,9 +121,9 @@ codec, provider pairing, resource runtime, OpenCode corpus, standalone OCSP and
 notices. The inventory covers 492 active packages and does not imply advisory
 or license clearance.
 
-The CPU policy matching, configured OCSP, fresh SDK VM and no-retry API changes
-postdate that full check. Targeted checks pass as listed; they do not establish
-qualification of the final combined closure.
+CPU policy matching, configured OCSP, SDK diagnostics, coding replay and
+no-retry API changes postdate that baseline. They are included in the frozen
+`01685eb` combined check, with the independent scope and failures stated above.
 
 Independent reproduction at `2fe41d9` passes 303 Rust tests, 29 doctests,
 Clippy, formatting, documentation and Python groups of 11 script, 20 workflow,
@@ -138,15 +174,15 @@ A combined run at `b0882a4` failed the CPU-limit probe's five-second outer
 deadline during parallel builds. The unchanged pinned probe separately
 terminates with SIGKILL after 2.000243 CPU seconds and 2.015195 elapsed seconds.
 This is a test-scheduling failure record, not permission to increase the
-production two-CPU-second or three-second elapsed ceilings. Serialized combined
-qualification remains required.
+production two-CPU-second or three-second elapsed ceilings. The later serialized
+pass at `01685eb` does not erase this failure.
 
 A serialized run at `b7db571` was interrupted by its executor's 600-second
 limit. The unlimited-duration serialized run at `5c89e0b` failed the SDK test
 service's 200-second startup deadline. A staged run at `e90a8d1` passed mandatory
 source verification in 43,842 ms, then failed SDK execution after 123,992 ms
 with exit one. It did not reach the oracles or the aggregate service deadline.
-There is no passing full-flake claim for these newer combined revisions.
+None of those runs establishes a passing combined flake.
 A diagnostic-only wrapper with the same service limits passed source verification
 in 29,949 ms, then failed SDK execution after 86,877 ms. Its closed classifier
 reported `sdk-failed / serial / Error`, with seven requests in the serial phase
@@ -175,8 +211,8 @@ teardown precedes serialization unlock, including on panic. Deterministic
 controls reject yield-count readiness and preserve singleton ownership until
 the last task drops. Independent source review and 37 unit tests/two doctests
 pass. Production code, dependencies, clocks, capacities and deadlines are
-unchanged. This does not constitute a combined-flake pass or explain the
-separate SDK intermittency.
+unchanged. The later combined check passes at `01685eb`; this correction does
+not explain the separate SDK intermittency.
 
 ## Inputs required to admit a route
 
@@ -280,11 +316,14 @@ and verification checks are unchanged. See the
 [OCSP scope](../../crates/teeport-nvidia/OCSP-CACHE.md) and
 [native probe scope](../../nix/nvat/qualification.md).
 
-The opt-in broker driver passed four baseline cases and one configured
-empty-cache case using actual NTP-backed foundation time. Neither broker
-service gained network access or clock-setting capabilities. This run predates
-the `c287890` network-online ordering change; building the final driver is not
-execution evidence for that change.
+The opt-in broker driver passes four baseline cases and one configured
+empty-cache case using actual NTP-backed foundation time. Independent execution
+at `01685eb` includes the `c287890` network-online ordering change and passes
+all five cases in one 69.8-second run. The default driver is reconstructed
+exactly; only its supported administrator-selected NTP peer differs. Root helper
+and configuration identities match. Neither broker service gains network access
+or clock-setting capabilities. This is diagnostic qualification, not current
+revocation or admission authority.
 
 The [genuine OCSP corpus](../../tests/nvat/nvidia-ocsp/README.md) contains six
 original request/response pairs. All six advertise GOOD and match their request
@@ -308,7 +347,9 @@ and matching VBIOS version do not establish report-measurement matching. The
 exact `NV_GPU_DRIVER_GH100_590.12` endpoint returned 404; the SDK's combined
 measurement comparison remains unexecuted. The pure root `vbios-rim` and
 `nvidia-ocsp-history` targets build successfully at `d8f2a2c`, without additional
-collateral acquisition or current-revocation claims.
+collateral acquisition or current-revocation claims. Independent reproduction
+at `01685eb` rebuilds the VBIOS result deterministically and freshly executes
+all six historical OCSP denials.
 
 The signed opaque feature enum is not an independently authenticated
 CC-On/DevTools-off pair. Secure-boot and debug findings cannot substitute.
@@ -349,8 +390,8 @@ composes those stages plus ten seconds of margin; production worker, broker and
 request deadlines are unchanged. The 57 Python tests, ten Bun tests and
 independent source review pass. Both the earlier staged SDK failures and the
 frozen `a5ee5d4` VM pass are recorded above. Safe reporting prints only fixed
-identifiers and numeric
-aggregates, never raw SDK diagnostics or conversation content. On SDK failure,
+identifiers and numeric aggregates, never raw SDK diagnostics or conversation
+content. On SDK failure,
 one complete allowlisted harness record may identify its phase and error kind;
 bounded fresh partial captures provide only known-phase counts and fixed
 statuses. Unknown output remains unclassified, and failed execution never

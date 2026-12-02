@@ -144,11 +144,15 @@ bun tests/opencode/coding-profile/candidate-4/verify-capture.ts
 These results establish only the bounded synthetic SDK/tool compatibility case,
 not live-model usefulness, Teeport encrypted-transcript compliance or any
 release/admission approval. Candidates 1–3 remain immutable failures. No fifth
-capture is included or authorized. Independent source review and the pure Nix
+configured candidate is included. Independent source review and the pure Nix
 contract check pass. The check reruns the 31 native permission decisions and
 14-body/38-mutation audit, validates the retained capture, and starts no SDK
 sessions or HTTP sends. The separate contained codec/crypto replay also passes:
 ten prepared original bodies, six synthetic call completions and four synthetic
 text completions. It uses the real immutable schema worker and crypto/wire APIs
-without starting SDK sessions. Fresh SDK VM and encrypted model-compliance
-qualification remain separate.
+without starting SDK sessions. Independent fresh SDK VM setup at frozen
+`01685eb` fails after successful source verification: SDK exit one without
+timeout, last phase `catalog`, zero cases/requests/responses. The exact catalog
+or credential setup failure cause is unrecorded; no retry follows it.
+The host capture and synthetic replay do not qualify that VM boundary or
+encrypted model compliance.
