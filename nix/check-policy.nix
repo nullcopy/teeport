@@ -10,9 +10,10 @@ let
     doCheck = false;
     buildPhase = ''
       runHook preBuild
-      cargo test --locked --offline --release \
+      cargo pkgid --locked --offline --package teeport-policy > package-id
+      cargo test --locked --offline --release --workspace --all-features \
         --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} \
-        --package teeport-policy --lib --no-run --message-format=json \
+        --lib --no-run --message-format=json \
         > test-artifacts.json
       cargo build --locked --offline --release \
         --target ${pkgs.stdenv.hostPlatform.rust.rustcTarget} \
@@ -21,7 +22,8 @@ let
     '';
     installPhase = ''
       mkdir -p "$out/bin"
-      jq -r 'select(.reason == "compiler-artifact"
+      jq -r --arg package "$(cat package-id)" \
+        'select(.reason == "compiler-artifact" and .package_id == $package
         and .target.name == "teeport_policy" and .profile.test
         and .executable != null) | .executable' test-artifacts.json > executable-paths
       test "$(wc -l < executable-paths)" = 1
@@ -93,6 +95,7 @@ pkgs.testers.runNixOSTest {
           "TEEPORT_POLICY_VM_STORE_FILE=${fixture}/share/public"
           "TEEPORT_POLICY_VM_UPDATER=${tests}/bin/teeport-policy-floor"
           "TEEPORT_POLICY_VM_PUBLIC_FLOOR=/var/lib/teeport-policy-vm-tests/public-read/floor.json"
+          "TEEPORT_POLICY_CPU_COLLATERAL=${src}/crates/teeport-attestation/fixtures/tdx_quote_collateral.json"
         ];
       };
     };
@@ -104,7 +107,14 @@ pkgs.testers.runNixOSTest {
     machine.succeed("test $(stat -c %a /nix/store) = 1775")
     machine.succeed("systemctl start policy-filesystem-tests.service")
     journal = machine.succeed("journalctl -u policy-filesystem-tests.service --no-pager")
-    assert "9 passed; 0 failed; 0 ignored" in journal
+    # Nine privileged filesystem tests and two historical production-root CPU
+    # negatives. Historical UTC is caller-owned, not healthy-time admission.
+    assert "11 passed; 0 failed; 0 ignored" in journal
+    for name in [
+        "authentic_stored_qvl_quote_rejects_unrelated_key_nonce_and_layout",
+        "authentic_stored_qvl_measurements_reject_unapproved_reference_profile",
+    ]:
+        assert name + " ... ok" in journal
     machine.succeed('test "$(systemctl show policy-filesystem-tests -p Result --value)" = success')
     machine.succeed("runuser -u nobody -- cat /var/lib/teeport-policy-vm-tests/public-read/floor.json")
     machine.succeed("test $(stat -c %a /var/lib/teeport-policy-vm-tests/public-read/floor.json) = 444")
