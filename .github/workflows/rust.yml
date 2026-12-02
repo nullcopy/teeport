@@ -27,13 +27,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Lint components
-        run: cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+        run: cargo clippy --workspace --all-features --all-targets --locked --offline -- -D warnings
       - name: Test components offline
-        run: cargo test --workspace --locked --offline
-      - name: Qualify offline measured boot
-        run: |
-          cargo clippy -p teeport-attestation --all-targets --features measured-boot --locked --offline -- -D warnings
-          cargo test -p teeport-attestation --features measured-boot --locked --offline
+        run: cargo test --workspace --all-features --locked --offline
       - name: Validate frozen workflow fixtures
         run: |
           python3 -m unittest discover -s tests/workflows -p 'test_*.py'

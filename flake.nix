@@ -56,6 +56,10 @@
       };
 
       checks.${system} = {
+        acquisition = import ./nix/check-acquisition.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+        };
         opencode-schemas = opencodeSchemas;
         attestation = rustPlatform.buildRustPackage {
           pname = "teeport-offline-attestation";
@@ -117,6 +121,9 @@
           version = "0.1.0";
           src = pkgs.lib.cleanSource self;
           cargoLock = import ./nix/cargo-lock.nix;
+          cargoBuildFlags = [ "--workspace" "--all-features" ];
+          cargoTestFlags = [ "--workspace" "--all-features" ];
+          SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
           doCheck = true;
           strictDeps = true;
           meta.license = pkgs.lib.licenses.agpl3Plus;
