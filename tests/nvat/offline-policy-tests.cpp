@@ -80,9 +80,36 @@ int main() {
         check(rim.verify_signature() == nv::Error::Ok);
         nv::X509CertChain rim_chain;
         check(rim.get_cert_chain(rim_chain) == nv::Error::Ok);
-        const bool rim_path = rim_chain.verify() == nv::Error::Ok;
-        std::cout << "historical_rim_chain_current_time="
-                  << (rim_path ? "pass" : "not_established") << "\n";
+        std::vector<nv::nv_unique_ptr<X509>> rim_path;
+        check(rim_chain.verify(rim_path) == nv::Error::Ok);
+        check(!rim_path.empty() && rim_path.size() <= 8);
+        int64_t valid_from = 0, valid_until = MAX_CERT_UTC;
+        for (const auto& certificate : rim_path) {
+            valid_from = std::max(valid_from, asn1_utc(X509_get0_notBefore(certificate.get())));
+            valid_until = std::min(valid_until, asn1_utc(X509_get0_notAfter(certificate.get())));
+        }
+        // SDK verify() disables certificate time checks. Appraise every returned
+        // path certificate explicitly; signature/path success is not current validity.
+        const auto path_covers = [&](const Interval& interval) {
+            try {
+                for (const auto& certificate : rim_path)
+                    interval.covers(asn1_utc(X509_get0_notBefore(certificate.get())),
+                                    asn1_utc(X509_get0_notAfter(certificate.get())));
+                return true;
+            } catch (const Failure&) { return false; }
+        };
+        check(valid_until > valid_from + 3);
+        check(path_covers({valid_from + 1, valid_from + 2, valid_from + 3}));
+        check(!path_covers({valid_until, valid_until, valid_until + 1}));
+        check(!path_covers({valid_until - 2, valid_until - 1, valid_until}));
+        check(!path_covers({valid_from - 1, valid_from - 1, valid_from}));
+        const auto current = std::time(nullptr);
+        check(current > 0);
+        const bool current_valid = path_covers({current - 1, current + 1, current + 180});
+        std::cout << "historical_rim_verified_path_interval=pass\n";
+        std::cout << "historical_rim_current_utc_interval="
+                  << (current_valid ? "pass" : current >= valid_until ? "expired" :
+                      current < valid_from ? "not_yet_valid" : "lease_not_covered") << "\n";
         nv::RimDocument absent;
         check(cache.get_rim("../unconfigured", absent) != nv::Error::Ok);
         check(cache.calls == 2);

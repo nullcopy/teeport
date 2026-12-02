@@ -11,24 +11,30 @@ test operation. It uses the unmodified NVAT 2.1.0 native implementation at
 
 | Executed check | Result |
 | --- | --- |
-| Policy, immutable RIM callback and signature tests | 46 checks passed |
+| Policy, immutable RIM callback and signature tests | 54 checks passed |
 | Historical RIM XML signature and mutation | Valid signature passes; mutation rejects |
-| Historical RIM certificate path at current UTC | Official `RimDocument::get_cert_chain` / `X509CertChain::verify` passes |
+| Historical RIM certificate path validity | Every returned verified-path certificate explicitly covers the current UTC interval and requested 180-second lease |
 | Real framed helper and adversarial requests | 26 cases passed |
 | Historical GPU report | Signature, NVIDIA-rooted path, certificate usage/key sizes, signed nonce, exact device set and full requested chain-validity lease pass |
 | Full `LocalGpuVerifier::verify_evidence` | Actually invoked; unavailable offline OCSP denies complete appraisal |
 | Unmodified helper launcher and mandatory systemd VM | Pass; no syscall/device/network privilege exception |
 
-The historical RIM path check is current-time path verification, not revocation,
-conservative lease coverage or proof that the RIM matches the driver-590 report.
+The SDK's `X509CertChain::verify` sets `X509_V_FLAG_NO_CHECK_TIME`; its success
+alone does not establish current certificate validity. The test separately
+checks every returned verified-path certificate against the whole explicit UTC
+interval and lease. That check passes for this fixture at qualification time.
+It also rejects a time before the path's validity, equality at expiry, and a
+lease ending exactly at expiry. No revocation or driver-590 measurement match
+is inferred from this path/validity check.
 The historical report's nonce is test input, not a newly acquired challenge.
 No report here establishes CPU/GPU relationship or current execution.
 
 Content-free accepted output:
 
 ```text
-historical_rim_chain_current_time=pass
-offline policy and historical RIM signature checks=46 admission=false
+historical_rim_verified_path_interval=pass
+historical_rim_current_utc_interval=pass
+offline policy and historical RIM signature checks=54 admission=false
 offline appraiser cases=26 real_signature_chain_nonce_device_time=pass missing_ocsp=closed admission=false
 ```
 
