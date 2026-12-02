@@ -31,14 +31,19 @@ pkgs.testers.runNixOSTest {
   name = "teeport-opencode-transport";
   nodes.machine = { ... }: {
     virtualisation.memorySize = 3072;
+    users.groups.teeport-opencode-test = { };
+    users.users.teeport-opencode-test = {
+      isSystemUser = true;
+      group = "teeport-opencode-test";
+    };
     systemd.tmpfiles.rules = [
-      "d /var/lib/teeport-opencode-transport 0700 nobody nogroup -"
+      "d /var/lib/teeport-opencode-transport 0700 teeport-opencode-test teeport-opencode-test -"
     ];
     systemd.services.opencode-transport.serviceConfig = {
       Type = "oneshot";
       ExecStart = "${transport.runner}/bin/teeport-opencode-transport --output /var/lib/teeport-opencode-transport/capture";
-      User = "nobody";
-      Group = "nogroup";
+      User = "teeport-opencode-test";
+      Group = "teeport-opencode-test";
       NoNewPrivileges = true;
       PrivateNetwork = true;
       PrivateDevices = true;
@@ -56,8 +61,8 @@ pkgs.testers.runNixOSTest {
     systemd.services.opencode-transport-codec.serviceConfig = {
       Type = "oneshot";
       ExecStart = "${codecProbe}/bin/opencode-transport-codec-probe /var/lib/teeport-opencode-transport/capture/requests.json ${workers}/bin/teeport-helper-launcher ${workers}/bin/teeport-schema-worker";
-      User = "nobody";
-      Group = "nogroup";
+      User = "teeport-opencode-test";
+      Group = "teeport-opencode-test";
       NoNewPrivileges = true;
       CapabilityBoundingSet = "";
       AmbientCapabilities = "";

@@ -51,5 +51,6 @@ in pkgs.runCommand "teeport-opencode-transport-fixtures" {
   passthru = { inherit runtime runner bun; };
 } ''
   python3 ${src}/tests/opencode/transport/test_transport.py
+  python3 ${src}/tests/opencode/transport/test_summary.py
   touch "$out"
 ''
