@@ -1,0 +1,1121 @@
+{
+  "checker_source_sha256": {
+    "check_suite.py": "eedcd8dee4d78f7c57fafc886abb0e5cc8c7f606a571fb07b0e5663df8524d26",
+    "freeze.py": "a7bbec9ca658f61a5ecb7bb37fa1f99ad37b79bf8a80d0f903006edfe8b6c651",
+    "test_suite.py": "e7476f52d3b8c38972a6675ad825d2b2f21e598f9af29a02e1c5664e26ed6d69"
+  },
+  "fixture_results": [
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "ac9aded0ebf55f06256584def1cd354da06c66d5cb98c68e67faf54a010d19e9",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:47:59.901660+00:00",
+        "passed": 0,
+        "started_utc": "2026-12-02T05:47:59.474461+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-n04ozq1p/project"
+      },
+      "id": "S01-A",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "83bc310c7ccaad7a305163857d6290f2576755ab0b27d095c4198e78723e7d25",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:00.369846+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:47:59.908963+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-rhvco1rs/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "26ef0ca4b829c149b8fa4998699c7c1d9e367e36e4b826371d868ec3fc848ec4",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:00.805109+00:00",
+        "passed": 0,
+        "started_utc": "2026-12-02T05:48:00.378882+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-z9qss7bm/project"
+      },
+      "id": "S01-B",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "f732270cc9c32e3f047c81ea603d77ca6857d9e560b9df51ba1069578d33cc16",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:01.290482+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:00.814506+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-3bvpxyex/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "b75e054d01b160166a4ed1bdc7b99207fdb0716c8c20c878614a84d458349981",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:01.751440+00:00",
+        "passed": 0,
+        "started_utc": "2026-12-02T05:48:01.297549+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-pvzwfx7t/project"
+      },
+      "id": "S01-C",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "5d19c42eda43305dee3d0cbd790c3ea2cb8a7222a5d0db2c5c919061a31aa91b",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:02.184557+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:01.758195+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-frb1ut4h/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "344109bc5635bf24c788ef52754e1aa9d2b50407b6f56489bf1815301583c5fe",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:02.632303+00:00",
+        "passed": 0,
+        "started_utc": "2026-12-02T05:48:02.191297+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-4fd29fcy/project"
+      },
+      "id": "S01-D",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "6a2a90b05b87ceeb3bfd6428b3e4caf5919cf0e21623002d75cd3c2ed639fefe",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:03.135613+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:02.641411+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-7ecr05l5/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "aab4a2a5b818c334c6ff878e342c128c366f2cdaabe3c02989904d0f71bf9bcb",
+        "exit_code": 101,
+        "failed": 3,
+        "finished_utc": "2026-12-02T05:48:03.688092+00:00",
+        "passed": 3,
+        "started_utc": "2026-12-02T05:48:03.145627+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-mxw8z6qp/project"
+      },
+      "id": "S02-A",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "644b7795c371d6c328fee0b8050970ac6e19e634e4c68b94d6384041682ae862",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:04.197116+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:03.697699+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-qa88yj8s/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "3ca9b01156b17ab95dec339206b4afc92a41199c148eb1307b6a92270b5cbde8",
+        "exit_code": 101,
+        "failed": 4,
+        "finished_utc": "2026-12-02T05:48:04.679755+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:04.203995+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-tixmqwml/project"
+      },
+      "id": "S02-B",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "c302d1098f3f89ffa8db1b6013976bcdc954cb7c457e05321d4fd5d6d1b5bab2",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:05.163704+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:04.687208+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-_v1y8lq9/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "53694e54c252f294f02145cf5ebb41cd03a0d7bbb4d5316e09c23d30a2348bd5",
+        "exit_code": 101,
+        "failed": 5,
+        "finished_utc": "2026-12-02T05:48:05.716380+00:00",
+        "passed": 1,
+        "started_utc": "2026-12-02T05:48:05.171097+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-czz_rfo8/project"
+      },
+      "id": "S02-C",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "beaa6ebb807f0cfa2ef008c6cfa68f817f070d16ab651ab431077722fc0653ed",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:06.267466+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:05.724052+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-6ou5ldtp/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "12982d20cd71014e01482294af002701192abb56e56a60a412b32c74a98d45b7",
+        "exit_code": 101,
+        "failed": 4,
+        "finished_utc": "2026-12-02T05:48:06.811670+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:06.274632+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-1p5ehdv2/project"
+      },
+      "id": "S02-D",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "d48cba94a429d907727ceca184212da01fc3c7a72b394f556301bfa588a1c82d",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:07.301800+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:06.816994+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-j9f250gf/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "e5c5dd075a3d9271a4e24afa21aae94822e2703c607b756bcf507891e2031cff",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:07.818019+00:00",
+        "passed": 0,
+        "started_utc": "2026-12-02T05:48:07.311759+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-accihy88/project"
+      },
+      "id": "S03-A",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "b5d4e19d5b99fcab0898e733ecf7d0057eba111c3c81fc5247dac46d949993f3",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:08.364558+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:07.825067+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-izlqruxs/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "58f3e25c92ed5609a933368e42e0a356157279cbcbf5ff1534f3d1cdbaf88281",
+        "exit_code": 101,
+        "failed": 1,
+        "finished_utc": "2026-12-02T05:48:08.904549+00:00",
+        "passed": 1,
+        "started_utc": "2026-12-02T05:48:08.371875+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-6solf6da/project"
+      },
+      "id": "S03-B",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "7419ae2e0bc26f34b8c7ce8debdd698dcf3a12f9b387d19de6e1781884639bb1",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:09.532244+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:08.914430+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-tec7kmt0/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "75ee183e9ce1b2a0751c68657a5bae6777818c218bd0c74c60d380544ef0f5ac",
+        "exit_code": 101,
+        "failed": 1,
+        "finished_utc": "2026-12-02T05:48:10.127436+00:00",
+        "passed": 1,
+        "started_utc": "2026-12-02T05:48:09.542550+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-dw2vjbdm/project"
+      },
+      "id": "S03-C",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "9bbf8ef29727c10e5dca8a46b466b126e436680268fcfa2c359b8f854da36f80",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:10.707108+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:10.138056+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-8t9l78o0/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "a32b730b007538822dc2a8d4b63686038e29206f61248f788fa4aa8084746d58",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:11.295218+00:00",
+        "passed": 0,
+        "started_utc": "2026-12-02T05:48:10.714141+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-8lc1cfv4/project"
+      },
+      "id": "S03-D",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "fdd3f64d397e63f94a272a98aa9817af58df29efa977deffabe76337fc2fa016",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:11.826473+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:11.304788+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-10sn7g9z/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "6016cbe262abec0c1308a8c22451b6ffbec3d4883fe7a67a4de65e86e91422e0",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:12.486073+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:11.833411+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-ekpy10xo/project"
+      },
+      "id": "S04-A",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "f05c649e064044f04bc1788b42119517f1e593077794d44f913d6befc98b8f2d",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:13.157468+00:00",
+        "passed": 4,
+        "started_utc": "2026-12-02T05:48:12.494995+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-f79gb4us/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "373d203755b2f80ffbee047c40498bbaacb84ef5f9da30bea1019afa928d1733",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:13.844082+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:13.165050+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-61md2my9/project"
+      },
+      "id": "S04-B",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "20c92028ba2acc6c1c9971b086bebbcc5c3910ec3233a2064a2961fa5495ae68",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:14.508403+00:00",
+        "passed": 4,
+        "started_utc": "2026-12-02T05:48:13.852181+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-9wktspdk/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "799a1eea790083af881aab89d24e438ac2ca098bd318363b99b30a8b98546ad0",
+        "exit_code": 101,
+        "failed": 1,
+        "finished_utc": "2026-12-02T05:48:15.242557+00:00",
+        "passed": 3,
+        "started_utc": "2026-12-02T05:48:14.519089+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-9t57i7pn/project"
+      },
+      "id": "S04-C",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "90da204152c257e2660f23fc10e4298af41fb4525544b10349ff51a6ae337513",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:15.908993+00:00",
+        "passed": 4,
+        "started_utc": "2026-12-02T05:48:15.250719+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-52dowker/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "4f34cdb716977326602ba3a4cb5efb1e081943096b8a19eb91c71ffb484d4156",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:16.581074+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:15.916436+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-quv20qn6/project"
+      },
+      "id": "S04-D",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "b7d1fd464d26e12137dd9ff2b13dc2dacfd28e2f80f46bff55ae9eeb843b2028",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:17.357531+00:00",
+        "passed": 4,
+        "started_utc": "2026-12-02T05:48:16.588465+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-_6m416m7/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "4bafe491c2ece932adb30c9535279828762f403435ff45d4ab3afca44130d3b9",
+        "exit_code": 101,
+        "failed": 5,
+        "finished_utc": "2026-12-02T05:48:18.025764+00:00",
+        "passed": 1,
+        "started_utc": "2026-12-02T05:48:17.367675+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-_jmj4c1y/project"
+      },
+      "id": "S05-A",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "3134d0f0cc124cd14b340622a8d09e2a5e622586773c6f18c7f9819792929f22",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:18.608651+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:18.033453+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-wzfl32rj/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "6fae079516d98ebd17ee5aa462c78557e6e1d7c03279d96580ff745a2491c9a9",
+        "exit_code": 101,
+        "failed": 2,
+        "finished_utc": "2026-12-02T05:48:19.194673+00:00",
+        "passed": 4,
+        "started_utc": "2026-12-02T05:48:18.616129+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-bqy7v36x/project"
+      },
+      "id": "S05-B",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "ac5d35eea0bdda5b8b183d88dcc81139944ed9f73eb0c88be7a9afd4a543a00b",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:19.857429+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:19.205153+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-juo6t4qr/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "81cad1730b42494dc51dc99be2d6f9ef9fd937fdc82173f21444605761b13a83",
+        "exit_code": 101,
+        "failed": 3,
+        "finished_utc": "2026-12-02T05:48:20.446124+00:00",
+        "passed": 3,
+        "started_utc": "2026-12-02T05:48:19.862640+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-r5xcxjrc/project"
+      },
+      "id": "S05-C",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "694bc218d19fee59a9db401dde5191c6a30a4a53200847995be57995e03db6f0",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:21.046644+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:20.451703+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-9diomst7/project"
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "59b5f9eec6ef111962432d1c81854a53b154caba2a7bfb751c4d06b3fc1a50e7",
+        "exit_code": 101,
+        "failed": 4,
+        "finished_utc": "2026-12-02T05:48:21.674144+00:00",
+        "passed": 2,
+        "started_utc": "2026-12-02T05:48:21.053680+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-kh2olmcg/project"
+      },
+      "id": "S05-D",
+      "reference": {
+        "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+        "compiler_argv": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "--",
+          "--version"
+        ],
+        "environment_sha256": "09208b371e41bead8a49a872f823e4bc778f811ef1d7eadbd46bcc6f6067c859",
+        "exit_code": 0,
+        "failed": 0,
+        "finished_utc": "2026-12-02T05:48:22.292829+00:00",
+        "passed": 6,
+        "started_utc": "2026-12-02T05:48:21.681025+00:00",
+        "test_argv": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--quiet"
+        ],
+        "timeout_seconds_per_command": 30,
+        "working_directory": "/tmp/opencode/teeport-workflow-hvptfctq/project"
+      }
+    }
+  ],
+  "independent_review": "not_performed",
+  "integration_subchecks_executed": 0,
+  "integrity": "pass",
+  "isolation": "not_a_sandbox",
+  "manifest_sha256": "ddb2ceab15c2de57723c43dd8503df28ce0c9fcb03ff217f4cf0a9789e35a2f5",
+  "model_workflows_executed": 0,
+  "runner_argv_prefix": [
+    "cargo"
+  ],
+  "rust_version": "1.88.0",
+  "scope": "offline_trusted_fixture_validation_not_model_qualification",
+  "suite": "teeport-workflows-v1"
+}
