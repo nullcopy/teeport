@@ -1,7 +1,9 @@
-{ native, vm ? true }:
+{ native, vm ? true
+, pkgs ? import (builtins.getFlake (toString ../..)).inputs.nixpkgs {
+    system = "x86_64-linux";
+  }
+}:
 let
-  root = builtins.getFlake (toString ../..);
-  pkgs = import root.inputs.nixpkgs { system = "x86_64-linux"; };
   archives = import ./sources.nix { inherit pkgs; };
   deps = import ./native-deps.nix { inherit pkgs archives; };
   package = pkgs.stdenv.mkDerivation {
@@ -33,7 +35,7 @@ let
       -I src -isystem deps/nvat/nv-attestation-sdk-cpp/include
       -isystem deps/nvat/nv-attestation-sdk-cpp/src -I deps/json/include
       -I deps/fmt/include -I deps/spdlog/include -I deps/jwt-cpp/include
-      -I ${deps.openssl}/include -I ${builtins.storePath native}/include
+      -I ${deps.openssl}/include -I ${native}/include
       -I ${deps.libxml2}/include/libxml2 -I ${deps.xmlsec}/include/xmlsec1
       -I ${deps.curl}/include)
     c++ "''${flags[@]}" -c src/ocsp_cache.cpp -o production.o

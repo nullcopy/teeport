@@ -65,6 +65,10 @@
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
       };
+      dependencyInventory = import ./nix/check-dependency-inventory.nix {
+        inherit pkgs rustPlatform;
+        src = pkgs.lib.cleanSource self;
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -72,6 +76,26 @@
       };
 
       checks.${system} = {
+        ocsp-cache = import ./nix/nvat/ocsp-cache-qualification.nix {
+          inherit pkgs;
+          native = nvatNative;
+        };
+        license-notices = import ./nix/licenses { inherit pkgs; };
+        license-inventory = pkgs.runCommand "teeport-license-inventory" {
+          nativeBuildInputs = [ pkgs.python3 ];
+        } ''
+          python3 - <<'PY'
+          import importlib.util, json, os
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("notices", "${./nix/licenses/collect.py}")
+          notices = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(notices)
+          manifest = json.loads(Path("${./nix/licenses/manifest.json}").read_text())
+          inventory = json.loads(Path("${dependencyInventory}/dependency-inventory.json").read_text())
+          notices.validate_inventory(manifest, inventory)
+          Path(os.environ["out"]).write_text("Exact source and feature inventory matched; legal_clearance=false.\n")
+          PY
+        '';
         attestation-worker = import ./nix/check-attestation-worker.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
@@ -83,10 +107,7 @@
           helper = nvidiaOffline;
           launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
         };
-        dependency-inventory = import ./nix/check-dependency-inventory.nix {
-          inherit pkgs rustPlatform;
-          src = pkgs.lib.cleanSource self;
-        };
+        dependency-inventory = dependencyInventory;
         policy-filesystem = import ./nix/check-policy.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
