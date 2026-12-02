@@ -62,6 +62,10 @@
       };
 
       checks.${system} = {
+        dependency-inventory = import ./nix/check-dependency-inventory.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+        };
         policy-filesystem = import ./nix/check-policy.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
