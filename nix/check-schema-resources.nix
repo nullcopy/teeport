@@ -4,7 +4,7 @@ let
     pname = "teeport-schema-resource-workers";
     version = "0.1.0";
     inherit src;
-    cargoLock.lockFile = ../Cargo.lock;
+    cargoLock = import ./cargo-lock.nix;
     cargoBuildFlags = [
       "--package=teeport-schema"
       "--package=teeport-helper"

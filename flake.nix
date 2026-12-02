@@ -25,7 +25,7 @@
         pname = "teeport-clock-probe";
         version = "0.1.0";
         src = pkgs.lib.cleanSource self;
-        cargoLock.lockFile = ./Cargo.lock;
+        cargoLock = import ./nix/cargo-lock.nix;
         cargoBuildFlags = [ "--package=teeport-foundation" "--example=clock_probe" ];
         doCheck = false;
         strictDeps = true;
@@ -48,6 +48,20 @@
       };
 
       checks.${system} = {
+        attestation = rustPlatform.buildRustPackage {
+          pname = "teeport-offline-attestation";
+          version = "0.1.0";
+          src = pkgs.lib.cleanSource self;
+          cargoLock = import ./nix/cargo-lock.nix;
+          cargoBuildFlags = [ "--package=teeport-attestation" "--features=measured-boot" ];
+          cargoTestFlags = [ "--package=teeport-attestation" "--features=measured-boot" ];
+          doCheck = true;
+          strictDeps = true;
+          installPhase = ''
+            mkdir -p "$out"
+            cp crates/teeport-attestation/README.md "$out/qualification-scope"
+          '';
+        };
         nvat-native = nvatCheck;
         nvat-containment = import ./nix/nvat/check-containment.nix {
           inherit pkgs;
@@ -88,7 +102,7 @@
           pname = "teeport-components";
           version = "0.1.0";
           src = pkgs.lib.cleanSource self;
-          cargoLock.lockFile = ./Cargo.lock;
+          cargoLock = import ./nix/cargo-lock.nix;
           doCheck = true;
           strictDeps = true;
           meta.license = pkgs.lib.licenses.agpl3Plus;

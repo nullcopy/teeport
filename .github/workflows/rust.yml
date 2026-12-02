@@ -30,6 +30,10 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked --offline -- -D warnings
       - name: Test components offline
         run: cargo test --workspace --locked --offline
+      - name: Qualify offline measured boot
+        run: |
+          cargo clippy -p teeport-attestation --all-targets --features measured-boot --locked --offline -- -D warnings
+          cargo test -p teeport-attestation --features measured-boot --locked --offline
       - name: Validate frozen workflow fixtures
         run: |
           python3 -m unittest discover -s tests/workflows -p 'test_*.py'
