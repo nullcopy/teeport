@@ -1,4 +1,4 @@
-{ pkgs, rustPlatform, schemaWorkers ? null }:
+{ pkgs, rustPlatform, schemaWorkers ? null, codecTests ? null }:
 let
   # Minimal closure for transport and process-confinement probes.
   source = pkgs.runCommand "teeport-helper-source" { } ''
@@ -93,6 +93,15 @@ pkgs.testers.runNixOSTest {
         ExecStart = "${schemaWorkers}/bin/isolated-schema-probe ${schemaWorkers}/bin/teeport-helper-launcher ${schemaWorkers}/bin/teeport-schema-worker";
       };
     };
+    systemd.services.codec-supervision-probe = pkgs.lib.mkIf (codecTests != null && schemaWorkers != null) {
+      serviceConfig = config.systemd.services.helper-sandbox-probe.serviceConfig // {
+        ExecStart = "${codecTests}/bin/codec-isolated-tests --ignored --test-threads=1";
+        Environment = [
+          "TEEPORT_TEST_SCHEMA_LAUNCHER=${schemaWorkers}/bin/teeport-helper-launcher"
+          "TEEPORT_TEST_SCHEMA_WORKER=${schemaWorkers}/bin/teeport-schema-worker"
+        ];
+      };
+    };
   };
   testScript = ''
     machine.start()
@@ -107,5 +116,9 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl start schema-supervision-probe.service")
     journal = machine.succeed("journalctl -u schema-supervision-probe.service --no-pager")
     assert "supervised cold schema compilation and validation passed" in journal
+  '' + pkgs.lib.optionalString (codecTests != null && schemaWorkers != null) ''
+    machine.succeed("systemctl start codec-supervision-probe.service")
+    journal = machine.succeed("journalctl -u codec-supervision-probe.service --no-pager")
+    assert "2 passed; 0 failed; 0 ignored" in journal
   '';
 }

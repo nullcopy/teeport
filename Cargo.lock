@@ -4583,6 +4583,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "teeport-codec"
+version = "0.1.0"
+dependencies = [
+ "rand_core 0.6.4",
+ "serde",
+ "serde_json",
+ "serde_json_canonicalizer",
+ "teeport-crypto",
+ "teeport-foundation",
+ "teeport-schema",
+ "teeport-wire",
+ "thiserror 2.0.17",
+ "zeroize",
+]
+
+[[package]]
 name = "teeport-crypto"
 version = "0.1.0"
 dependencies = [

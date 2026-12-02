@@ -41,6 +41,10 @@
       };
       nvatNative = import ./nix/nvat { inherit pkgs rustPlatform toolchain; };
       nvatCheck = import ./nix/nvat/check.nix { inherit pkgs; native = nvatNative; };
+      codecTests = import ./nix/codec-tests.nix {
+        inherit pkgs rustPlatform;
+        src = pkgs.lib.cleanSource self;
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -81,7 +85,7 @@
           touch "$out"
         '';
         helper-sandbox = import ./nix/check-helper-sandbox.nix {
-          inherit pkgs rustPlatform;
+          inherit pkgs rustPlatform codecTests;
           schemaWorkers = schemaResources.workers;
         };
         schema-resources = schemaResources;
