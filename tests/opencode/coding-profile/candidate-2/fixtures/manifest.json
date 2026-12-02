@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "normalizations": [],
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "source_version": "2.4.3",
+  "bun_version": "1.4.4",
+  "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "sha256": {
+    "configuration.json": "fe8ca3aa339ff01171697d7305dd043904de4b7392de2042770cbb11631e2546",
+    "requests.json": "06ae7bbc491ae356072acceed24fa0d459731edb977464163753b506767ac220",
+    "responses.json": "78f9a2616c0108c2322046e08aafeddb8926273cf8f51b208f53ecdf0cf5b129",
+    "cases.json": "884aba8ae8f63ef0d55bd174bdb822db0304a3a02200186498df05795a1a08aa",
+    "summary.json": "b36e2cf6b6f5aa7c815dbd571a53da07b8238f7838df5875460b170de48053e2",
+    "execution.json": "4c88a6194f71b35a958cafe6865b2f6f1910f5f3bb049162e8b0ed603d168242"
+  },
+  "missing_files": [],
+  "harness_sha256": {
+    "plan.json": "498221b506aead88522e8d2fa323df4fff7b8a68e60e1c84abc0c9c43736f728",
+    "profile.json": "10220389cd0ca7bd0ec4570a0abf97f49613bd30c3cc5acac11607a6cdd695ca",
+    "sdk.ts": "1a5a9f75aa8725da13434cd0f5c87ded279bc36f05e0f37c1a9d4755d4b5e49f",
+    "../configuration.json": "47ef9f0a83ee7d775cc70513d761f5ba765ad940a86a888fde3f1f58278910bd"
+  }
+}

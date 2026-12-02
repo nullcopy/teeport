@@ -19,5 +19,6 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   export PATH=${pkgs.lib.makeBinPath [ pkgs.bash ]}:$PATH
   python3 ${src}/tests/opencode/coding-profile/test_profile.py
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --failure-evidence
+  python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evidence
   touch "$out"
 ''

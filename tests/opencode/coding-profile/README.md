@@ -7,13 +7,14 @@ encrypted transcript emulation or prove model compliance.
 
 ## Preregistered cases
 
-**Observed result: blocked.** The single bounded capture contains four POSTs:
+**First candidate result: blocked.** Its single bounded capture contains four POSTs:
 two main requests rejected with HTTP 400 and two successful title requests.
 There are zero executed tool rounds and no repaired or created artifact.
 The four desired schemas match the accepted corpus, but the original main
 requests also offer `opencode_worktree_remove`, which is outside that corpus.
 The fixture rejects the complete original requests without filtering them.
-No second capture attempt is included.
+This first-candidate corpus contains only that attempt; the separately configured
+second candidate is described below.
 
 The stock `opencode.tools` module is outside the `opencode.tool.*` directive.
 Its `worktree_remove` tool shares permission action `edit` (pinned
@@ -128,8 +129,37 @@ is imported in the bounded verification subprocess; its files are not edited.
 The second capture uses `runner --candidate-2 --output NEW_PATH`.
 Only an explicitly authorized attempt may run. Static checks do not start SDK
 sessions. `test_coding.py --candidate-2` checks the second candidate against the
-unchanged success criteria; `--failure-evidence` remains specific to the first.
+unchanged success criteria. `--failure-evidence` verifies the selected candidate's
+retained failure without claiming workflow success.
+
+**Second candidate result: workflow failed; declaration selection confirmed.**
+Its one capture contains six POSTs: two initial main requests, two titles, and
+two rejected main continuations. Every main request offers exactly
+`edit`, `read`, `shell`, `write`, with original matching schemas and no extra
+request fields. `opencode_worktree_remove` is absent before HTTP.
+Both titles are observed through the committed-title barrier.
+
+Both actual built-in `read` calls finish in permission errors. The plan targets
+`repair-2/` and `create-2/`, but the inherited configuration permits paths under
+`repair/` and `create/`. The unchanged native permission enforcement denies the
+new paths. The continuation lacks the preregistered read-result canary, so the
+fixture rejects it. This is a candidate configuration error, not an upstream
+workflow blocker. There are two attempted read calls, **zero completed tool
+rounds**, no edit/write/shell execution and no verified resulting artifact.
+The expected ten-send/six-round success oracles fail.
+
+`candidate-2/fixtures/` preserves all six requests and responses, original body
+bytes, errored SDK history, unchanged initial files, committed titles and
+execution counts. Neither candidate is a coding pass. No further capture is
+included or authorized.
+
+```sh
+python3 tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evidence
+```
 
 The Nix static check uses unmodified `pkgs.bash` on PATH, without adding it as a
 native build input or requesting `bashInteractive`. An unavailable fixed-hash
 build dependency is an environment/build blocker, not a coding-test result.
+The current static derivation builds offline and verifies both retained failures,
+the exact second-candidate declaration set and the independent Bash oracles.
+This is evidence-check success, not coding-workflow success.

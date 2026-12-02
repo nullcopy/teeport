@@ -1,0 +1,50 @@
+[
+  {
+    "phase": "repair-2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000001\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"repair-2/sum.sh\\\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "repair-2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Synthetic second addition repair\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "repair-2",
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "wire": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+  },
+  {
+    "phase": "create-2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_tp_00000000000000000000000000000004\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"create-2/spec.txt\\\"}\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-main\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-2",
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream"
+    },
+    "wire": "data: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"Synthetic second script creation\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"id\":\"chatcmpl-synthetic-coding-2\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"coding-title\",\"choices\":[],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "phase": "create-2",
+    "status": 400,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "wire": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+  }
+]

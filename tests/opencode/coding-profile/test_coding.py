@@ -239,27 +239,76 @@ class IndependentVerifiers(unittest.TestCase):
                 self.assertEqual(good.stdout.decode().strip(), item["rounds"][-1]["result_canary"])
 
 
+class SecondFailureEvidence(Coding):
+    """Preserve exact selection success and the independently failing workflow."""
+
+    def test_retained_permission_rejection(self):
+        self.assertEqual(self.summary["status"], "failed")
+        self.assertEqual(self.summary["requests"], 6)
+        self.assertEqual(len(self.requests), 6)
+        self.assertEqual([r["status"] for r in self.responses], [200, 200, 400, 200, 200, 400])
+        self.assertEqual(Counter(r["phase"] for r in self.requests), {c["id"]: 3 for c in PLAN["cases"]})
+        permissions = load("configuration.json")["permissions"]
+        for item in PLAN["cases"]:
+            calls = [r for r in self.requests if r["phase"] == item["id"]]
+            self.assertEqual([r["body"]["model"] for r in calls], ["coding-main", "coding-title", "coding-main"])
+            self.assertEqual([r.get("fixture_rejected", False) for r in calls], [False, False, True])
+            self.assertEqual([sum(m["role"] == "tool" for m in r["body"]["messages"]) for r in calls], [0, 0, 1])
+            actual = self.cases[item["id"]]
+            self.assertEqual(actual["status"], "failed")
+            self.assertEqual(actual["title"], item["title"])
+            self.assertTrue(actual["files"] == item["initial_files"])
+            executed = parts(actual["messages"])
+            self.assertEqual(len(executed), 1)
+            self.assertEqual(executed[0]["name"], "read")
+            self.assertEqual(executed[0]["state"]["status"], "error")
+            self.assertTrue(executed[0]["state"]["input"] == item["rounds"][0]["arguments"])
+            self.assertIn("permission denied", json.dumps(executed[0]["state"]["error"]).lower())
+            self.assertFalse(any(rule["action"] == "read" and rule["effect"] == "allow"
+                                 and rule["resource"] == item["rounds"][0]["arguments"]["path"]
+                                 for rule in permissions))
+            self.assertEqual([m["finish"] for m in actual["messages"] if m["type"] == "assistant"],
+                             ["tool-calls", "error"])
+        for request in self.requests:
+            self.assertTrue(json.loads(request["body_utf8"]) == request["body"])
+            self.assertEqual(int(request["headers"]["content-length"]), len(request["body_utf8"].encode()))
+            self.assertEqual((request["method"], request["path"]), ("POST", "/v1/chat/completions"))
+        execution = load("execution.json")
+        self.assertEqual(execution["exit_code"], 1)
+        self.assertFalse(execution["timed_out"])
+        self.assertEqual(execution["source_file_count"], 15759)
+        self.assertEqual(execution["candidate"], 2)
+        self.assertEqual(self.summary["deniedOrigins"], 3)
+        self.assertEqual(self.summary["deniedSensitiveRequests"], 0)
+        self.assertEqual(load("manifest.json")["missing_files"], [])
+
+
 def main():
     global CAPTURE, HARNESS, PLAN
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--capture-dir", type=Path)
     parser.add_argument("--oracles-only", action="store_true")
     parser.add_argument("--failure-evidence", action="store_true",
-                        help="Verify retained failed evidence, not coding compatibility")
+                        help="Verify selected candidate's retained failure, not coding compatibility")
     parser.add_argument("--candidate-2", action="store_true")
     args = parser.parse_args()
     if args.candidate_2:
         HARNESS = HERE / "candidate-2"
         PLAN = json.loads((HARNESS / "plan.json").read_text())
         CAPTURE = HARNESS / "fixtures"
-        if args.failure_evidence:
-            parser.error("failure-evidence is for the first candidate")
     if args.capture_dir:
         CAPTURE = args.capture_dir.resolve()
     suite = unittest.TestSuite()
     if args.failure_evidence:
-        for name in ["test_retained_rejection", "test_frozen_integrity"]:
-            suite.addTest(FailureEvidence(name))
+        if args.candidate_2:
+            cls = SecondFailureEvidence
+            names = ["test_retained_permission_rejection", "test_frozen_integrity",
+                     "test_profile_and_four_unmodified_source_schemas"]
+        else:
+            cls = FailureEvidence
+            names = ["test_retained_rejection", "test_frozen_integrity"]
+        for name in names:
+            suite.addTest(cls(name))
         suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(IndependentVerifiers))
     else:
         classes = [IndependentVerifiers] if args.oracles_only else [Coding, IndependentVerifiers]

@@ -1,0 +1,218 @@
+{
+  "repair-2": {
+    "sessionID": "ses_dc81a3bedffe3pD4fpIJEc1D8l",
+    "status": "failed",
+    "title": "Synthetic second addition repair",
+    "messages": [
+      {
+        "id": "msg_237e5c42a001wQW0MiSSarnC7V",
+        "time": {
+          "created": 1796234134599
+        },
+        "text": "TEEPORT_REPAIR2_PROMPT_CANARY: read repair-2/sum.sh, repair integer addition, and verify it.",
+        "type": "user"
+      },
+      {
+        "id": "msg_237e5c484001ziugiPX72PDVet",
+        "time": {
+          "created": 1796234134667,
+          "firstToken": 1796234134709,
+          "streamed": 1796234134722,
+          "completed": 1796234134736
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "executed": false,
+            "state": {
+              "status": "error",
+              "input": {
+                "path": "repair-2/sum.sh"
+              },
+              "error": {
+                "type": "permission.rejected",
+                "message": "Permission denied: read"
+              }
+            },
+            "time": {
+              "created": 1796234134712,
+              "ran": 1796234134720,
+              "completed": 1796234134734
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_237e5c4d7001Zxcj0I4ubffTqQ",
+        "time": {
+          "created": 1796234134746,
+          "completed": 1796234134770
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [],
+        "finish": "error",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      },
+      {
+        "id": "msg_237e5c4f6001NQsTO5B4CsIuFf",
+        "time": {
+          "created": 1796234134774
+        },
+        "type": "idle",
+        "outcome": "failed",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      }
+    ],
+    "files": {
+      "repair-2/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT2_SOURCE_CANARY\nsum() { echo \"$(($1 - $2))\"; }\n",
+      "repair-2/verify.sh": "#!/usr/bin/env bash\nset -eu\nsource ./sum.sh\n[[ \"$(sum 2 3)\" == \"5\" ]]\n[[ \"$(sum -4 9)\" == \"5\" ]]\n[[ \"$(sum 1000 -1)\" == \"999\" ]]\nprintf 'TEEPORT_REPAIR2_VERIFIED_CANARY\\n'\n"
+    }
+  },
+  "create-2": {
+    "sessionID": "ses_dc81a3b00ffenN92FeLWjYgcVe",
+    "status": "failed",
+    "title": "Synthetic second script creation",
+    "messages": [
+      {
+        "id": "msg_237e5c5020012v8mAq5onNYUd9",
+        "time": {
+          "created": 1796234134794
+        },
+        "text": "TEEPORT_CREATE2_PROMPT_CANARY: read create-2/spec.txt, write create-2/greet.sh, and verify it.",
+        "type": "user"
+      },
+      {
+        "id": "msg_237e5c50f0016L5AXdNFCnbmU2",
+        "time": {
+          "created": 1796234134801,
+          "firstToken": 1796234134812,
+          "streamed": 1796234134816,
+          "completed": 1796234134820
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000004",
+            "name": "read",
+            "executed": false,
+            "state": {
+              "status": "error",
+              "input": {
+                "path": "create-2/spec.txt"
+              },
+              "error": {
+                "type": "permission.rejected",
+                "message": "Permission denied: read"
+              }
+            },
+            "time": {
+              "created": 1796234134812,
+              "ran": 1796234134815,
+              "completed": 1796234134819
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_237e5c52a001kznfVU8GcI83Sd",
+        "time": {
+          "created": 1796234134828,
+          "completed": 1796234134836
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [],
+        "finish": "error",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      },
+      {
+        "id": "msg_237e5c536001vqda2A6arFUsmE",
+        "time": {
+          "created": 1796234134838
+        },
+        "type": "idle",
+        "outcome": "failed",
+        "error": {
+          "type": "provider.invalid-request",
+          "message": "synthetic_profile_rejected",
+          "status": 400,
+          "response": {
+            "body": "{\"error\":{\"message\":\"synthetic_profile_rejected\",\"type\":\"invalid_request_error\"}}"
+          }
+        }
+      }
+    ],
+    "files": {
+      "create-2/spec.txt": "TEEPORT_WRITE2_SPEC_CANARY\nCreate greet.sh as a Bash script printing exactly TEEPORT_NEW2_ARTIFACT_CANARY π followed by one newline.\n",
+      "create-2/verify.sh": "#!/usr/bin/env bash\nset -eu\n[[ \"$(bash ./greet.sh)\" == 'TEEPORT_NEW2_ARTIFACT_CANARY π' ]]\nprintf 'TEEPORT_CREATE2_VERIFIED_CANARY\\n'\n"
+    }
+  }
+}
