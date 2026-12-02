@@ -154,6 +154,20 @@ and zero sensitive denied requests. It did not invoke oracles. This narrows the
 failure's location, not its cause; it does not distinguish the main-session wait,
 title barrier or another serial checkpoint.
 
+At frozen `a5ee5d4`, the actual SDK VM passes: source verification takes
+48,182 ms, SDK execution 175,208 ms and oracles 865 ms. All 21 oracles and 47
+requests pass; the current codec/immutable worker accepts 42 and rejects the
+five incompatible controls. The 180-second SDK bound is unchanged. This pass
+does not explain the earlier SDK failures.
+
+The subsequent serialized combined flake fails the runtime contention test's
+`queue not reached` assertion, followed by two shutdown tests reporting
+`AlreadyRunning`. The runtime suite reports 32 passes and three failures.
+The contention helper assumes queue progress after 1,000 scheduler yields;
+the failure completes in 0.01 seconds, not at the production queue deadline.
+Test synchronization and failure cleanup require investigation. No production
+limit, singleton check or capacity assertion is waived.
+
 ## Inputs required to admit a route
 
 The [minimum profile](../design/attestation-policy.md#frozen-minimum-profile-legacy-confidential-v1)
@@ -323,8 +337,9 @@ subprocess bound, followed only on success by the unchanged 180-second SDK
 allocation and a ten-second oracle bound. The 320-second enclosing test service
 composes those stages plus ten seconds of margin; production worker, broker and
 request deadlines are unchanged. The 57 Python tests, ten Bun tests and
-independent source review pass. The recorded staged VM fails within SDK execution as
-recorded above. Safe reporting prints only fixed identifiers and numeric
+independent source review pass. Both the earlier staged SDK failures and the
+frozen `a5ee5d4` VM pass are recorded above. Safe reporting prints only fixed
+identifiers and numeric
 aggregates, never raw SDK diagnostics or conversation content. On SDK failure,
 one complete allowlisted harness record may identify its phase and error kind;
 bounded fresh partial captures provide only known-phase counts and fixed
