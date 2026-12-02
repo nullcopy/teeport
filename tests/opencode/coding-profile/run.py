@@ -41,7 +41,9 @@ def main():
     parser.add_argument("--bash", type=Path, required=True)
     parser.add_argument("--tools-path", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--candidate-2", action="store_true")
+    candidates = parser.add_mutually_exclusive_group()
+    candidates.add_argument("--candidate-2", action="store_true")
+    candidates.add_argument("--candidate-3", action="store_true")
     args = parser.parse_args()
     try:
         verification, _ = bounded(
@@ -89,12 +91,13 @@ ip link set lo up
 cd /tmp/teeport-test/project
 exec "$@"
 """
-    harness = HERE / "candidate-2" if args.candidate_2 else HERE
+    candidate = 3 if args.candidate_3 else 2 if args.candidate_2 else 1
+    harness = HERE / f"candidate-{candidate}" if candidate != 1 else HERE
     command = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--propagation", "private",
                "sh", "-c", setup, "opencode-coding", str(args.bun.resolve()), str(harness / "sdk.ts")]
     result, _ = bounded(command, cwd="/", env=environment, timeout=SDK_TIMEOUT_SECONDS, stage="sdk")
     result.update(source_file_count=15759, source_verification_elapsed_ms=verification["elapsed_ms"],
-                  candidate=2 if args.candidate_2 else 1)
+                  candidate=candidate)
     (args.output / "execution.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, sort_keys=True))
     if result["exit_code"]:
@@ -102,6 +105,8 @@ exec "$@"
     command = [sys.executable, str(HERE / "test_coding.py"), "--capture-dir", str(args.output)]
     if args.candidate_2:
         command.append("--candidate-2")
+    if args.candidate_3:
+        command.append("--candidate-3")
     checked, _ = bounded(command, timeout=ORACLE_TIMEOUT_SECONDS, stage="oracle")
     print(json.dumps({"status": "oracle_pass" if checked["exit_code"] == 0 else "oracle_failed"}))
     return 0 if checked["exit_code"] == 0 else 1

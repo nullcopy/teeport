@@ -19,6 +19,8 @@ def configuration():
     if HARNESS != HERE:
         profile = json.loads((HARNESS / "profile.json").read_text())
         result["plugins"].append("-" + profile["disable_builtin"])
+        if "permissions" in profile:
+            result["permissions"] = profile["permissions"]
     return result
 
 
@@ -84,6 +86,8 @@ class Coding(unittest.TestCase):
         schemas = json.loads((HERE.parent / "schemas.json").read_text())
         allowed = {"model", "messages", "tools", "tool_choice", "parallel_tool_calls", "stream",
                    "stream_options", "max_tokens", "temperature", "top_p", "n"}
+        if HARNESS.name == "candidate-3":
+            allowed = {"model", "messages", "tools", "stream", "stream_options", "max_tokens", "parallel_tool_calls"}
         for request in self.requests:
             body = request["body"]
             self.assertLessEqual(set(body), allowed)
@@ -96,6 +100,9 @@ class Coding(unittest.TestCase):
                 self.assertEqual(sorted(t["function"]["name"] for t in tools), ["edit", "read", "shell", "write"])
                 for tool in tools:
                     self.assertEqual(tool["type"], "function")
+                    if HARNESS.name == "candidate-3":
+                        self.assertEqual(set(tool), {"type", "function"})
+                        self.assertEqual(set(tool["function"]), {"name", "description", "parameters"})
                     self.assertTrue(tool["function"]["parameters"] == schemas[tool["function"]["name"]])
             else:
                 self.assertEqual(body["model"], "coding-title")
@@ -177,6 +184,20 @@ class Coding(unittest.TestCase):
             self.assertEqual(hashlib.sha256((CAPTURE / name).read_bytes()).hexdigest(), digest)
         for name, digest in manifest["harness_sha256"].items():
             self.assertEqual(hashlib.sha256((HARNESS / name).read_bytes()).hexdigest(), digest)
+
+    def test_third_candidate_measured_composition(self):
+        if HARNESS.name != "candidate-3" or CAPTURE != HARNESS / "fixtures":
+            return
+        outer = load("outer-execution.json")
+        self.assertEqual(outer["exit_code"], 0)
+        self.assertFalse(outer["timed_out"])
+        self.assertEqual(outer["outer_limit_seconds"], 320)
+        self.assertLess(outer["elapsed_ms"], 320000)
+        self.assertEqual([stage["stage"] for stage in outer["stages"]], ["source-verification", "sdk", "oracle"])
+        for stage, maximum in zip(outer["stages"], [120000, 180000, 10000]):
+            self.assertEqual(stage["exit_code"], 0)
+            self.assertFalse(stage["timed_out"])
+            self.assertLess(stage["elapsed_ms"], maximum)
 
 
 class FailureEvidence(Coding):
@@ -290,12 +311,16 @@ def main():
     parser.add_argument("--oracles-only", action="store_true")
     parser.add_argument("--failure-evidence", action="store_true",
                         help="Verify selected candidate's retained failure, not coding compatibility")
-    parser.add_argument("--candidate-2", action="store_true")
+    candidates = parser.add_mutually_exclusive_group()
+    candidates.add_argument("--candidate-2", action="store_true")
+    candidates.add_argument("--candidate-3", action="store_true")
     args = parser.parse_args()
-    if args.candidate_2:
-        HARNESS = HERE / "candidate-2"
+    if args.candidate_2 or args.candidate_3:
+        HARNESS = HERE / ("candidate-3" if args.candidate_3 else "candidate-2")
         PLAN = json.loads((HARNESS / "plan.json").read_text())
         CAPTURE = HARNESS / "fixtures"
+    if args.candidate_3 and args.failure_evidence:
+        parser.error("No third-candidate failure classification is preregistered")
     if args.capture_dir:
         CAPTURE = args.capture_dir.resolve()
     suite = unittest.TestSuite()

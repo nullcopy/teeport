@@ -163,3 +163,12 @@ build dependency is an environment/build blocker, not a coding-test result.
 The current static derivation builds offline and verifies both retained failures,
 the exact second-candidate declaration set and the independent Bash oracles.
 This is evidence-check success, not coding-workflow success.
+
+## Third configured candidate
+
+`candidate-3/` keeps the two failed candidate corpora unchanged. Its native
+permission resources explicitly match its new case paths and two exact verifier
+commands. The source-grounded preflight imports the pinned native policy matcher
+and shell scanner, checks 31 allow/deny decisions and records no SDK sessions or
+HTTP sends. See `candidate-3/README.md` for the rules, immutable source citations,
+preregistration and the measured 320-second parent composition.

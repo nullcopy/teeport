@@ -1,0 +1,18 @@
+{
+  "status": "pass",
+  "candidate": 3,
+  "native_policy_checks": 31,
+  "sdk_sessions": 0,
+  "http_sends": 0,
+  "source_file_count": 15759,
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "source_verification_elapsed_ms": 1519,
+  "native_policy_elapsed_ms": 338,
+  "sha256": {
+    "plan.json": "e2360a06c3099c7d55748f9175606a669f76cc02d79775b7a57cf6441f48000c",
+    "profile.json": "7a1e856eb6e7a2aca8a968dd1fbe0e8fb1c8aaf069576a95df920404e29833fd",
+    "config.ts": "739639f38ca2fcaa46c5b30e5011873092fd5c026c0898aacf68adc8374b111b",
+    "dry-policy.ts": "3a14a5add172441b9709e8893fb021395bb9713624c673ac22e97276208ace9d",
+    "../configuration.json": "47ef9f0a83ee7d775cc70513d761f5ba765ad940a86a888fde3f1f58278910bd"
+  }
+}
