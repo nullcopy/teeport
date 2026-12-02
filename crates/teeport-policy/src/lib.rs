@@ -18,6 +18,7 @@
 
 mod diagnostic;
 mod files;
+mod lifecycle;
 mod profiles;
 mod schema;
 mod timestamp;
