@@ -35,6 +35,10 @@
             "$out/bin/clock-probe"
         '';
       };
+      schemaResources = import ./nix/check-schema-resources.nix {
+        inherit pkgs rustPlatform;
+        src = pkgs.lib.cleanSource self;
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -42,10 +46,11 @@
       };
 
       checks.${system} = {
-        schema-resources = import ./nix/check-schema-resources.nix {
+        helper-sandbox = import ./nix/check-helper-sandbox.nix {
           inherit pkgs rustPlatform;
-          src = pkgs.lib.cleanSource self;
+          schemaWorkers = schemaResources.workers;
         };
+        schema-resources = schemaResources;
         clock-sandbox = import ./nix/check-clock-sandbox.nix {
           inherit pkgs;
           rustProbe = clockProbe;

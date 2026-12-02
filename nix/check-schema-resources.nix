@@ -7,8 +7,11 @@ let
     cargoLock.lockFile = ../Cargo.lock;
     cargoBuildFlags = [
       "--package=teeport-schema"
+      "--package=teeport-helper"
       "--bin=teeport-schema-worker"
+      "--bin=teeport-helper-launcher"
       "--example=resource_probe"
+      "--example=isolated_schema_probe"
     ];
     doCheck = false;
     strictDeps = true;
@@ -18,10 +21,15 @@ let
         "$out/bin/teeport-schema-worker"
       cp target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/examples/resource_probe \
         "$out/bin/resource-probe"
+      cp target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/teeport-helper-launcher \
+        "$out/bin/teeport-helper-launcher"
+      cp target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/examples/isolated_schema_probe \
+        "$out/bin/isolated-schema-probe"
     '';
   };
 in pkgs.runCommand "teeport-schema-resource-limits" {
   nativeBuildInputs = [ pkgs.python3 ];
+  passthru = { inherit workers; };
 } ''
   python3 - <<'PY'
   import signal

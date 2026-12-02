@@ -4,9 +4,13 @@
 //! instruction counts. Production admission additionally requires a qualified
 //! compiler resource reservation for the selected engine and built-in meta-schema.
 
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod isolated;
 mod json;
 mod schema;
 
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub use isolated::{IsolatedSchema, SchemaWorker};
 pub use json::{parse, JsonLimits, ParsedJson};
 pub use schema::{
     check_aggregate, preflight, BoundedValidator, Charges, PreparedSchema, SchemaLimits,
@@ -24,6 +28,8 @@ pub enum Error {
     Cycle,
     Work,
     Engine,
+    Worker,
+    Resource,
 }
 
 impl std::fmt::Display for Error {

@@ -1,6 +1,6 @@
-{ pkgs, rustPlatform }:
+{ pkgs, rustPlatform, schemaWorkers ? null }:
 let
-  # Standalone qualification closure; root workspace files remain separately owned.
+  # Minimal closure for transport and process-confinement probes.
   source = pkgs.runCommand "teeport-helper-source" { } ''
     mkdir -p "$out"
     cp -r ${../crates/teeport-helper}/. "$out/"
@@ -49,7 +49,7 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "teeport-helper-sandbox";
-  nodes.machine = { ... }: {
+  nodes.machine = { config, ... }: {
     virtualisation.memorySize = 1536;
     systemd.services.helper-sandbox-probe.serviceConfig = {
       Type = "oneshot";
@@ -88,6 +88,11 @@ pkgs.testers.runNixOSTest {
       SendSIGKILL = true;
       Environment = [ "HTTP_PROXY=synthetic-must-not-inherit" "RUST_LOG=synthetic-must-not-inherit" ];
     };
+    systemd.services.schema-supervision-probe = pkgs.lib.mkIf (schemaWorkers != null) {
+      serviceConfig = config.systemd.services.helper-sandbox-probe.serviceConfig // {
+        ExecStart = "${schemaWorkers}/bin/isolated-schema-probe ${schemaWorkers}/bin/teeport-helper-launcher ${schemaWorkers}/bin/teeport-schema-worker";
+      };
+    };
   };
   testScript = ''
     machine.start()
@@ -98,5 +103,9 @@ pkgs.testers.runNixOSTest {
     assert "SYNTHETIC_PRIVATE_WORKER_SENTINEL" not in journal
     machine.succeed("test ! -e /etc/teeport-helper-must-not-exist")
     machine.succeed("test \"$(systemctl show helper-sandbox-probe -p Result --value)\" = success")
+  '' + pkgs.lib.optionalString (schemaWorkers != null) ''
+    machine.succeed("systemctl start schema-supervision-probe.service")
+    journal = machine.succeed("journalctl -u schema-supervision-probe.service --no-pager")
+    assert "supervised cold schema compilation and validation passed" in journal
   '';
 }
