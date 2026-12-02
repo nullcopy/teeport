@@ -23,5 +23,9 @@ jobs:
           python-version: "3.13.7"
       - name: Validate design contract
         run: python scripts/check_docs.py
+      - name: Validate dependency pins
+        run: |
+          python scripts/check_dependencies.py
+          python -m unittest discover -s scripts -p 'test_*.py'
       - name: Check whitespace
         run: git diff-tree --check HEAD

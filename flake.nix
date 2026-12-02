@@ -46,6 +46,8 @@
           chmod -R u+w source
           cd source
           python3 scripts/check_docs.py
+          python3 scripts/check_dependencies.py
+          python3 -m unittest discover -s scripts -p 'test_*.py'
           touch "$out"
         '';
       };
