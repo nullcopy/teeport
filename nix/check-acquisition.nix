@@ -71,7 +71,7 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("multi-user.target")
     machine.succeed("systemctl start acquisition-tests.service")
     journal = machine.succeed("journalctl -u acquisition-tests.service --no-pager")
-    assert "18 passed; 0 failed; 0 ignored" in journal
+    assert "19 passed; 0 failed; 0 ignored" in journal
     for canary in ["ephemeral-canary-a", "ephemeral-canary-b", "error-body-canary"]:
         assert canary not in journal
     machine.succeed('test "$(systemctl show acquisition-tests -p Result --value)" = success')

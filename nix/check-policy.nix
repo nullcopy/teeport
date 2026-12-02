@@ -90,7 +90,7 @@ pkgs.testers.runNixOSTest {
   testScript = ''
     machine.start()
     machine.wait_for_unit("multi-user.target")
-    machine.succeed("test $(findmnt -n -o FSTYPE /nix/store) = overlay")
+    machine.succeed('test "$(stat -f -c %t /nix/store)" = 794c7630')
     machine.succeed("test $(stat -c %a /nix/store) = 1775")
     machine.succeed("systemctl start policy-filesystem-tests.service")
     journal = machine.succeed("journalctl -u policy-filesystem-tests.service --no-pager")

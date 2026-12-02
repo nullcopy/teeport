@@ -56,7 +56,7 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | secrecy 0.10.3 | Explicit credential/private-key exposure; D; no blanket secret `Debug`/serialization | MIT/A2 | 1.60 |
 | base64 0.22.1 | Bounded quote/evidence decoding; D | MIT/A2 | 1.48 |
 | hex 0.4.3 | Strict bounded legacy/evidence hex; D | MIT/A2 | ? |
-| url 2.5.7 | Parse/normalize configured origins; D; not by itself an SSRF filter | MIT/A2 | 1.63 |
+| url 2.5.9 | Parse/normalize configured origins; D; not by itself an SSRF filter | MIT/A2 | 1.63 |
 | thiserror 2.0.17 | Typed errors mapped to fixed sanitized codes; D | MIT/A2 | 1.61 |
 | tracing 0.1.41 | Content-free fixed events/counters; off: `std`; no automatic request/response/secret instrumentation | MIT | 1.63 |
 | tracing-subscriber 0.3.20 | Fixed allowlisted event formatting; off: `fmt,std`; no caller-controlled filter or body trace | MIT | 1.65 |
@@ -333,7 +333,7 @@ zeroize 1.8.2 b97154e67e32c85465826e8bcc1c59429aaaf107c1e4a9e53c8d8ccd5eff88d0
 secrecy 0.10.3 e891af845473308773346dc847b2c23ee78fe442e0472ac50e22a18a93d3ae5a
 base64 0.22.1 72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6
 hex 0.4.3 7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70
-url 2.5.7 08bc136a29a3d1758e07a9cca267be308aeebf5cfd5a10f3f67ab2097683ef5b
+url 2.5.9 f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a
 thiserror 2.0.17 f63587ca0f12b72a0600bcba1d40081f830876000bb46dd2337a3051618f4fc8
 tracing 0.1.41 784e0ac535deb450455cbfa28a6f0df145ea1bb7ae51b821cf5e7927fdcfbdd0
 tracing-subscriber 0.3.20 2054a14f5307d601f88daf0553e1cbf472acc4f2c51afab632431cdcd72124d5
