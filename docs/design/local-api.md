@@ -203,6 +203,7 @@ unlimited/null sentinel. Durations are positive integer milliseconds.
 | `connect_ms`, `upstream_header_ms`, `upstream_idle_ms` | 5000, 30000, 30000 |
 | `verification_ms`, `request_ms`, `release_ms`, `shutdown_ms` | 30000, 180000, 10000, 10000 |
 | `catalog_bytes`, `evidence_bytes`, `collateral_bytes` | 4194304, 8388608, 8388608 |
+| `verification_bytes`, `certificate_chain_depth` | 16777216 aggregate acquisition bytes, 8 |
 | `evidence_entries`, `evidence_cache_bytes`, `evidence_ttl_ms` | 64, 33554432, 60000 |
 | `collateral_entries`, `collateral_cache_bytes`, `collateral_ttl_ms` | 128, 67108864, 3600000 |
 | `verification_fetches`, `verification_fetch_concurrency`, `safe_fetch_attempts` | 16 per request, 4 process-wide, 2 |
@@ -238,9 +239,13 @@ Credential-dependent evidence/admission entries are keyed by a process-local
 keyed digest of the secret, never a logged or persisted identifier, plus
 route/model, protocol, policy generation, encryption-key and evidence identity.
 Partitioning must isolate account switches and simultaneous accounts; bound all
-partitions together. Expiration is the minimum of configured TTL, evidence and
-collateral expiry, policy deadline and key lifetime. No cached result can satisfy
-a fresh challenge binding unless its protocol explicitly permits that reuse.
+partitions together. Cached acquisition expiration is the minimum of configured
+TTL, evidence and collateral expiry, policy deadline and key lifetime. The
+initial profile issues a fresh challenge per request and does not reuse admission
+across requests. A separate fixed in-flight lease governs an already dispatched
+generation; the
+[policy](attestation-policy.md#cache-credentials-and-dispatch-state-machine)
+defines its validity and pre-release checks.
 Only independently validated public collateral may cross credential partitions.
 No response, prompt, transcript or conversation cache exists.
 

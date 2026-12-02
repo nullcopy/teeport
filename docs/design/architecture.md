@@ -53,7 +53,7 @@ The following names define semantic contracts, not frozen Rust signatures:
   sanitized reason codes.
 - `AdmittedRoute`: a non-publicly constructible handle binding the approved
   model/route, protocol, encryption key, policy fingerprint, evidence identity,
-  validity deadline, and required credential scope.
+  dispatch deadline, fixed in-flight lease, and required credential scope.
 - `ValidatedCompletion`: a complete decrypted and semantically validated
   assistant result. Only this type can enter the local response encoder.
 - `DiagnosticReport`: scoped findings without an `AdmittedRoute`; diagnostic
@@ -61,8 +61,12 @@ The following names define semantic contracts, not frozen Rust signatures:
 
 The production inference operation requires an `AdmittedRoute`. Only the
 policy component can construct one from valid verified evidence. The adapter
-rechecks its validity at dispatch and uses exactly its accepted key and route.
-Evidence expiry or rotation cannot silently substitute a different key.
+consumes it once at dispatch and uses exactly its accepted key and route.
+The [policy lifetime contract](attestation-policy.md#cache-credentials-and-dispatch-state-machine)
+distinguishes the 60-second dispatch window from the fixed in-flight lease.
+Required artifacts cover that lease; output release checks lease expiry, time
+health and revocation again. A valid execution does not fail merely because
+the initial dispatch window elapsed. Rotation cannot silently substitute a key.
 
 ## Request state machine
 

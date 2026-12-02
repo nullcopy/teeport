@@ -38,11 +38,14 @@ ProtectedTranscript, RequestCredential, Cancellation)`. The non-publicly
 constructible handle binds exact canonical server key bytes, route/model,
 protocol, policy fingerprint, evidence identity, expiry and credential scope.
 Only policy constructs it from independently verified evidence. Recheck all
-bindings and deadline immediately before dispatch; reconfiguration/rotation
-invalidates the handle. Never silently use a newly fetched key. An expired
-handle cannot authorize a queued send. Record a bounded generation deadline;
-policy must state whether its admission validity also bounds completion time.
-Absent that explicit rule, require validity through output release.
+bindings and the dispatch deadline immediately before its one permitted send.
+Never silently use a newly fetched key. An expired dispatch window cannot
+authorize a queued send. Apply the
+[policy's separate in-flight lease](attestation-policy.md#cache-credentials-and-dispatch-state-machine):
+all required validity bounds cover the chosen execution budget, and release
+checks that lease, trusted time and revocation. The initial challenge/dispatch
+window may elapse during a valid execution. Key observation alone is not
+revocation; the policy defines which changes invalidate an in-flight lease.
 
 The adapter returns buffered decrypted channels and public metadata to the
 codec, not client-visible strings. Only `ValidatedCompletion` enters local
@@ -86,7 +89,7 @@ is `04` is still a raw key; choose by length. Reject compressed/hybrid points,
 infinity, coordinates outside the field, and off-curve points. Header/sealing
 code receives canonical bytes, not the original JSON string.
 
-For the legacy address/nonce evidence format, the verifier must independently
+For the `legacy-address-nonce-v1` evidence format, the verifier must independently
 establish the equivalent of:
 
 ```text
@@ -94,7 +97,12 @@ address = last_20_bytes(Keccak-256(uncompressed_key[1..65]))
 REPORTDATA = address[20] || zero[12] || challenge[32]
 ```
 
-This uses Ethereum Keccak-256, not SHA3-256. The verifier must authenticate the
+This uses Ethereum Keccak-256, not SHA3-256. The policy also defines the distinct
+`legacy-address-spki-nonce-v2` binding and its attested-channel prerequisites.
+Select the route's fixed format from the
+[binding contract](attestation-policy.md#exact-legacy-binding); never try formats
+until one passes or infer them from an untrusted wrapper version.
+The verifier must authenticate the
 quote and this entire 64-byte binding, reject debug and failed/unknown required
 checks, and appraise workload/configuration under separate policy. Comparing
 `signing_address`, `nonce`, `verified`, `server_verification`, or a claimed ACI
@@ -363,21 +371,23 @@ No vectors/tests described here have run. Acceptance requires all of:
   early/repeated/missing DONE, missing/duplicate finish, post-terminal content,
   content plus `length`, truncated tag, HTTP short body, stalled EOF,
   cancellation, compression and bounded-allocation checks.
-* Stub verifier/policy fixtures prove zero inference requests on every denial
-  and exact admitted-key/header/sealing agreement on success. Race key/policy
-  rotation, expiry while queued, credential switching and cancellation.
+* Stub verifier/policy fixtures prove zero inference requests on pre-dispatch
+  denial and exact admitted-key/header/sealing agreement on success.
+  Post-dispatch expiry/revocation must cancel, suppress model content/tool
+  release and make no additional inference sends. Race key/policy rotation,
+  expiry while queued, credential switching and cancellation.
 * Separate explicitly authorized/budgeted live qualification uses only synthetic
   transcripts, current catalog candidates and independently admitted routes.
   Record exact API/source snapshot, observed channel/terminal behavior, limits,
-   costs and sanitized outcomes. Source inspection and external protocol tests
-   are not deployed legacy interoperability evidence.
+  costs and sanitized outcomes. Source inspection and external protocol tests
+  are not deployed legacy interoperability evidence.
 
 ## Sources and evidence boundaries
 
 Public sources read for this design:
 
 1. [Venice TEE/E2EE guide](https://docs.venice.ai/guides/features/tee-e2ee-models),
-   retrieved during design on the environment's 2026-12-01 date. Immutable
+   reviewed on 2026-12-01. Immutable
    source snapshot:
    [`veniceai/api-docs@78821a7168a00d87089939f8530edb8ea76379fc/guides/features/tee-e2ee-models.mdx`](https://github.com/veniceai/api-docs/blob/78821a7168a00d87089939f8530edb8ea76379fc/guides/features/tee-e2ee-models.mdx).
    Establishes documented legacy algorithms, layouts, headers, endpoints and

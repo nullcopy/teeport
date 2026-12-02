@@ -49,7 +49,9 @@ provenance tied into the new candidate bundle.
 
 - Default CI is offline, credentialless, and makes no inference calls. Fake
   transports and counters sit at the actual dispatch boundary, not merely at
-  an admission helper. Tests assert both denial and **zero inference sends**.
+   an admission helper. Pre-dispatch denials assert **zero inference sends**;
+   post-dispatch failures assert no model content/tool release, cancellation
+   and no additional inference sends.
 - Use synthetic positive and negative quote/collateral fixtures with a frozen
   verification clock inside the positive validity window. Record provenance,
   signing authority and every mutation. Expired saved fixtures can pass a
@@ -107,12 +109,19 @@ unknowns remain visible in diagnostics and approval records.
 
 At dispatch, expire admission and rotate route/model/key/policy/credential scope
 individually. Replay a stale evidence/cache entry and expire collateral before
-dispatch. Assert invalidation and zero inference sends for **every** denial
+dispatch. Assert invalidation and zero inference sends for every pre-dispatch denial
 case in V02–V04, including diagnostic-only results. Assert normal approved
 fixture dispatch also works: always-deny is not a successful functional test.
 Independently review provenance of approved measurements/configuration. A local
 allowlist can select independently established evidence, not make absent
 bindings or CPU/GPU relationships true.
+
+After a valid dispatch, expire the in-flight lease, invalidate clock health,
+advance the policy floor or revoke the accepted key. Assert cancellation,
+suppressed content/tool output and no further inference sends. A generation
+within its fixed lease must not fail solely because the initial dispatch window
+has elapsed. Test same-epoch/different-digest policy substitution separately
+from decreasing-epoch rollback, including missing or unreadable floor records.
 
 ### V04 — Required GPU evidence
 

@@ -17,6 +17,7 @@ teeport --version
 teeport serve --config PATH
 teeport check-config --config PATH
 teeport diagnose --config PATH [--model ALIAS] [--network] [--format json|text]
+teeport advance-policy-floor --config PATH
 ```
 
 No command accepts a key or conversation as an argument, environment setting or
@@ -26,6 +27,11 @@ files. `serve` starts no listener until all config is validated.
 `check-config` parses limits, URLs, policy structure and local public files
 offline, without binding sockets, reading user credentials or contacting DNS.
 It validates structure, not evidence authenticity or route admission.
+
+`advance-policy-floor` is a root-only, offline deployment operation. It validates
+the production policy's exact-byte digest and advances the root-owned epoch/digest
+record described below; it never starts a listener or performs inference.
+The unprivileged daemon cannot invoke a privileged update or write that record.
 
 `diagnose` is offline by default. `--network` permits bounded public
 DNS/TLS/collateral/verifier checks under production origin policy, but never
@@ -57,6 +63,9 @@ Top-level schema:
 | `schema_version` | Integer, required exactly 1 |
 | `listen` | Nonempty unique numeric socket-address array, default `["127.0.0.1:8787"]` |
 | `policy_file` | Required absolute public policy-file path |
+| `policy_sha256` | Required lowercase nonzero 64-hex SHA-256 of the exact installed policy bytes |
+| `policy_epoch_floor_file` | Absolute public root-owned record path, default `/var/lib/teeport-policy/floor.json` |
+| `clock_health` | Exact supported value `linux-adjtimex`, default; no disabled/permissive mode |
 | `routes` | Array of reviewed public route records, default `[]` |
 | `limits` | Typed integer table, defaults from [local API](local-api.md#finite-limits) |
 | `memory_budget_bytes` | Positive integer, default 2147483648 |
@@ -80,12 +89,17 @@ security/policy contract, not this module's arbitrary settings. Implementations
 must not introduce a permissive `extraConfig`, raw upstream headers, arbitrary
 URL override or `skipVerification` escape hatch.
 
-Example bootstrap TOML (no approved route or credentials):
+Inert TOML template (no approved route or credentials). Replace the explicit
+digest placeholder with the exact installed production policy digest; this
+template deliberately does not pass production validation:
 
 ```toml
 schema_version = 1
 listen = ["127.0.0.1:8787", "[::1]:8787"]
 policy_file = "/etc/teeport/policy.json"
+policy_sha256 = "REPLACE_WITH_EXACT_POLICY_SHA256"
+policy_epoch_floor_file = "/var/lib/teeport-policy/floor.json"
+clock_health = "linux-adjtimex"
 routes = []
 memory_budget_bytes = 2147483648
 memory_headroom_bytes = 536870912
@@ -119,6 +133,7 @@ attestation dependencies remain pinned and unmodified.
 | `package` | `package` | Flake Teeport package |
 | `settings.listen` | `listOf str` | `["127.0.0.1:8787"]`, runtime numeric-loopback validation |
 | `settings.policyFile` | `path` | Required when enabled; public immutable policy only |
+| `settings.policyEpochFloorFile` | Absolute-path `str` | `/var/lib/teeport-policy/floor.json`; deployment-owned persistent public state, not copied into the store |
 | `settings.routes` | `listOf` closed route submodule | `[]`; fields map exactly from TOML schema above, using snake_case route keys |
 | `settings.limits` | Closed submodule of integers | Defaults from local API; positive except nonnegative queue |
 | `settings.memoryBudgetBytes` | Positive integer | 2147483648 |
@@ -129,8 +144,10 @@ attestation dependencies remain pinned and unmodified.
 | `resources.limitNOFILE` | Positive integer | 1024 |
 | `resources.cpuQuotaPercent` | Positive integer | 200 |
 
-Module generation converts the documented camelCase module keys to TOML keys
-and includes `schema_version=1`. No caller credential option exists.
+Module generation converts the documented camelCase module keys to TOML keys,
+includes `schema_version=1`, fixes `clock_health="linux-adjtimex"`, and computes
+`policy_sha256` from the exact `policyFile` bytes. No digest override or caller
+credential option exists.
 Assert memoryBudgetBytes <= memoryMax, memoryHigh < memoryMax and that limits'
 checked reservation plus headroom fits memoryBudgetBytes. CPU quotas constrain
 throughput; deadline expiry under throttling must still fail closed.
@@ -158,7 +175,9 @@ Credential-free bootstrap NixOS example:
 `reviewed-policy.json` is a separately validated public policy input, not a
 credential or self-published workload approval. Its presence in the Nix store
 is acceptable; secrets, secret paths and generated credential substitutions
-are not. The example intentionally cannot demonstrate admitted inference.
+are not. The policy must be a reviewed production policy; a design fixture is
+not accepted by `serve`. An empty local `routes` selection disables inference
+even with a valid production policy and cannot demonstrate a functional release.
 
 ## Service confinement
 
@@ -167,18 +186,27 @@ Generate `teeport.service` with offline `ExecStartPre=teeport check-config`,
 `UMask=0077`, `NoNewPrivileges=true`, empty capability bounding and ambient sets,
 `ProtectSystem=strict`, `ProtectHome=true`, `PrivateTmp=true`,
 `PrivateDevices=true`, `ProtectKernelTunables=true`, `ProtectKernelModules=true`,
-`ProtectKernelLogs=true`, `ProtectControlGroups=true`, `ProtectClock=true`,
+`ProtectKernelLogs=true`, `ProtectControlGroups=true`,
 `RestrictSUIDSGID=true`, `RestrictRealtime=true`, `LockPersonality=true`,
 `MemoryDenyWriteExecute=true`, `RestrictNamespaces=true` and
 `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`.
-Use a tested `SystemCallFilter=@system-service` with only documented
+Use a tested `SystemCallFilter=@system-service adjtimex` with only documented
 dependency-required adjustments; VM tests must validate verifier subprocesses,
 threading, DNS and TLS rather than blindly adding syscall exceptions.
+The daemon needs the `adjtimex(modes=0)` clock-health query. Do not use the
+`ProtectClock` shortcut, which blocks that syscall together with clock setters.
+The empty capability sets deny `CAP_SYS_TIME`, so kernel-enforced time changes
+remain forbidden; explicitly deny `clock_settime`, `clock_settime64`,
+`settimeofday`, `clock_adjtime` and `clock_adjtime64`, and keep RTC devices hidden.
+No code path requests a nonzero `adjtimex` mode. VM checks must prove the read-only
+query works and attempts to adjust host time fail. This behavior is source-visible
+in systemd's [clock syscall group](https://github.com/systemd/systemd/blob/v257/src/shared/seccomp-util.c#L437-L447);
+qualify it against the pinned deployment systemd version.
 No raw socket, host device, SGX/TDX device or privileged local attestation access
 is required for remote quote verification.
 
-No StateDirectory, CacheDirectory, home, persistent writable application path,
-credential loader or environment secret is needed. If dependencies require
+The daemon has no StateDirectory, CacheDirectory, home, persistent writable
+application path, credential loader or environment secret. If dependencies require
 scratch space it is bounded private volatile memory/filesystem space, never
 prompt/key persistence; validate that libraries do not create caches/crash dumps.
 Use `LimitCORE=0`, system coredump policy that does not collect this unit, bounded
@@ -248,6 +276,24 @@ remain stopped. NixOS generation rollback therefore requires policy review and
 may restore only the executable, not superseded authorization. Precise policy
 provenance/revocation mechanisms are owned by the security contract; absent
 those controls, rollback qualification is blocked.
+
+The module installs a separate root-owned oneshot `teeport-policy-floor.service`,
+required before the daemon, running `teeport advance-policy-floor` with the
+generated public configuration. Its persistent `StateDirectory=teeport-policy`
+contains only the public floor record, never credentials or conversations.
+The record is closed JSON with `schema_version:1`, positive integer `epoch`, and
+`policy_sha256` (64 lowercase hex). Updating it requires a trusted regular file,
+root ownership, no group/other write permission, symlink-safe file operations,
+exclusive locking, and durable atomic replacement.
+
+An absent record can be initialized only by this root-owned deployment operation.
+Lower epochs fail; the same epoch with a different policy digest fails; a higher
+reviewed epoch atomically advances both fields. Software rollback cannot lower
+it. `serve` requires its policy epoch and exact-byte digest to match the current
+record at startup, dispatch and release. Missing, malformed, changed or unreadable
+state denies/cancels inference; it is never repaired by the daemon.
+The updater has no network access. Tests cover concurrent updates, symlinks,
+permission errors, interrupted replacement, same-epoch substitution and rollback.
 
 ## Build, development and verification
 

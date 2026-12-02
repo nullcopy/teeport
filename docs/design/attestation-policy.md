@@ -182,9 +182,10 @@ or the underlying identity link is unavailable, deny `binding_missing`.
 ## Policy provenance, time and revocation
 
 Policy is administrator-controlled, credential-free, versioned data distributed
-with a reviewed Teeport release/Nix closure. The trusted launcher supplies an
-expected SHA-256 of the exact policy bytes and a minimum policy epoch outside
-provider control. Files must not be writable by the service account or callers.
+with a reviewed Teeport release/Nix closure. Configuration supplies the expected
+SHA-256 of the exact policy bytes. A root-owned persistent epoch/digest record,
+outside rollbackable application generations and provider control, must match
+that policy. Files must not be writable by the service account or callers.
 This is the minimum authenticated distribution mechanism; a future remote policy
 feed must use signed envelopes under offline administrator roots, not HTTPS
 alone. No trust-on-first-use or automatic measurement/model enrollment exists.
@@ -196,8 +197,8 @@ independent workload approval. Review plaintext export/logging, mutable images,
 secret provisioning, Host-dependent routing and every onward plaintext hop.
 The inspected Phala-direct documentation notes compose integrity without image
 pinning and exported logs; those are review findings, not approved behavior.
-The observed gateway uses dstack 0.5.15 according to the referenced spike;
-do not infer newer boot-event support from newer documentation.
+Establish boot-event support from the exact admitted OS and verifier revisions,
+not a different release's documentation.
 
 Use administrator-trusted host UTC synchronized before admission, with at most
 30 s estimated uncertainty. Provider timestamps/HTTP Date cannot set trusted
@@ -206,8 +207,17 @@ fit inside it. For maximum age, use the worst-case age. No positive expiry grace
 is allowed. Use monotonic elapsed time for challenge/cache deadlines; wall-clock
 rollback or unexplained wall/monotonic divergence greater than 30 s invalidates
 all admissions until clock health is restored. After suspend, reappraise time
-and evidence. The deployment must expose a trustworthy clock-health signal;
-mere `SystemTime::now()` is not proof of synchronization.
+and evidence. The initial Linux implementation queries `adjtimex` with `modes=0`
+through the pinned system-call wrapper. Reject a failed query, `TIME_ERROR`,
+`STA_UNSYNC`, `STA_CLOCKERR`, negative/overflowed `maxerror`, or uncertainty above
+the profile bound. Conservatively include the query's sampling interval with
+the kernel's microsecond `maxerror`. Compare UTC with monotonic and boot-time
+elapsed clocks to detect jumps and suspend; query again at admission, dispatch
+and release. The trusted host administrator must configure a functioning
+time-sync service. This trusts host clock discipline, not a provider timestamp,
+and does not claim cryptographic authentication of NTP. `SystemTime::now()` alone
+is insufficient. The read-only syscall permission is specified in
+[operations](operations.md#service-confinement).
 
 Only `UpToDate` is allowed for all applicable Intel TCB/QE/module status.
 `OutOfDate`, `ConfigurationNeeded`, `SWHardeningNeeded`, combined variants,
@@ -224,13 +234,12 @@ fresh required revocation data at its deadline denies; do not use stale-on-error
 
 Policy epochs increase monotonically. Changing roots, verifier, measurements,
 route mapping, bindings or required properties requires a reviewed new epoch.
-Maintain a root-owned minimum epoch in deployment configuration outside daemon
-cache; deploying an older closure must not roll this floor back. The immutable
-public `policy_file` and separate deployment-owned revocation floor are sufficient;
-the daemon needs no persistent state or `StateDirectory`. The trusted launcher
-must supply the current floor on each start, including after a software rollback.
-Intentional
-software rollback uses a new epoch reapproving reviewed older artifacts; never
+Maintain the root-owned epoch/digest record using the offline deployment updater
+in [operations](operations.md#lifecycle-and-recovery-runbook). Lower epochs and
+same-epoch/different-digest substitutions fail. Startup, dispatch and release
+require an exact match with that record; a missing or unreadable record fails.
+The daemon cannot write or initialize it and has no persistent writable state.
+Intentional software rollback uses a new epoch reapproving reviewed older artifacts; never
 resurrect known-revoked identities. A revocation update removes routes/keys/
 workloads and increments a process admission generation atomically. All affected
 handles and cache entries expire immediately; queued work must reappraise.
@@ -241,8 +250,11 @@ restore an earlier epoch; invalid startup policy prevents serving.
 ## Example policy data and strict schema
 
 The following is a **non-admitting, syntactically concrete design fixture**.
-There are no sample live measurements or implicit approved routes. Startup in
-diagnostic mode may load it; production readiness and ATT-08 must reject it.
+There are no sample live measurements or implicit approved routes. Offline
+diagnostics may parse it, but `serve` must reject a `design-fixture` policy and
+it cannot satisfy ATT-08. A valid production policy may have an empty local
+active-route selection in daemon configuration; readiness then means initialized
+resources, not usable inference.
 The zero digest identifies a fixture only and is prohibited in production.
 
 ```json
@@ -270,7 +282,7 @@ The zero digest identifies a fixture only and is prohibited in production.
     "fetch_seconds": 20,
     "total_verification_seconds": 30,
     "fetches": 16,
-    "safe_get_retries": 2
+    "safe_fetch_attempts": 2
   },
   "intel": {"tee": "tdx", "tcb_statuses": ["UpToDate"], "debug": false},
   "gpu": {
@@ -295,14 +307,14 @@ validation are required before implementation qualification:
 
 | Record | Fields and validation |
 | --- | --- |
-| Root | Exact `schema`, `profile`; positive u64 `epoch` ≥ trusted floor; `purpose` is `production` or `design-fixture`; `not_before` and `expires_at` are UTC RFC3339 whole-second timestamps, ordered with lifetime ≤31 days and valid under trusted time; provenance/limits/intel/gpu as above; `network_profiles`, `verifier_profiles`, `workloads`, `routes` are unique-ID arrays |
+| Root | Exact `schema`, `profile`; positive u64 `epoch`; `serve` requires epoch and exact-byte digest to match the deployment floor record, while the offline updater permits only increasing epochs or an identical epoch/digest; `purpose` is `production` or `design-fixture`; `not_before` and `expires_at` are UTC RFC3339 whole-second timestamps, ordered with lifetime ≤31 days and valid under trusted time; provenance/limits/intel/gpu as above; `network_profiles`, `verifier_profiles`, `workloads`, `routes` are unique-ID arrays |
 | Provenance | `approval_sha256`: lowercase 64-hex, nonzero in production; nonempty unique `reviewers`: bounded printable identifiers; approval artifact is independently reviewed, not an endpoint URL |
-| Limits | Positive bounded integers except `safe_get_retries` may be zero; no floats/coercions; challenge/admission ≤60 s, execution ≤180 s, collateral cache ≤3600 s, uncertainty ≤30 s; evidence/collateral object ≤8 MiB; evidence entries ≤64, collateral entries ≤256, per fetch ≤20 s, total verification ≤30 s, fetch attempts ≤16, safe GET retries ≤2; reductions allowed, infinity/overflow rejected |
+| Limits | Positive bounded integers; no floats/coercions; challenge/admission ≤60 s, execution ≤180 s, collateral cache ≤3600 s, uncertainty ≤30 s; evidence/collateral object ≤8 MiB; evidence entries ≤64, collateral entries ≤256, per fetch ≤20 s, total verification ≤30 s, aggregate fetch attempts ≤16, `safe_fetch_attempts` ≤2 including the first send; reductions allowed, infinity/overflow rejected |
 | Intel/GPU | Exact minimum values above; broader statuses, debug true, GPU optional or weaker relationship are schema errors for this profile |
 | Network | `id`, `role` (`venice`, `collateral`, `nvidia`, `worker`), `origin` (exact HTTPS host/port 443), `paths` (nonempty exact paths/templates with typed bounded substitutions), `trust_bundle_sha256`; no URL credentials/fragment/query wildcards, no role mixing |
-| Verifier | `id`, `kind` (`intel-local`, `nvidia-helper`), `artifact_sha256`, `format_version`, `trust_bundle_sha256`, `claim_mapping_sha256`, `network_ids`; helper additionally `executable` (absolute immutable store path), `ipc_version`; all digests nonzero; paths are trusted local config, never evidence-controlled |
+| Verifier | `id`, `kind` (`intel-local`, `measured-boot-helper`, `nvidia-helper`), `artifact_sha256`, `format_version`, `trust_bundle_sha256`, `claim_mapping_sha256`, `network_ids`; helpers additionally `executable` (absolute immutable store path), `ipc_version`; measured-boot helper has no runtime network IDs; all digests nonzero; paths are trusted local config, never evidence-controlled |
 | Workload | `id`, `approval_sha256`, `source_revision`, `os_image_sha256`, `compose_sha256`, nonempty `container_image_sha256s`, `measurement_profile_sha256`, `key_custody_profile_sha256`, `serving_path_profile_sha256`; measurement profile fixes quote fields, OS/event replay, expected GPU count/identity-binding method and allowed KMS roots; no mutable tags or wildcard measurements |
-| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; referenced IDs must exist and match roles; no empty workload list |
+| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; referenced IDs must exist and match roles; no empty workload list |
 | Route properties | `required_properties` must include `cpu`, `key_nonce`, `workload`, `gpu_state`, `cpu_gpu_relationship`, `confidential_serving_path`; only permitted unknowns are `exact_weights`, `per_request_gpu_execution`, `post_observation_runtime_continuity`, `legacy_authenticated_exchange`; required and unknown sets must not overlap |
 
 All identifiers are 1–128 ASCII letters/digits/`._-`, except local paths and
@@ -407,7 +419,7 @@ resolved addresses while keeping TLS hostname verification. Path/template
 parameters are typed and percent-encoded, not concatenated arbitrary URLs.
 Bound fetch attempts to 16 per appraisal (including retries), concurrent fetches
 to 4, certificate-chain depth to 8 and total evidence/collateral data to 16 MiB.
-At most two retries are allowed only for safe evidence/collateral GET transport
+At most two total attempts (one retry) are allowed only for safe evidence/collateral GET transport
 failures or transient availability responses within the same 30-second
 verification deadline; authenticity, binding or policy failures are not retried
 into success. Non-idempotent verifier operations require their own explicit
@@ -432,8 +444,11 @@ pass/fail/unknown statuses, not untrusted free-form verifier strings.
 
 ## Required adversarial acceptance tests
 
-These are specified tests, not completed evidence. Each denial test instruments
-the inference client and asserts **zero inference sends**.
+These are specified tests, not completed evidence. Pre-dispatch denials instrument
+the inference client and assert **zero inference sends**. Post-dispatch expiry,
+revocation and cancellation assert no model content/tool release, prompt local
+cancellation and no additional inference sends. They cannot undo a legitimate
+initial dispatch or establish remote cancellation.
 
 | Test | Required result | Requirement IDs |
 | --- | --- | --- |
@@ -455,12 +470,6 @@ the inference client and asserts **zero inference sends**.
 | SEC-16 | One explicitly approved live route establishes every required scope/property with synthetic data under separate authorization; absent/unrun evidence blocks release, not a “functional deny-all MVP” | ATT-08, TOOL-04, QUAL-02, QUAL-03 |
 
 ## Current validation gate
-
-The referenced native CPU spike verified a fresh Intel quote with
-`@phala/dcap-qvl 0.7.3` and native canonical keyset. It did not qualify this Rust
-dependency set, replay the historical CRL regressions, validate the complete GPU/
-serving relationship or approve a Venice legacy model route. Its v2.1 transport
-failure is not a general legacy rejection.
 
 Before enrolling any production route: select its exact legacy format; obtain
 independent workload/custody/serving-path approval; verify current CPU and all
