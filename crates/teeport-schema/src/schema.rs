@@ -195,7 +195,9 @@ struct Node<'a> {
 
 struct Graph<'a> {
     nodes: Vec<Node<'a>>,
-    paths: BTreeMap<String, usize>,
+    // Identity of physical Value nodes, not duplicated JSON pointer prefixes.
+    // The immutable ParsedJson tree outlives this graph.
+    identities: BTreeMap<usize, usize>,
     definitions: Vec<usize>,
     refs: usize,
     limits: SchemaLimits,
@@ -224,12 +226,12 @@ pub fn preflight(input: &[u8], limits: SchemaLimits) -> Result<PreparedSchema, E
     let charges = {
         let mut graph = Graph {
             nodes: Vec::new(),
-            paths: BTreeMap::new(),
+            identities: BTreeMap::new(),
             definitions: Vec::new(),
             refs: 0,
             limits,
         };
-        graph.collect(json.value(), String::new(), 1)?;
+        graph.collect(json.value(), 1)?;
         graph.resolve()?;
         graph.root_object()?;
         let mut memo = vec![None; graph.nodes.len()];
@@ -272,10 +274,6 @@ pub fn check_aggregate(schemas: &[PreparedSchema], node_limit: u64) -> Result<()
     Ok(())
 }
 
-fn escape(name: &str) -> String {
-    name.replace('~', "~0").replace('/', "~1")
-}
-
 fn value_nodes(value: &Value) -> u64 {
     1 + match value {
         Value::Array(a) => a.iter().map(value_nodes).sum::<u64>(),
@@ -305,7 +303,7 @@ fn primitive(value: &Value) -> bool {
 }
 
 impl<'a> Graph<'a> {
-    fn collect(&mut self, value: &'a Value, path: String, depth: usize) -> Result<usize, Error> {
+    fn collect(&mut self, value: &'a Value, depth: usize) -> Result<usize, Error> {
         if depth > self.limits.depth {
             return Err(Error::Limit);
         }
@@ -313,7 +311,8 @@ impl<'a> Graph<'a> {
             return Err(Error::Schema);
         }
         let id = self.nodes.len();
-        self.paths.insert(path.clone(), id);
+        self.identities
+            .insert(std::ptr::from_ref(value) as usize, id);
         self.nodes.push(Node {
             value,
             own: Charges {
@@ -330,7 +329,6 @@ impl<'a> Graph<'a> {
         };
         self.nodes[id].own.keywords = object.len() as u64;
         for (key, child) in object {
-            let child_path = format!("{path}/{}", escape(key));
             match key.as_str() {
                 "$schema" if child.as_str() == Some(DIALECT) => {}
                 "title" | "description" if child.is_string() => {}
@@ -381,12 +379,8 @@ impl<'a> Graph<'a> {
                     if key == "properties" {
                         self.nodes[id].own.names += entries.len() as u64;
                     }
-                    for (name, schema) in entries {
-                        let target = self.collect(
-                            schema,
-                            format!("{child_path}/{}", escape(name)),
-                            depth + 1,
-                        )?;
+                    for schema in entries.values() {
+                        let target = self.collect(schema, depth + 1)?;
                         if key == "$defs" {
                             self.definitions.push(target);
                         } else {
@@ -402,14 +396,13 @@ impl<'a> Graph<'a> {
                     if key == "allOf" && children.len() > 1 {
                         self.nodes[id].merges_names = true;
                     }
-                    for (index, schema) in children.iter().enumerate() {
-                        let target =
-                            self.collect(schema, format!("{child_path}/{index}"), depth + 1)?;
+                    for schema in children {
+                        let target = self.collect(schema, depth + 1)?;
                         self.nodes[id].children.push((target, false));
                     }
                 }
                 "not" | "items" | "additionalProperties" => {
-                    let target = self.collect(child, child_path, depth + 1)?;
+                    let target = self.collect(child, depth + 1)?;
                     self.nodes[id].children.push((target, false));
                 }
                 "$ref" => {
@@ -469,27 +462,28 @@ impl<'a> Graph<'a> {
             if reference != "#" && !reference.starts_with("#/") || reference.contains('%') {
                 return Err(Error::Reference);
             }
-            let mut path = String::new();
             if reference != "#" {
                 for encoded in reference[2..].split('/') {
-                    let mut decoded = String::new();
                     let mut chars = encoded.chars();
                     while let Some(c) = chars.next() {
                         if c != '~' {
-                            decoded.push(c);
                             continue;
                         }
-                        decoded.push(match chars.next() {
-                            Some('0') => '~',
-                            Some('1') => '/',
+                        match chars.next() {
+                            Some('0' | '1') => {}
                             _ => return Err(Error::Reference),
-                        });
+                        }
                     }
-                    path.push('/');
-                    path.push_str(&escape(&decoded));
                 }
             }
-            let target = *self.paths.get(&path).ok_or(Error::Reference)?;
+            let value = self.nodes[0]
+                .value
+                .pointer(&reference[1..])
+                .ok_or(Error::Reference)?;
+            let target = *self
+                .identities
+                .get(&(std::ptr::from_ref(value) as usize))
+                .ok_or(Error::Reference)?;
             self.nodes[id].children.push((target, true));
         }
         Ok(())

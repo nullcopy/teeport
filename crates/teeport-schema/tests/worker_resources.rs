@@ -83,6 +83,22 @@ fn cold_meta_schema_and_first_use_optimization_run_under_hard_limits() {
         "{}".to_owned(),
         true,
     ));
+    // Long common pointer prefixes must not be stored once per descendant.
+    // The input remains below 64 KiB and 1024 physical values.
+    let mut nested = format!(
+        r#"{{"$defs":{{{}}}}}"#,
+        (0..500)
+            .map(|i| format!(r#""d{i}":true"#))
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let name = "/".repeat(8192);
+    for _ in 0..7 {
+        nested = format!(r#"{{"properties":{{"{name}":{nested}}}}}"#);
+    }
+    let long_prefix_schema = format!(r#"{{"type":"object","allOf":[{nested}]}}"#);
+    assert!(long_prefix_schema.len() < 65536);
+    cases.push((long_prefix_schema, "{}".to_owned(), true));
     // Distinct long common-prefix names exercise linear name insertion and
     // hashing; required-name overflow causes the optimization's fallback path.
     for names in [8, 64, 70] {
