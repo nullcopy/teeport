@@ -20,8 +20,10 @@ origin. Hardware attestation does not repair these protocol limitations.
 
 ## Design
 
-- [Requirements](docs/design/requirements.md)
-- [Architecture](docs/design/architecture.md)
+- [Design contract](docs/design/README.md)
+- [Requirements](docs/design/requirements.md) and [architecture](docs/design/architecture.md)
+- [Acceptance rubric](docs/design/acceptance.md)
+- [Delegated execution plan](docs/design/execution.md)
 
 The MVP targets Rust, OpenCode V2, Venice's documented legacy protocol, and
 NixOS deployment. Required evidence failures must stop inference. Supported
@@ -40,6 +42,9 @@ teeport/
 ```
 
 Run repository commands from `main/` or another branch worktree.
+
+See [Contributing](CONTRIBUTING.md) for task ownership and documentation checks.
+The Rust workspace is a scaffold; it does not yet contain buildable crates.
 
 ## License
 
