@@ -124,9 +124,15 @@ interfaces and independently verified CPU claims remains unqualified.
 Two synthetic API/rejection tests exercise selected dcap-qvl 0.7.1; they do not
 qualify positive hardware evidence or the required CRL regression corpus.
 
-The selected NVIDIA SDK exposes supplied-evidence APIs without local GPU
-collection. Its native build, authenticated CC-mode/DevTools mapping, zero-leeway
-validity checks, bounded transport and private IPC remain unqualified.
+The selected NVIDIA SDK builds unmodified with a frozen native/Rust closure.
+The integrated native probe passes 65 checks, four inventory tests, and the
+mandatory helper-containment VM without GPU access or network syscalls.
+It uses a frozen historical GPU signature fixture and ephemeral JWT primitive
+signers, not positive NVIDIA appraisal evidence. Expiry equality and missing
+OCSP booleans require explicit policy rejection. Authenticated CC-mode/DevTools
+mapping, positive historical authentication, revocation/RIM coverage and bounded
+acquisition remain unqualified; see
+[NVAT qualification](../../nix/nvat/qualification.md).
 
 ### Offline resource and helper boundary
 

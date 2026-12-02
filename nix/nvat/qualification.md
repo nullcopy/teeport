@@ -14,6 +14,10 @@
 | Unmodified launcher compatibility | Passed with AS=1 GiB, CPU=10 s, NOFILE=64, CORE=0, no-new-privileges, closed ambient FDs and stripped environment |
 | NixOS systemd containment VM | Passed with PrivateNetwork/PrivateDevices, read-only filesystem, empty capabilities, cgroup limits and the unchanged launcher syscall filter |
 
+The integrated flake checks reproduce the native probe, inventory and
+containment VM using the packaged schema/helper launcher. These are component
+checks, not a production GPU-appraisal service.
+
 The probe exercises malformed JSON, wrong supplied nonce, empty device sets,
 five synthetic malformed reports, an official frozen historical GPU signature
 and its one-byte signature mutation, zero-leeway expired/future JWT failures,
@@ -57,7 +61,7 @@ presence/time/transport policy.
   `/nix/store/lql1drfg7rgk9afdqbipy4828h7ygqlp-teeport-nvat-native-negative-tests-2.1.0`.
 * Private framed probe SHA-256:
   `3d89580efc806a7dcd2b6d52d8d6571821ab1a888c1b129b2253f30350d16968`.
-* Parent launcher: Teeport `eac515cba3fc201fd7304e7048fe876c85fb4c03`,
+* Launcher: Teeport `eac515cba3fc201fd7304e7048fe876c85fb4c03`,
   source SHA-256 `553ebcfd0fe98ee7b08997a9ca77197e2aed3fe4944667adc35c5000060218ad`,
   binary SHA-256 `a3a698148e7437e8526e7a41b147f17bc93b311b23294045150a934ac7f064d9`.
 * Passing VM output:
@@ -67,22 +71,19 @@ The Nix native library was independently built by two derivations with identical
 library bytes. This does not claim reproducibility of every tool or NAR in the
 complete closure. Its ELF dependencies are ZLIB, libstdc++/libgcc and glibc
 components, not host OpenSSL/curl/xmlsec/NVML. The cryptographic/attestation
-dependency sources and registry checksums are frozen in the owned manifests;
+dependency sources and registry checksums are frozen in the manifests;
 compiler/ZLIB/system closure comes from the existing flake lock.
 
-## Commands and retained content-free logs
+## Reproduction
 
 ```sh
 nix develop --command python3 nix/nvat/prefetch.py \
-  --output /tmp/opencode/teeport-nvat-native/verified-archives.json
+  --output "$TMPDIR/nvat-source-paths.json"
 nix develop --command python3 -m unittest discover \
   -s tests/nvat -p 'test_*.py'
-nix build --impure --no-link --print-out-paths \
-  --file nix/nvat/standalone.nix
-nix build --impure --no-link --print-out-paths \
-  --file nix/nvat/standalone.nix --arg containment true \
-  --argstr launcher \
-  /nix/store/agn1abnlzpqym8gr4fapspv70h8vnvnv-teeport-helper-launcher-eac515c/bin/teeport-helper-launcher
+nix build .#checks.x86_64-linux.nvat-inventory \
+  .#checks.x86_64-linux.nvat-native .#checks.x86_64-linux.nvat-containment \
+  --no-update-lock-file --no-link --print-build-logs
 ```
 
 The explicit native environment and ExternalProject command are in
@@ -90,15 +91,12 @@ The explicit native environment and ExternalProject command are in
 
 ```sh
 python3 tests/nvat/run-native-probe.py \
-  --work /tmp/opencode/teeport-nvat-native/build-attempt-1
+  --work "$TMPDIR/nvat-native-fresh"
 ```
 
-Logs under `/tmp/opencode/teeport-nvat-native/`:
-`native-build-final.log`, `native-install.log`, `native-probe-full.log`,
-`build-attempt-1/native-probe.trace`, `nix-native-check-qualified.log`,
-`nix-containment-closure.log`, `containment-vm-qualified.log`,
-`native-runtime-closure.json`. These contain public build identities or
-content-free test results, not live evidence or service responses.
+The check output contains build identities and content-free test results,
+not live evidence or service responses. The native check retains
+`native-probe.log` and `trace-summary` in its Nix output.
 
 The VM reports:
 
@@ -108,7 +106,7 @@ native SDK supplied-evidence compatibility passed; checks=65 admission=false
 
 It also rejects empty, truncated, oversized and trailing-byte request frames
 without any response or diagnostic bytes. No ioctl, io_uring, signal, namespace,
-group-change or NVML exception is added to the parent launcher. This checks
+group-change or NVML exception is added to the launcher. This checks
 actual supplied-evidence SDK and Regorus compatibility, not just a generic
 transport/cache fixture. The fixed-operation worker is a negative qualification
 probe, not a production appraisal helper or claim-authentication service.

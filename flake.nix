@@ -39,6 +39,8 @@
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
       };
+      nvatNative = import ./nix/nvat { inherit pkgs rustPlatform toolchain; };
+      nvatCheck = import ./nix/nvat/check.nix { inherit pkgs; native = nvatNative; };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -46,6 +48,20 @@
       };
 
       checks.${system} = {
+        nvat-native = nvatCheck;
+        nvat-containment = import ./nix/nvat/check-containment.nix {
+          inherit pkgs;
+          nativeCheck = nvatCheck;
+          launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+        };
+        nvat-inventory = pkgs.runCommand "teeport-nvat-inventory" {
+          nativeBuildInputs = [ pkgs.python3 ];
+          src = pkgs.lib.cleanSource self;
+        } ''
+          cd "$src"
+          python3 -m unittest discover -s tests/nvat -p 'test_*.py'
+          touch "$out"
+        '';
         helper-sandbox = import ./nix/check-helper-sandbox.nix {
           inherit pkgs rustPlatform;
           schemaWorkers = schemaResources.workers;

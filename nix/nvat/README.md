@@ -7,7 +7,7 @@ Tag names record provenance only; downloads use peeled immutable commits.
 
 ```sh
 nix develop --command python3 nix/nvat/prefetch.py \
-  --output /tmp/opencode/nvat-source-paths.json
+  --output "$TMPDIR/nvat-source-paths.json"
 ```
 
 `sources.nix` exposes the same archives as Nix fixed-output fetches. No runtime
@@ -25,12 +25,11 @@ CPU/GPU relationship or production route.
 
 ## Standalone native build/check
 
-The standalone expression uses the root flake's locked packages and Rust 1.88
-toolchain without adding root build wiring:
+The flake checks use locked packages and the Rust 1.88 toolchain:
 
 ```sh
-nix build --impure --no-link --print-out-paths \
-  --file nix/nvat/standalone.nix
+nix build .#checks.x86_64-linux.nvat-native --no-update-lock-file --no-link
+nix build .#checks.x86_64-linux.nvat-containment --no-update-lock-file --no-link
 ```
 
 `default.nix` uses upstream `USE_SYSTEM_DEPS=ON`, but all four supplied
@@ -53,10 +52,10 @@ nix develop --impure --expr '
       pkgs = import f.inputs.nixpkgs { system = "x86_64-linux"; };
   in import ./nix/nvat/shell.nix {
     inherit pkgs; baseShell = f.devShells.x86_64-linux.default;
-  }' --command env CARGO_HOME=/tmp/opencode/teeport-cargo \
+   }' --command \
   python3 nix/nvat/native-build.py \
-    --archives /tmp/opencode/nvat-source-paths.json \
-    --work /tmp/opencode/nvat-native-fresh --jobs 2
+    --archives "$TMPDIR/nvat-source-paths.json" \
+    --work "$TMPDIR/nvat-native-fresh" --jobs 2
 ```
 
 Prefetch the locked Regorus registry archives first with
@@ -82,28 +81,18 @@ It does not contact NRAS, collect GPU evidence or produce an admitted route.
 See [constraints](constraints.md) for the exact remaining time, claim and
 transport interfaces.
 
-## Existing launcher compatibility
+## Launcher compatibility
 
-`check-containment.nix` consumes the parent-owned unmodified launcher and the
+`check-containment.nix` consumes the packaged unmodified launcher and the
 native probe output. It neither implements nor relaxes the launcher's filter.
 The probe worker has no arguments, reads one private u32-big-endian frame,
 uses a fixed immutable `TEEPORT_HELPER_CONFIG`, discards native diagnostics,
 and returns one framed diagnostic with `admission:false`. It accepts only a
 fixed test operation, not general appraisal requests.
 
-```sh
-nix build --impure --no-link --print-out-paths \
-  --file nix/nvat/standalone.nix --arg containment true \
-  --argstr launcher \
-  /nix/store/agn1abnlzpqym8gr4fapspv70h8vnvnv-teeport-helper-launcher-eac515c/bin/teeport-helper-launcher
-```
-
-That launcher is from Teeport `eac515cba3fc201fd7304e7048fe876c85fb4c03`;
-its binary SHA-256 is
-`a3a698148e7437e8526e7a41b147f17bc93b311b23294045150a934ac7f064d9`.
-Other integrations supply the parent build's immutable launcher output directly.
-The standalone `--argstr` interface restores its Nix store reference context so
-the VM receives the executable and its runtime closure.
+The flake supplies its immutable launcher output directly. The optional
+standalone `--argstr launcher` interface restores its Nix store reference
+context so the VM receives the executable and its runtime closure.
 
 The child checks its actual AS=1 GiB, CPU=10 s, NOFILE=64, CORE=0,
 no-new-privileges and environment constraints before SDK initialization. The VM
