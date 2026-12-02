@@ -35,18 +35,18 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 
 | Package/version | Role and selected feature surface | License | Declared MSRV |
 | --- | --- | --- | --- |
-| tokio 1.48.0 | Async runtime; off: `macros,rt-multi-thread,net,signal,sync,time,io-util`; tests add `test-util` | MIT | 1.71 |
+| tokio 1.53.3 | Async runtime; off: `macros,rt-multi-thread,net,signal,sync,time,io-util`; tests add `test-util` | MIT | 1.71 |
 | axum 0.8.7 | Loopback HTTP, JSON and buffered SSE; off: `http1,json,tokio`; no multipart/ws/form/query forwarding | MIT | 1.78 |
 | tower 0.5.2 | Request limits, timeout, load shedding; off: `limit,timeout,load-shed,util`; no retry middleware | MIT | 1.64 |
 | reqwest 0.12.24 | Explicit-origin evidence/inference HTTP; off: `rustls-tls-manual-roots,json,stream`; distinct clients; disable redirects/proxies/cookies | MIT/A2 | 1.64 |
-| rustls 0.23.35 | TLS configuration/trust; off: `ring,std,tls12`; no dangerous certificate verifier or TLS key logging | Apache-2.0 OR ISC OR MIT | 1.71 |
+| rustls 0.23.46 | TLS configuration/trust; off: `ring,std,tls12`; no dangerous certificate verifier or TLS key logging | Apache-2.0 OR ISC OR MIT | 1.71 |
 | serde 1.0.228 | Typed closed configuration/wire records; D + `derive` | MIT/A2 | 1.56 |
 | serde_json 1.0.149 | JSON; D + `float_roundtrip,arbitrary_precision,raw_value`; preserve original numeric tokens for schema validation and enforce literal types at raw-number boundaries; no `unbounded_depth`; duplicate detection remains necessary | MIT/A2 | 1.68 |
 | toml 0.9.8 | Strict typed TOML configuration; off: `std,serde,parse`; no `unbounded`, display, environment merge or includes | MIT/A2 | 1.76 |
 | serde_json_canonicalizer 0.3.2 | RFC 8785 JCS transcript serialization; no feature switches; bounded validated I-JSON input only, not a replacement for exact-decimal validation | MIT | ? |
-| libc 0.2.177 | Raw Linux `SYS_adjtimex` with `modes=0` through `libc::syscall`, plus elapsed-clock queries; D; no setters or capabilities | MIT/A2 | 1.63 |
+| libc 0.2.191 | Raw Linux `SYS_adjtimex` with `modes=0` through `libc::syscall`, plus elapsed-clock queries; D; no setters or capabilities | MIT/A2 | 1.65 |
 | jsonschema 0.64.0 | Selected unmodified schema engine; off + `arbitrary-precision`; no resolver/TLS/macros features; bounded supported subset and qualification conditions below | MIT | 1.85 |
-| k256 0.13.4 | Legacy secp256k1 point validation/ECDH; off: `std,arithmetic,ecdh`; do not enable Schnorr or use signing as protocol authentication | MIT/A2 | 1.65 |
+| k256 0.14.0 | Legacy secp256k1 point validation/ECDH; off: `std,arithmetic,ecdh`; do not enable Schnorr or use signing as protocol authentication | MIT/A2 | 1.85 |
 | aes-gcm 0.10.3 | AES-256-GCM envelopes; off: `aes,alloc,zeroize`; caller supplies fresh 12-byte nonce from OS RNG | MIT/A2 | 1.56 |
 | hkdf 0.12.4 | HKDF-SHA256 legacy key derivation; off; fixed protocol info | MIT/A2 | ? |
 | sha2 0.10.9 | SHA-256/384, HKDF and policy/evidence fingerprints; D | MIT/A2 | ? |
@@ -101,9 +101,9 @@ selected feature path. These are inspected constraints, not a resolved graph.
 DEPS-LOCK must freeze compatible exact transitives with Rust 1.88; do not enable
 optional newer dependencies through an unrelated convenience feature.
 
-Select `libc = "=0.2.177"` for the qualified `x86_64-linux` clock-health wrapper.
+Select `libc = "=0.2.191"` for the `x86_64-linux` clock-health wrapper.
 Invoke the raw Linux `SYS_adjtimex` through
-[`libc::syscall`](https://docs.rs/libc/0.2.177/libc/fn.syscall.html), passing a
+[`libc::syscall`](https://docs.rs/libc/0.2.191/libc/fn.syscall.html), passing a
 pointer to an initialized `libc::timex` with `modes=0`. Check the `c_long` return
 for `-1`/errno and reject `TIME_ERROR`, `STA_UNSYNC` and `STA_CLOCKERR`.
 This is OS-interface glue, not new cryptography. Do not call the
@@ -306,24 +306,24 @@ TOOL-03 or API-03 acceptance.
 ### Immutable primary archive checksums
 
 ```text
-tokio 1.48.0 ff360e02eab121e0bc37a2d3b4d4dc622e6eda3a8e5253d5435ecf5bd4c68408
+tokio 1.53.3 ce3335fa71841cda333a58d7615b03901380ecf09d59b3296d21f8bbac0dde4e
 axum 0.8.7 5b098575ebe77cb6d14fc7f32749631a6e44edbef6b796f89b020e99ba20d425
 tower 0.5.2 d039ad9159c98b70ecfd540b2573b97f7f52c3e8d9f8ad57a24b916a536975f9
 reqwest 0.12.24 9d0946410b9f7b082a427e4ef5c8ff541a88b357bc6c637c40db3a68ac70a36f
-rustls 0.23.35 533f54bc6a7d4f647e46ad909549eda97bf5afc1585190ef692b4286b198bd8f
+rustls 0.23.46 48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf
 serde 1.0.228 9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e
 serde_json 1.0.149 83fc039473c5595ace860d8c4fafa220ff474b3fc6bfdb4293327f1a37e94d86
 toml 0.9.8 f0dc8b1fb61449e27716ec0e1bdf0f6b8f3e8f6b05391e8497b8b6d7804ea6d8
 serde_json_canonicalizer 0.3.2 fe52319a927259afbfa5180c5157cd8167edfd3e8c254f9558c7fef44c5649f2
 ryu-js 1.0.2 dd29631678d6fb0903b69223673e122c32e9ae559d0960a38d574695ebc0ea15
-libc 0.2.177 2874a2af47a2325c2001a6e6fad9b16a53b802102b528163885171cf92b15976
+libc 0.2.191 65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a
 jsonschema 0.64.0 0fc405718cd607fb9cbcc5aad5d08f02633b3b8151a299e26d18dfc4102dd39a
 jsonschema-value 0.64.0 5a77769282904d719e783063e972271ee6a6165405d1426ba1883f3c3aa440eb
 jsonschema-regex 0.64.0 124760dd86ebf5d6d51b55c7011ac870a7071037414b2000320d4c1b0a802a0e
 referencing 0.64.0 4df1fff99ff80158eea407a1009049b4e5decd3d6cef798104251148d65c45fb
 regex 1.13.2 9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857
 zmij 1.0.23 29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b
-k256 0.13.4 f6e3919bbaa2945715f0bb6d3934a173d1e9a59ac23767fbaaef277265a7411b
+k256 0.14.0 93f50113171a713f4a4231ef82eb26703607139b35dcb56241f0ceab2ae1f7d8
 aes-gcm 0.10.3 831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1
 hkdf 0.12.4 7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7
 sha2 0.10.9 a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283

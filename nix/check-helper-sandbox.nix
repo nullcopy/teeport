@@ -14,7 +14,7 @@ let
     rust-version = "1.88"
     license = "AGPL-3.0-or-later"
     [dependencies]
-    libc = "=0.2.177"
+    libc = "=0.2.191"
     [[bin]]
     name = "teeport-helper-launcher"
     path = "src/bin/launcher.rs"
@@ -28,9 +28,9 @@ let
     dependencies = ["libc"]
     [[package]]
     name = "libc"
-    version = "0.2.177"
+    version = "0.2.191"
     source = "registry+https://github.com/rust-lang/crates.io-index"
-    checksum = "2874a2af47a2325c2001a6e6fad9b16a53b802102b528163885171cf92b15976"
+    checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
   '';
   helper = rustPlatform.buildRustPackage {
     pname = "teeport-helper-sandbox-probes";

@@ -1,4 +1,4 @@
-use k256::{elliptic_curve::sec1::ToEncodedPoint, PublicKey, SecretKey};
+use k256::{elliptic_curve::sec1::ToSec1Point, PublicKey, SecretKey};
 use rand_core::{CryptoRng, OsRng, RngCore};
 use zeroize::Zeroizing;
 
@@ -55,7 +55,7 @@ impl CanonicalPublicKey {
 
     pub(crate) fn from_point(point: PublicKey) -> Self {
         let mut bytes = [0; 65];
-        bytes.copy_from_slice(point.to_encoded_point(false).as_bytes());
+        bytes.copy_from_slice(point.to_sec1_point(false).as_bytes());
         Self { point, bytes }
     }
 }
