@@ -10,6 +10,9 @@ Intel, signed-claim mapping or production route gate is completed by this crate.
 Nix store paths. `Runner::for_worker(launcher, worker, limits)` omits config.
 `run(request)` returns bounded bytes or a fixed error enum. No per-request
 arguments, shell, inherited environment or public listener exists.
+`run_cancellable(request, flag)` additionally checks a caller-owned atomic
+cancellation flag before spawning, while exchanging bytes and before accepting
+a reply. Cancellation suppresses the reply and completes child cleanup.
 
 Each direction contains exactly one nonempty u32 big-endian length followed by
 that many bytes. Request EOF is sent after the frame. Reply EOF and successful

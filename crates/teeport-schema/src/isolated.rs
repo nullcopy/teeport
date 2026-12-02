@@ -60,9 +60,27 @@ impl SchemaWorker {
     }
 
     pub fn prepare(&self, input: &[u8], limits: SchemaLimits) -> Result<IsolatedSchema, Error> {
+        self.prepare_with(input, limits, None)
+    }
+
+    pub fn prepare_cancellable(
+        &self,
+        input: &[u8],
+        limits: SchemaLimits,
+        cancelled: &AtomicBool,
+    ) -> Result<IsolatedSchema, Error> {
+        self.prepare_with(input, limits, Some(cancelled))
+    }
+
+    fn prepare_with(
+        &self,
+        input: &[u8],
+        limits: SchemaLimits,
+        cancelled: Option<&AtomicBool>,
+    ) -> Result<IsolatedSchema, Error> {
         let prepared = preflight(input, limits)?;
         let steps = u32::try_from(limits.validation_steps).map_err(|_| Error::Work)?;
-        if !self.exchange(input, &[], steps)? {
+        if !self.exchange(input, &[], steps, cancelled)? {
             return Err(Error::Engine);
         }
         Ok(IsolatedSchema {
@@ -73,7 +91,13 @@ impl SchemaWorker {
         })
     }
 
-    fn exchange(&self, schema: &[u8], argument: &[u8], steps: u32) -> Result<bool, Error> {
+    fn exchange(
+        &self,
+        schema: &[u8],
+        argument: &[u8],
+        steps: u32,
+        cancelled: Option<&AtomicBool>,
+    ) -> Result<bool, Error> {
         let _slot = Slot::acquire()?;
         let mut request = Vec::with_capacity(9 + schema.len() + argument.len());
         request.push(1);
@@ -81,7 +105,11 @@ impl SchemaWorker {
         request.extend_from_slice(&(schema.len() as u32).to_be_bytes());
         request.extend_from_slice(schema);
         request.extend_from_slice(argument);
-        let reply = self.runner.run(&request).map_err(|_| Error::Worker)?;
+        let reply = match cancelled {
+            Some(flag) => self.runner.run_cancellable(&request, flag),
+            None => self.runner.run(&request),
+        }
+        .map_err(|_| Error::Worker)?;
         decode_reply(&reply)
     }
 }
@@ -92,7 +120,20 @@ impl IsolatedSchema {
     /// successful validation verdict.
     pub fn is_valid(&self, input: &[u8], limits: JsonLimits) -> Result<bool, Error> {
         checked_argument(&self.prepared, input, limits, || {
-            self.worker.exchange(&self.original, input, self.steps)
+            self.worker
+                .exchange(&self.original, input, self.steps, None)
+        })
+    }
+
+    pub fn is_valid_cancellable(
+        &self,
+        input: &[u8],
+        limits: JsonLimits,
+        cancelled: &AtomicBool,
+    ) -> Result<bool, Error> {
+        checked_argument(&self.prepared, input, limits, || {
+            self.worker
+                .exchange(&self.original, input, self.steps, Some(cancelled))
         })
     }
 }

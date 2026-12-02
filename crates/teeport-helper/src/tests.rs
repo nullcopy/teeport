@@ -132,3 +132,30 @@ fn notification_authority_is_denied_and_supervisor_reaps_descendants() {
         Some(libc::ESRCH)
     );
 }
+
+#[test]
+fn cancellation_before_spawn_and_during_exchange_suppresses_reply() {
+    use std::sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    };
+    let mut unavailable = runner(Duration::from_secs(2));
+    unavailable.launcher = "/does-not-exist".into();
+    assert_eq!(
+        unavailable.run_cancellable(b"h", &AtomicBool::new(true)),
+        Err(Error::Cancelled)
+    );
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let signal = cancelled.clone();
+    let thread = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(30));
+        signal.store(true, Ordering::Release);
+    });
+    let start = Instant::now();
+    assert_eq!(
+        runner(Duration::from_secs(2)).run_cancellable(b"t", &cancelled),
+        Err(Error::Cancelled)
+    );
+    thread.join().unwrap();
+    assert!(start.elapsed() < Duration::from_secs(1));
+}

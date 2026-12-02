@@ -11,6 +11,7 @@ use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::os::unix::process::CommandExt;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 pub const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
@@ -27,6 +28,7 @@ pub enum Error {
     Protocol,
     ReplyLimit,
     ChildFailed,
+    Cancelled,
 }
 
 impl std::fmt::Display for Error {
@@ -39,6 +41,7 @@ impl std::fmt::Display for Error {
             Self::Protocol => "helper_protocol",
             Self::ReplyLimit => "helper_reply_limit",
             Self::ChildFailed => "helper_child_failed",
+            Self::Cancelled => "helper_cancelled",
         })
     }
 }
@@ -149,9 +152,32 @@ impl Runner {
     /// The returned bytes are untrusted: a versioned wrapper must independently
     /// check strict types, duplicates and the entire request/claim context.
     pub fn run(&self, request: &[u8]) -> Result<Vec<u8>, Error> {
+        self.run_inner(request, None)
+    }
+
+    /// A cancellation signal is checked before spawn, during both pipe
+    /// directions and before accepting a completed reply. Cleanup precedes return.
+    /// Use a request-local flag that remains set once cancellation is requested.
+    pub fn run_cancellable(
+        &self,
+        request: &[u8],
+        cancelled: &AtomicBool,
+    ) -> Result<Vec<u8>, Error> {
+        self.run_inner(request, Some(cancelled))
+    }
+
+    fn run_inner(&self, request: &[u8], cancelled: Option<&AtomicBool>) -> Result<Vec<u8>, Error> {
         if request.is_empty() || request.len() > self.limits.request_bytes {
             return Err(Error::RequestLimit);
         }
+        let check_cancelled = || {
+            if cancelled.is_some_and(|flag| flag.load(Ordering::Acquire)) {
+                Err(Error::Cancelled)
+            } else {
+                Ok(())
+            }
+        };
+        check_cancelled()?;
         let deadline = Instant::now() + self.limits.time;
         let mut command = Command::new(&self.launcher);
         command.arg(&self.worker);
@@ -183,6 +209,7 @@ impl Runner {
         let mut input = Some(input);
         let mut eof = false;
         loop {
+            check_cancelled()?;
             if Instant::now() >= deadline {
                 return Err(Error::Deadline);
             }
@@ -216,12 +243,14 @@ impl Runner {
                     return Err(Error::Protocol);
                 }
                 loop {
+                    check_cancelled()?;
                     if Instant::now() >= deadline {
                         return Err(Error::Deadline);
                     }
                     match child.0.try_wait() {
                         Ok(Some(status)) => {
                             child.1 = true;
+                            check_cancelled()?;
                             return if status.success() {
                                 Ok(reply)
                             } else {

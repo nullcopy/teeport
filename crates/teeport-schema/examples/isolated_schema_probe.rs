@@ -1,5 +1,6 @@
 //! Exercise the production supervisor/client using immutable packaged workers.
 
+use std::sync::atomic::AtomicBool;
 use teeport_schema::{JsonLimits, SchemaLimits, SchemaWorker};
 
 fn main() {
@@ -35,6 +36,13 @@ fn main() {
             br#"{"type":"object","pattern":"x"}"#,
             SchemaLimits::default()
         )
+        .is_err());
+    let cancelled = AtomicBool::new(true);
+    assert!(schema
+        .is_valid_cancellable(br#"{"x":0.3}"#, JsonLimits::argument(), &cancelled)
+        .is_err());
+    assert!(worker
+        .prepare_cancellable(br#"{"type":"object"}"#, SchemaLimits::default(), &cancelled)
         .is_err());
     println!("supervised cold schema compilation and validation passed");
 }
