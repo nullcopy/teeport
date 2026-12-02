@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "name": "nvat",
+      "revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+      "url": "https://codeload.github.com/NVIDIA/attestation-sdk/tar.gz/14ac893d93b2a9e233bbade7971d51750ffeadd8",
+      "filename": "nvat-14ac893d93b2a9e233bbade7971d51750ffeadd8.tar.gz",
+      "hash": "sha256-gET6KlsLuAkZVfCRF23F8F8gyFwflrr8dRoEan0rovo=",
+      "license": "Apache-2.0",
+      "notice": "LICENSE",
+      "notice_sha256": "82d36972a71088e8d4a4793313e64e18340c60de08e3175a58360a277c962a33"
+    },
+    {
+      "name": "corrosion",
+      "upstream_ref": "v0.6.1",
+      "revision": "1499b14e4906a2890f5cee1547c8848db261753d",
+      "url": "https://codeload.github.com/corrosion-rs/corrosion/tar.gz/1499b14e4906a2890f5cee1547c8848db261753d",
+      "filename": "corrosion-1499b14e4906a2890f5cee1547c8848db261753d.tar.gz",
+      "hash": "sha256-aFVqSMCwAmRWXhWJNdw/HnZW8G6aKDf9SWEvQduserg=",
+      "license": "MIT",
+      "notice": "LICENSE",
+      "notice_sha256": "c6e324629de10a776e32323be52c33581ad3eb5efdcfa2d7024edf3c463ce71d"
+    },
+    {
+      "name": "regorus",
+      "upstream_ref": "regorus-v0.4.0",
+      "tag_object": "b07cc2cd1509cf8cd25c6b04db251956f8c97069",
+      "revision": "c7bf460bc160c96e38048296e5708943d2e43909",
+      "url": "https://codeload.github.com/microsoft/regorus/tar.gz/c7bf460bc160c96e38048296e5708943d2e43909",
+      "filename": "regorus-c7bf460bc160c96e38048296e5708943d2e43909.tar.gz",
+      "hash": "sha256-GIgFs7RLHNL56P2bdKKBtfjqocG0CH/UQq/Ijsz+980=",
+      "license": "MIT",
+      "notice": "LICENSE",
+      "notice_sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    },
+    {
+      "name": "jwt-cpp",
+      "upstream_ref": "v0.7.1",
+      "revision": "e71e0c2d584baff06925bbb3aad683f677e4d498",
+      "url": "https://codeload.github.com/Thalhammer/jwt-cpp/tar.gz/e71e0c2d584baff06925bbb3aad683f677e4d498",
+      "filename": "jwt-cpp-e71e0c2d584baff06925bbb3aad683f677e4d498.tar.gz",
+      "hash": "sha256-GYjL4ckwY4rENBV4+w/AYW/jnPRoqQh2JLJ1gdgfi1E=",
+      "license": "MIT",
+      "notice": "LICENSE",
+      "notice_sha256": "35c2d7d6824a1e1ed2b266ec334b7862726ae593855c3cfa68b952bb75f082c4"
+    },
+    {
+      "name": "json",
+      "upstream_ref": "v3.12.0",
+      "tag_object": "65ee68451d8eb2b5f3a30b410476ab83deb3289b",
+      "revision": "55f93686c01528224f448c19128836e7df245f72",
+      "url": "https://codeload.github.com/nlohmann/json/tar.gz/55f93686c01528224f448c19128836e7df245f72",
+      "filename": "json-55f93686c01528224f448c19128836e7df245f72.tar.gz",
+      "hash": "sha256-Z/TN2cqTDJweEwr0pDfH/Jj6t3ooRvwtKhS0lDgx+O8=",
+      "license": "MIT",
+      "notice": "LICENSE.MIT",
+      "notice_sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603"
+    },
+    {
+      "name": "zcbor",
+      "revision": "bd28ef9fc2abe154cb420c232910a1a9f8258114",
+      "url": "https://codeload.github.com/NordicSemiconductor/zcbor/tar.gz/bd28ef9fc2abe154cb420c232910a1a9f8258114",
+      "filename": "zcbor-bd28ef9fc2abe154cb420c232910a1a9f8258114.tar.gz",
+      "hash": "sha256-Z+q/VbMV0QUp38UsGv+UK+Q58hoYwdEGHvNwNql2FW8=",
+      "license": "Apache-2.0",
+      "notice": "LICENSE",
+      "notice_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "name": "fmt",
+      "upstream_ref": "10.2.1",
+      "revision": "e69e5f977d458f2650bb346dadf2ad30c5320281",
+      "url": "https://codeload.github.com/fmtlib/fmt/tar.gz/e69e5f977d458f2650bb346dadf2ad30c5320281",
+      "filename": "fmt-e69e5f977d458f2650bb346dadf2ad30c5320281.tar.gz",
+      "hash": "sha256-FyPyfu1Q51EDf0nc33PjOxdljxF46hwfgpowuwIzV0U=",
+      "license": "MIT",
+      "notice": "LICENSE",
+      "notice_sha256": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8"
+    },
+    {
+      "name": "spdlog",
+      "upstream_ref": "v1.14.1",
+      "revision": "27cb4c76708608465c413f6d0e6b8d99a4d84302",
+      "url": "https://codeload.github.com/gabime/spdlog/tar.gz/27cb4c76708608465c413f6d0e6b8d99a4d84302",
+      "filename": "spdlog-27cb4c76708608465c413f6d0e6b8d99a4d84302.tar.gz",
+      "hash": "sha256-fVErNwGbYWRs1v0eSPUqPPPgmPNrM7qcBZ/lEwH/QLM=",
+      "license": "MIT",
+      "notice": "LICENSE",
+      "notice_sha256": "4ccecab18d1ff0b61174fe3d6c430541625d3ddb865b0d5887db296f883c76e7"
+    },
+    {
+      "name": "openssl",
+      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.6.4/openssl-3.6.4.tar.gz",
+      "filename": "openssl-3.6.4.tar.gz",
+      "hash": "sha256-m/+qGtHgezVMIb0zJOwC+hVXn0Wn0ElLPnS8RJtzM+8=",
+      "upstream_sha256": "9bffaa1ad1e07b354c21bd3324ec02fa15579f45a7d0494b3e74bc449b7333ef",
+      "license": "Apache-2.0",
+      "notice": "LICENSE.txt",
+      "notice_sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+    },
+    {
+      "name": "libxml2",
+      "url": "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz",
+      "filename": "libxml2-2.15.4.tar.xz",
+      "hash": "sha256-mAh/0YHZBwck8/vGXHN32wMDjrkr2II3Ta/0SUATiCE=",
+      "upstream_sha256": "98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821",
+      "license": "MIT",
+      "notice": "Copyright",
+      "notice_sha256": "5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626"
+    },
+    {
+      "name": "xmlsec",
+      "url": "https://github.com/lsh123/xmlsec/releases/download/xmlsec-1_2_39/xmlsec1-1.2.39.tar.gz",
+      "filename": "xmlsec1-1.2.39.tar.gz",
+      "hash": "sha256-FfL1XqWWjlePzSSztCflU4dshsFH3H8Dkj6Y/Cdoofo=",
+      "upstream_sha256": "15f2f55ea5968e578fcd24b3b427e553876c86c147dc7f03923e98fc2768a1fa",
+      "license": "MIT",
+      "notice": "Copyright"
+    },
+    {
+      "name": "curl",
+      "url": "https://github.com/curl/curl/releases/download/curl-8_22_0/curl-8.22.0.tar.gz",
+      "filename": "curl-8.22.0.tar.gz",
+      "hash": "sha256-1U3VmL8Fknpybes43zHGolW6g/8d5XxdFGTaw+2PRKE=",
+      "upstream_sha256": "d54dd598bf05927a726deb38df31c6a255ba83ff1de57c5d1464dac3ed8f44a1",
+      "license": "curl",
+      "notice": "COPYING",
+      "notice_sha256": "82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681"
+    }
+  ]
+}
