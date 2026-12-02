@@ -55,5 +55,7 @@ in pkgs.runCommand "teeport-opencode-transport-fixtures" {
   python3 ${src}/tests/opencode/transport/test_runner.py
   python3 ${src}/tests/opencode/transport/test_source.py
   python3 ${src}/tests/opencode/transport/test_failure_diagnostics.py
+  python3 ${src}/tests/opencode/transport/test_metadata.py
+  ${bun}/bin/bun test ${src}/tests/opencode/transport/diagnostic_metadata.test.ts
   touch "$out"
 ''

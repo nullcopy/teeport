@@ -76,7 +76,7 @@ These results do not establish functional admission.
 | NVIDIA Rust broker | Ten tests, three compile-fail doctests; five genuine-time real-worker tests, including configured empty-cache denial; independent source review passed | Final driver reproduction, complete authenticated GPU findings and admission integration |
 | Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
 | Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
-| OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 48 runner/source/reporting/transport tests pass | Only builtin `read` profile; latest staged VM fails during SDK execution; ambiguous retries, real daemon integration and admitted live workflows |
+| OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 57 Python and ten Bun diagnostic/corpus tests pass | Original transport profile exposes only builtin `read`; recorded staged SDK failures, ambiguous retries, real daemon integration and admitted live workflows |
 | OpenCode coding tools | Fourth offline SDK candidate passes ten original requests and six real `read`/`edit`/`write`/`shell` rounds; reviewed Nix contract check and contained codec/crypto replay pass | Fresh SDK VM, encrypted model compliance and admitted live workflows |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
@@ -322,14 +322,23 @@ Mandatory verification of all 15,759 source entries has its own 120-second
 subprocess bound, followed only on success by the unchanged 180-second SDK
 allocation and a ten-second oracle bound. The 320-second enclosing test service
 composes those stages plus ten seconds of margin; production worker, broker and
-request deadlines are unchanged. The 48 Python tests and independent source
-review pass. The latest staged VM nevertheless fails within SDK execution as
+request deadlines are unchanged. The 57 Python tests, ten Bun tests and
+independent source review pass. The recorded staged VM fails within SDK execution as
 recorded above. Safe reporting prints only fixed identifiers and numeric
 aggregates, never raw SDK diagnostics or conversation content. On SDK failure,
 one complete allowlisted harness record may identify its phase and error kind;
 bounded fresh partial captures provide only known-phase counts and fixed
 statuses. Unknown output remains unclassified, and failed execution never
 proceeds to oracles. Passing reruns cannot erase that failure.
+
+SDK checkpoint, request/model counts and fixture-response timings are collected
+in memory only. No sidecar persistence or JSON serialization occurs on normal
+checkpoint/request transitions. At most three explicit failure/end boundary
+writes persist the closed metadata. The first failure is latched before cleanup;
+one read-only post-failure context query has a maximum three-second bound within
+the unchanged SDK allocation. Constructed fixture-response status is not proof
+that the client received it. Remaining in-memory observer effects are not a
+causal explanation or a qualification pass.
 
 The separate [coding profile](../../tests/opencode/coding-profile/README.md)
 executes `read→edit→shell` and `read→write→shell` against a mocked local model.
