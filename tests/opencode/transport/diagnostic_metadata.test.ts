@@ -1,5 +1,6 @@
 import { expect, test, spyOn } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { join } from "node:path"
 import { DiagnosticMetadata, diagnosticFile } from "./diagnostic_metadata"
 import vocabulary from "./diagnostic-vocabulary.json"
 
@@ -113,7 +114,7 @@ test("failure context is read-only, bounded, and rejects without a payload", asy
 })
 
 test("sidecar is written separately and SDK source parses without executing it", () => {
-  const directory = mkdtempSync("/tmp/opencode/teeport-metadata-unit-")
+  const directory = mkdtempSync(join(process.env.TMPDIR ?? "/tmp/opencode", "teeport-metadata-unit-"))
   try {
     const diagnostic = new DiagnosticMetadata(() => "serial", diagnosticFile(directory + "/sdk-diagnostics.json"))
     diagnostic.check("main-request-verification", () => {})

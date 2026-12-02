@@ -340,6 +340,12 @@ the unchanged SDK allocation. Constructed fixture-response status is not proof
 that the client received it. Remaining in-memory observer effects are not a
 causal explanation or a qualification pass.
 
+The frozen `9c9f2b1` Nix attempt stopped in fixture setup before SDK execution:
+57 Python tests and nine Bun tests passed, but the sidecar unit test assumed an
+unavailable temporary parent directory. The unit test uses the builder-provided
+temporary directory; its assertions and all execution deadlines are unchanged.
+Neither the SDK VM nor the subsequent combined flake ran in that attempt.
+
 The separate [coding profile](../../tests/opencode/coding-profile/README.md)
 executes `read→edit→shell` and `read→write→shell` against a mocked local model.
 Its fourth candidate records exactly ten original POSTs, six completed real
