@@ -1,0 +1,50 @@
+{
+  "schema": "teeport.opencode.maintained-build.v1",
+  "release_qualified": false,
+  "version": "2.4.3-teeport.1",
+  "upstream_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "patch_sha256": "fae93d27acc096f8d5f544c30a470ab2824739e305a289c9c8310857ef52617c",
+  "package_nar_hash": "sha256-aGkVRpsrBAZiCisf37ad7SEcaczESpDUE2aQvcEa18Q=",
+  "runtime_nar_hash": "sha256-Qfq25JOy5XWKdUJduuwdJQPU6DOOhdKYepyXXmdoK8M=",
+  "dependencies_nar_hash": "sha256-lwrRaIs4UxMCPnZQeEAPFnW20FSoPTPCuuVYgXSEzeM=",
+  "executable_sha256": "be447e53621894faaf4136b3ac2a63de36d5073a7fa1b02c3860876d15a2cbad",
+  "release_builder": {
+    "command": "OPENCODE_CHANNEL=teeport OPENCODE_VERSION=2.4.3-teeport.1 bun run script/build.ts --single --skip-install --skip-web-ui",
+    "directory": "packages/cli",
+    "exit_code": 0,
+    "web_ui": false
+  },
+  "nix_package": {
+    "expression": "(import ./nix/opencode-client { inherit pkgs; }).package",
+    "exit_code": 0,
+    "same_machine_sandbox_rebuild_identical": true
+  },
+  "affected_official_typechecks": {
+    "command": "bun run typecheck:tsc",
+    "packages": ["schema", "ai", "core", "server", "sdk", "cli"],
+    "exit_code": 0
+  },
+  "core_regressions": {
+    "command": "bun run script/test.ts test/model-reexecution.test.ts test/session-runner-retry.test.ts test/session-runner.test.ts test/session-compaction.test.ts test/session-compaction-transport.test.ts test/session-native-compaction.test.ts test/session-generate.test.ts test/session-title.test.ts test/generate.test.ts test/session-execution.test.ts",
+    "directory": "packages/core",
+    "exit_code": 0,
+    "passed": 441,
+    "failed": 0,
+    "files": 10
+  },
+  "ai_regressions": {
+    "command": "bun run test",
+    "directory": "packages/ai",
+    "exit_code": 0,
+    "passed": 2351,
+    "skipped": 29,
+    "failed": 0,
+    "files": 171
+  },
+  "unrun": [
+    "full-upstream-monorepo-suite",
+    "desktop-and-web-release-builds",
+    "independent-machine-and-vm-rebuild-comparison",
+    "live-inference-and-admitted-route-qualification"
+  ]
+}

@@ -1,9 +1,37 @@
-# OpenCode no-reexecution proposal and SDK regression
+# OpenCode no-reexecution qualification
 
-**Release gate: BLOCKED.** This directory contains an upstream change proposal,
-not a patched Teeport runtime or supported production configuration. Teeport's
-OpenCode pin remains V2 2.4.3 at
-`81e5d488bcc24575cf27c8fd5754b70f598ff27b`. API-04 and OC-04 are not cleared.
+The maintained client is defined in
+[nix/opencode-client](../../../nix/opencode-client/README.md). It retains the
+exact V2 base below and supplies an explicitly maintained package; upstream
+acceptance is not a prerequisite. `packaged-run.py`, `packaged-sdk.ts` and
+`packaged_oracle.py` qualify that package's SDK closure, with title-terminal
+barriers, summary/stateless paths and recovery/fallback cases.
+
+The retained `evidence/maintained*.json` records 46 fault cases with one
+dispatch each, two byte-identical intentional new operations with one dispatch
+each, and seven credential propagation/account-switch controls, including
+concurrent requests, missing credentials and invalid credentials. It binds the
+patched source, installed dependencies, compiled executable, package NAR,
+configuration and fixture hashes. The build record retains six official
+affected-package typechecks, 441 core regressions, 2,351 passing AI tests
+(29 upstream skips), and an identical same-machine sandbox rebuild. This is
+offline client qualification, not live route or whole-product release acceptance.
+
+A successful four-step session completes three actual built-in `read` tool
+call/result rounds with one inference dispatch per step under `"never"`.
+These are intentional tool-result continuations, not retries of a failed step.
+
+```sh
+python3 tests/opencode/reexecution/test_packaged.py
+```
+
+## Historical unmodified/proposal evidence
+
+`proposal.patch`, `proposal.json`, `sdk.ts`, `run.py`, `oracle.py` and the
+baseline/proposal evidence remain historical, not qualification of the
+maintained package. Their unmodified OpenCode base is V2 2.4.3 at
+`81e5d488bcc24575cf27c8fd5754b70f598ff27b`. That evidence alone clears neither
+API-04 nor OC-04.
 
 ## Upstream source review
 
@@ -21,7 +49,7 @@ revision is substituted merely because it has a higher version.
 `proposal.patch` applies to the exact current upstream pin. It adds the proposed
 typed root policy `model_reexecution: "automatic" | "never"`, normalization,
 documentation and five regression tests. **That field is not supported by the
-unmodified pin and must not be put in Teeport configuration.**
+unmodified pin and must not be put in configuration for that unmodified pin.**
 
 The proposal captures policy per operation and gates:
 
@@ -155,11 +183,11 @@ upstream regression suite, external provider packages and a release build are
 **not qualified**. The retained development-failure record is not passing
 qualification evidence.
 
-## Remaining upstream action
+## Historical proposal limitations
 
-Upstream must review and accept a supported policy, finish lifecycle and
-provider coverage, update affected service-layer test fixtures, run its full
-typecheck/regression/release pipeline, and publish an unmodified release.
-Teeport must then pin and hash that release and rerun the actual SDK matrix
-and independent release gates. No upstream repository is pushed to or filed
-against by this fixture. No claim of production no-reexecution is made.
+The historical proposal lacks completed lifecycle/provider qualification,
+affected service-layer fixtures, typechecks and a release build. It cannot stand
+in for the maintained-package evidence above. Migrating to an unmodified
+upstream release requires an exact new pin and rerunning the SDK matrix and
+independent gates. No upstream repository is pushed to or filed against by
+these fixtures.
