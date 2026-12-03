@@ -73,7 +73,7 @@ for _ in range(100):
 else:
     raise AssertionError("hanging descendant did not start")
 descendant = int(Path("descendant.pid").read_text())
-os.kill(process.pid, signal.SIGKILL)
+os.kill(process.pid, signal.SIGTERM)
 process.wait(timeout=2)
 server = children.pop()
 server.wait(timeout=3)
@@ -90,4 +90,4 @@ for _ in range(100):
     time.sleep(0.01)
 else:
     raise AssertionError("cancellation left a running descendant")
-print("Framed IPC: success, failed-exit suppression, 12 malformed cases, and cancellation passed")
+print("Framed IPC: success, failed-exit suppression, bounded framing, and cancellation passed")

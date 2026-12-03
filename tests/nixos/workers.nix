@@ -3,6 +3,13 @@
   workers,
   module,
 }:
+let
+  supervisor = import ../../nix/worker-ipc.nix { inherit pkgs; };
+  probe = pkgs.runCommandCC "teeport-cgroup-escape-probe" { } ''
+    mkdir -p "$out/bin"
+    $CC -std=c11 -O2 -Wall -Wextra -Werror ${./ipc_probe.c} -o "$out/bin/probe"
+  '';
+in
 pkgs.testers.runNixOSTest {
   name = "teeport-deployment-workers";
   nodes.machine = { config, lib, ... }: {
@@ -22,6 +29,24 @@ pkgs.testers.runNixOSTest {
       SupplementaryGroups = [ "teeport-workers" ];
       ExecStart = "${workers}/bin/isolated-schema-probe ${config.services.teeport.workers.schemaLauncher} ${workers}/bin/teeport-schema-worker";
     };
+    systemd.sockets.teeport-test-backstop = {
+      wantedBy = [ "sockets.target" ];
+      socketConfig = {
+        ListenStream = "/run/teeport-test-backstop.sock";
+        Accept = true;
+        SocketMode = "0600";
+        MaxConnections = 1;
+      };
+    };
+    systemd.services."teeport-test-backstop@".serviceConfig =
+      config.systemd.services."teeport-schema-worker@".serviceConfig
+      // {
+        ExecStart = "${supervisor}/bin/worker-ipc ${probe}/bin/probe /test/fixed-worker";
+        Environment = [
+          "PROBE_MODE=escape"
+          "PROBE_PID_FILE=/tmp/descendant.pid"
+        ];
+      };
     documentation.enable = false;
   };
   testScript = ''
@@ -32,6 +57,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl start schema-client-probe.service")
     journal = machine.succeed("journalctl -u schema-client-probe --no-pager")
     assert "supervised cold schema compilation and validation passed" in journal
+    machine.succeed("${pkgs.python3}/bin/python3 ${./check_cgroup_cleanup.py}")
     machine.fail("runuser -u nobody -- ${pkgs.python3}/bin/python3 -c 'import socket; s=socket.socket(socket.AF_UNIX); s.connect(\"/run/teeport-workers/schema.sock\")'")
     journal = machine.succeed("journalctl --no-pager -u 'teeport-schema-worker@*'")
     for marker in ["properties", "required", '{"x":1}']:

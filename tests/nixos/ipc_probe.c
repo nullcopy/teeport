@@ -11,10 +11,11 @@ int main(void) {
     const char *mode = getenv("PROBE_MODE");
     if (!mode) return 2;
     static const unsigned char reply[] = {0, 0, 0, 2, 1, 1};
-    if (!strcmp(mode, "hang")) {
+    if (!strcmp(mode, "hang") || !strcmp(mode, "escape")) {
         pid_t child = fork();
         if (child < 0) return 2;
         if (!child) {
+            if (!strcmp(mode, "escape") && setsid() < 0) return 2;
             for (;;) pause();
         }
         const char *pid_file = getenv("PROBE_PID_FILE");

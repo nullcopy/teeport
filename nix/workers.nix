@@ -42,7 +42,7 @@ let
       executable = admissionWorker;
       arguments = [ admissionConfig ];
       memory = 1073741824;
-      connections = cfg.settings.limits.concurrent_requests;
+      connections = 1;
     };
   }
   // lib.optionalAttrs (cfg.workers.nvidiaPackage != null) {
@@ -50,7 +50,7 @@ let
       executable = nvidiaWorker;
       arguments = [ cfg.workers.nvidiaPackage.config ];
       memory = 1073741824;
-      connections = cfg.settings.limits.concurrent_requests;
+      connections = 1;
     };
   };
 in
@@ -152,6 +152,7 @@ in
       name: spec:
       lib.nameValuePair "teeport-${name}-worker@" {
         description = "Isolated one-shot Teeport ${name} verifier";
+        partOf = [ "teeport.service" ];
         serviceConfig = confinement // {
           Type = "exec";
           ExecStart = lib.escapeShellArgs (

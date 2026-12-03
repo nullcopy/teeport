@@ -30,7 +30,7 @@ static int nonblocking(int fd) {
     return flags < 0 ? -1 : fcntl(fd, F_SETFL, flags | O_NONBLOCK);
 }
 
-/* A peer's full close cancels work; its expected write-half-close does not. */
+/* Monitor peer failure while writing a completed reply. */
 static int ready(int fd, short events, int peer, int64_t deadline) {
     while (!stopping) {
         int64_t remaining = deadline - milliseconds();
@@ -57,7 +57,7 @@ static int valid_frame(const unsigned char *data, size_t used, size_t maximum) {
 }
 
 static unsigned char *read_frame(int fd, size_t maximum, size_t *length,
-                                int64_t deadline) {
+                                int require_eof, int64_t deadline) {
     unsigned char *data = calloc(maximum + 5, 1);
     if (!data || nonblocking(fd)) { free(data); return NULL; }
     size_t used = 0;
@@ -74,6 +74,10 @@ static unsigned char *read_frame(int fd, size_t maximum, size_t *length,
         used += (size_t)count;
         if (used >= 4 && (!frame_length(data) || frame_length(data) > maximum
                           || used > (size_t)frame_length(data) + 4)) break;
+        if (!require_eof && valid_frame(data, used, maximum)) {
+            *length = used;
+            return data;
+        }
     }
     free(data);
     return NULL;
@@ -92,11 +96,25 @@ static int write_all(int fd, const unsigned char *data, size_t length,
 }
 
 #ifdef IPC_CLIENT
+static void cancel_remote(int fd) {
+    /* A cancellation byte keeps the read half open for a cleanup/EOF barrier. */
+    stopping = 0;
+    int64_t deadline = milliseconds() + 900;
+    const unsigned char cancel = 0;
+    if (write_all(fd, &cancel, 1, -1, deadline)) return;
+    unsigned char discard[4096];
+    while (!ready(fd, POLLIN, -1, deadline)) {
+        ssize_t count = read(fd, discard, sizeof(discard));
+        if (!count) return;
+        if (count < 0 && errno != EINTR && errno != EAGAIN) return;
+    }
+}
+
 static int run(int argc, char **argv, int64_t deadline) {
     if (argc != (EXPECTED_CONFIG[0] ? 3 : 2) || strcmp(argv[1], EXPECTED_WORKER)
         || (EXPECTED_CONFIG[0] && strcmp(argv[2], EXPECTED_CONFIG))) return -1;
     size_t request_length = 0;
-    unsigned char *request = read_frame(STDIN_FILENO, REQUEST_MAX, &request_length, deadline);
+    unsigned char *request = read_frame(STDIN_FILENO, REQUEST_MAX, &request_length, 1, deadline);
     if (!request) return -1;
     int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
     struct sockaddr_un address = {.sun_family = AF_UNIX};
@@ -110,14 +128,15 @@ static int run(int argc, char **argv, int64_t deadline) {
         socklen_t size = sizeof(error);
         if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &size) || error) goto done;
     }
-    if (write_all(fd, request, request_length, -1, deadline) || shutdown(fd, SHUT_WR)) goto done;
+    if (write_all(fd, request, request_length, -1, deadline)) goto done;
     size_t reply_length = 0;
-    unsigned char *reply = read_frame(fd, REPLY_MAX, &reply_length, deadline);
+    unsigned char *reply = read_frame(fd, REPLY_MAX, &reply_length, 1, deadline);
     if (reply) {
         result = write_all(STDOUT_FILENO, reply, reply_length, -1, deadline);
         free(reply);
     }
 done:
+    if (fd >= 0 && stopping) cancel_remote(fd);
     if (fd >= 0) close(fd);
     free(request);
     return result;
@@ -142,7 +161,7 @@ static int run(int argc, char **argv, int64_t deadline) {
     if ((argc != 3 && argc != 4) || argv[1][0] != '/' || argv[2][0] != '/'
         || (argc == 4 && argv[3][0] != '/')) return -1;
     size_t request_length = 0;
-    unsigned char *request = read_frame(STDIN_FILENO, REQUEST_MAX, &request_length, deadline);
+    unsigned char *request = read_frame(STDIN_FILENO, REQUEST_MAX, &request_length, 0, deadline);
     if (!request) return -1;
     unsigned char *reply = calloc(REPLY_MAX + 5, 1);
     int input[2] = {-1, -1}, output[2] = {-1, -1};
@@ -169,10 +188,10 @@ static int run(int argc, char **argv, int64_t deadline) {
     int eof = 0, status = 0;
     while (!stopping && milliseconds() < deadline) {
         struct pollfd fds[3] = {
-            {STDIN_FILENO, 0, 0}, {input[1], POLLOUT, 0}, {output[0], POLLIN, 0}
+            {STDIN_FILENO, POLLIN, 0}, {input[1], POLLOUT, 0}, {output[0], POLLIN, 0}
         };
         if (poll(fds, 3, 20) < 0 && errno != EINTR) goto done;
-        if (fds[0].revents & (POLLHUP | POLLERR | POLLNVAL)) goto done;
+        if (fds[0].revents & (POLLIN | POLLHUP | POLLERR | POLLNVAL)) goto done;
         if (input[1] >= 0 && (fds[1].revents & POLLOUT)) {
             ssize_t count = write(input[1], request + written, request_length - written);
             if (count > 0) written += (size_t)count;

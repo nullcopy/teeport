@@ -26,7 +26,6 @@ def exchange(payload):
         client.settimeout(10)
         client.connect(SOCKET)
         client.sendall(len(payload).to_bytes(4, "big") + payload)
-        client.shutdown(socket.SHUT_WR)
         result = bytearray()
         while part := client.recv(4096):
             result.extend(part)
