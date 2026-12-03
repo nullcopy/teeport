@@ -1,0 +1,8 @@
+{
+  "scope": "fresh diagnostic SDK VM with explicit Bash runtime dependency; not a passing qualification",
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 20402},
+  "sdk": {"exit_code": 0, "timed_out": false, "elapsed_ms": 39497},
+  "oracle": {"exit_code": 1, "timed_out": false, "elapsed_ms": 880, "stdout_bytes": 155},
+  "catalog_failure_reproduced": false,
+  "release_qualified": false
+}

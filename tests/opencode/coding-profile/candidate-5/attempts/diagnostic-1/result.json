@@ -1,0 +1,9 @@
+{
+  "scope": "fresh diagnostic SDK VM; not a passing qualification",
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 34306},
+  "sdk": {"exit_code": 0, "timed_out": false, "elapsed_ms": 79344},
+  "oracle": {"exit_code": 1, "timed_out": false, "elapsed_ms": 433, "stdout_bytes": 155},
+  "host_posthoc_oracles": {"tests": 10, "failed_methods": [], "status": "pass"},
+  "catalog_failure_reproduced": false,
+  "release_qualified": false
+}

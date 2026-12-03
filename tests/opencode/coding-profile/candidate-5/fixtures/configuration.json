@@ -1,0 +1,174 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "shell": "/run/teeport-bin/bash",
+  "model": "teeport/coding-main",
+  "warming": false,
+  "snapshots": false,
+  "formatter": false,
+  "lsp": false,
+  "plugins": [
+    "-opencode.tool.*",
+    "opencode.tool.read",
+    "opencode.tool.edit",
+    "opencode.tool.write",
+    "opencode.tool.shell",
+    "-opencode.tools"
+  ],
+  "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "repair-3/sum.sh",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "create-3/spec.txt",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "repair-3/sum.sh",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "create-3/greet.sh",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "bash /tmp/teeport-test/project/repair-3/verify.sh",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "bash /tmp/teeport-test/project/create-3/verify.sh",
+      "effect": "allow"
+    }
+  ],
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "teeport",
+      "effect": "allow"
+    }
+  ],
+  "agents": {
+    "build": {
+      "model": "teeport/coding-main"
+    },
+    "plan": {
+      "model": "teeport/coding-main"
+    },
+    "general": {
+      "model": "teeport/coding-main"
+    },
+    "explore": {
+      "model": "teeport/coding-main"
+    },
+    "title": {
+      "model": "teeport/coding-title"
+    },
+    "compaction": {
+      "model": "teeport/coding-main"
+    },
+    "summary": {
+      "model": "teeport/coding-main"
+    }
+  },
+  "compaction": {
+    "auto": false,
+    "background": false,
+    "keep": {
+      "tokens": 2048
+    },
+    "buffer": "25%"
+  },
+  "experimental": {
+    "full_codemode": false,
+    "codemode_agents": false,
+    "home_memory": false,
+    "sqlite_fts": false
+  },
+  "providers": {
+    "teeport": {
+      "name": "Teeport synthetic coding fixture",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/v1",
+        "encoding": "none",
+        "headerTimeout": 5000,
+        "chunkTimeout": 5000,
+        "timeout": 15000,
+        "compaction": {
+          "type": "summary"
+        }
+      },
+      "compatibility": {
+        "maxTokensField": "max_tokens",
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false,
+        "streamUsage": true,
+        "requireFinishReason": true,
+        "supportsPromptCacheKey": false
+      },
+      "body": {
+        "parallel_tool_calls": false
+      },
+      "models": {
+        "coding-main": {
+          "modelID": "coding-main",
+          "capabilities": {
+            "tools": true,
+            "reasoning": {
+              "supported": false
+            },
+            "freeform": [],
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 32768,
+            "input": 24576,
+            "output": 4096
+          }
+        },
+        "coding-title": {
+          "modelID": "coding-title",
+          "capabilities": {
+            "tools": false,
+            "reasoning": {
+              "supported": false
+            },
+            "freeform": [],
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 32768,
+            "input": 24576,
+            "output": 4096
+          }
+        }
+      }
+    }
+  }
+}

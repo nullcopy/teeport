@@ -5,6 +5,10 @@ from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 import subprocess
+import os
+import shutil
+import sys
+import tempfile
 import run
 import outer
 import check_contract_evidence
@@ -106,6 +110,62 @@ class Profile(unittest.TestCase):
     def test_fourth_candidate_full_offline_contract_proof(self):
         report = check_contract_evidence.verify()
         self.assertEqual(report["candidate3_previous_fixture_mismatches"], ["function.strict:false omitted"])
+
+    def test_independent_oracle_requires_explicit_bash_path(self):
+        command = [sys.executable, str(HERE / "test_coding.py"), "--candidate-5", "--oracles-only"]
+        env = {**os.environ, "PATH": ""}
+        missing = subprocess.run(command, env=env, capture_output=True, timeout=10)
+        self.assertEqual(missing.returncode, 1)
+        self.assertEqual(json.loads(missing.stdout)["failed_methods"], [
+            "test_preregistered_verifiers_detect_defect_and_accept_expected_artifacts"])
+        bash = shutil.which("bash")
+        self.assertIsNotNone(bash)
+        env["PATH"] = str(Path(bash).parent)
+        present = subprocess.run(command, env=env, capture_output=True, timeout=10)
+        self.assertEqual(present.returncode, 0)
+        self.assertEqual(json.loads(present.stdout)["failed_methods"], [])
+
+    def test_oracle_scratch_is_inside_writable_capture_not_sdk_tmpfs(self):
+        with tempfile.TemporaryDirectory() as root:
+            output = Path(root) / "capture"
+            output.mkdir()
+            env = run.oracle_environment(output, "/synthetic-tools")
+            self.assertEqual(env, {
+                "TMPDIR": str(output.resolve()), "PATH": "/synthetic-tools", "PYTHONUTF8": "1"})
+            probe = subprocess.run([sys.executable, "-c", """
+import pathlib, tempfile
+with tempfile.TemporaryDirectory() as directory:
+    assert pathlib.Path(directory).parent == pathlib.Path(tempfile.gettempdir())
+    (pathlib.Path(directory) / "probe").write_bytes(b"synthetic")
+print(tempfile.gettempdir())
+"""], env=env, capture_output=True, timeout=5)
+            self.assertEqual(probe.returncode, 0)
+            self.assertEqual(probe.stdout.decode().strip(), str(output.resolve()))
+            self.assertEqual(list(output.iterdir()), [])
+
+    def test_diagnostic_attempts_keep_original_bytes_and_harnesses(self):
+        for attempt in sorted((HERE / "candidate-5/attempts").iterdir()):
+            manifest = json.loads((attempt / "manifest.json").read_text())
+            self.assertEqual(manifest["missing_files"], [])
+            self.assertEqual(manifest["normalizations"], [])
+            for name, digest in manifest["sha256"].items():
+                self.assertEqual(hashlib.sha256((attempt / name).read_bytes()).hexdigest(), digest)
+            for name, digest in manifest["harness_sha256"].items():
+                source = attempt / "harness" / name if not name.startswith("../") else HERE / "candidate-5" / name
+                self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), digest)
+            result = json.loads((attempt / "result.json").read_text())
+            self.assertEqual(result["oracle"]["exit_code"], 1)
+            self.assertFalse(result["catalog_failure_reproduced"])
+            self.assertFalse(result["release_qualified"])
+
+    def test_oracle_report_never_forwards_unknown_diagnostics(self):
+        good = {"tests": 10, "failed_methods": [], "mode": "success_oracles", "status": "pass"}
+        self.assertEqual(run.oracle_report(json.dumps(good).encode()), good)
+        for bad in [b"TEEPORT_PRIVATE_BODY", b"[]", b"null",
+                    json.dumps({**good, "detail": "TEEPORT_PRIVATE_BODY"}).encode(),
+                    json.dumps({**good, "failed_methods": ["TEEPORT_PRIVATE_BODY"]}).encode(),
+                    json.dumps({**good, "tests": True}).encode(), b"x" * 8193]:
+            self.assertIsNone(run.oracle_report(bad))
 
 
 if __name__ == "__main__":

@@ -124,6 +124,13 @@
         };
         opencode-transport = opencodeTransport;
         opencode-coding-profile = opencodeCoding;
+        opencode-coding-sdk-vm = import ./nix/check-opencode-coding-profile-codec.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+          coding = opencodeCoding;
+          workers = schemaResources.workers;
+          freshCapture = true;
+        };
         opencode-coding-codec = import ./nix/check-opencode-coding-profile-codec.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
