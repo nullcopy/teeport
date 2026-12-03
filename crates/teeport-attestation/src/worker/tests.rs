@@ -93,7 +93,7 @@ fn hex_bounds_and_uncertainty_deny_before_decode() {
         request["quote_hex"] = serde_json::json!(value);
         assert!(super::request(&serde_json::to_vec(&request).unwrap()).is_err());
     }
-    for (low, high) in [(2, 1), (0, 61)] {
+    for (low, high) in [(2, 1), (0, 63)] {
         let mut request = payload();
         request["time"]["utc_lower"] = serde_json::json!(low);
         request["time"]["utc_upper"] = serde_json::json!(high);

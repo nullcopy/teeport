@@ -86,7 +86,9 @@ impl OfflineCpuVerifier {
         utc_lower: u64,
         utc_upper: u64,
     ) -> Result<VerifiedCpu, Error> {
-        if utc_lower > utc_upper || utc_upper - utc_lower > 60 {
+        // Integer seconds enclose a <=30-second uncertainty radius, including
+        // outward rounding at both ends. This is not positive expiry grace.
+        if utc_lower > utc_upper || utc_upper - utc_lower > 62 {
             return Err(Error::TimeInvalid);
         }
         if quote.is_empty() || quote.len() > MAX_OBJECT {
@@ -275,7 +277,7 @@ pub(crate) mod tests {
         assert!(verifier.verify(QUOTE, expiry - 1, expiry).is_err());
         assert!(verifier.verify(QUOTE, expiry, expiry).is_err());
         assert!(verifier.verify(QUOTE, 0, 0).is_err());
-        assert!(verifier.verify(QUOTE, NOW, NOW + 61).is_err());
+        assert!(verifier.verify(QUOTE, NOW, NOW + 63).is_err());
         assert!(verifier.verify(QUOTE, NOW + 1, NOW).is_err());
         let issued = cpu.claims.latest_issue_date;
         assert!(verifier.verify(QUOTE, issued - 1, issued).is_err());

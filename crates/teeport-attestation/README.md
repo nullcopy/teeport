@@ -107,6 +107,10 @@ The time interval is caller-owned trusted context. Its label does not establish
 host clock health. The worker checks authenticated validity bounds but does not
 perform clock-health or challenge-age appraisal. Quotes are limited to 64 KiB
 before hexadecimal encoding, logs to 4 MiB and VM configuration to 64 KiB.
+Whole-second time bounds may span at most 62 seconds to enclose the complete
+30-second host-uncertainty radius with outward rounding. The actual admission
+clock limit remains 30 seconds; all signed validity bounds cover the entire
+rounded interval, without expiry grace.
 
 `cpu-runtime` authenticates the CPU quote and complete runtime log. Its reply
 explicitly marks OS-image identity `not-verified`. `full-boot` additionally

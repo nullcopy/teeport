@@ -1,5 +1,6 @@
 //! Authenticated one-shot worker bridge. No raw-reply or diagnostic conversion
 //! interface exists; claims originate only in the separately pinned real worker.
+#![forbid(unsafe_code)]
 use crate::{boot::MeasurementFindings, Error, ImmutableArtifact, VerifiedCpu};
 use dcap_qvl::QuoteClaims;
 use dstack_attest::attestation::AppInfo;
@@ -91,7 +92,7 @@ impl BootBroker {
             || event_log.len() > 4 * 1024 * 1024
             || vm_config.len() > 64 * 1024
             || interval[0] > interval[1]
-            || interval[1] - interval[0] > 60
+            || interval[1] - interval[0] > 62
         {
             return Err(Error::ResourceLimit);
         }

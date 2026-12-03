@@ -382,7 +382,7 @@ fn request(bytes: &[u8]) -> Result<(Request, Vec<u8>), Error> {
         return Err(Error::ResourceLimit);
     }
     if request.time.utc_lower > request.time.utc_upper
-        || request.time.utc_upper - request.time.utc_lower > 60
+        || request.time.utc_upper - request.time.utc_lower > 62
     {
         return Err(Error::TimeInvalid);
     }
