@@ -6,8 +6,10 @@ Run named checks with `nix build --no-update-lock-file
 
 | Check | Exercised boundary |
 | --- | --- |
+| `deployment-package` | Production CLI, fixture exclusion, unchanged stock-provider example, installed contracts, original license and exact-lock upstream-notice receipt |
 | `deployment-module` | Closed options, exact public policy digest/TOML, Rust/Nix limit parity, reservation overflow, 2/3 GiB runtime memory boundaries, reduced-limit acceptance |
 | `worker-ipc` | Native bounded frames, worker-exit/EOF barrier, failed-exit/trailing/oversized reply suppression, fixed worker selection, stderr suppression, cancellation cleanup |
+| `worker-manifest` | All five immutable invocation digests and manifest changes on configuration substitution |
 | `deployment-workers` | Production socket units, actual cold schema engine through `SchemaWorker` and the pinned client, network namespace, UID/capabilities/seccomp, socket permissions, resources and cleanup |
 | `deployment-service` | Actual packaged `bin/teeport`, root-only floor initialization/rotation/substitution/rollback/reboot, IPv4/IPv6, Host/Origin/auth, diagnostics, aggregate limits, secret sentinels, shutdown/restart and piped-core exclusion |
 | `deployment-examples` | Public stock-provider routing, enabled explicit alias, no key/unsupported retry option, disabled host opt-in |
