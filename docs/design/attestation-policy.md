@@ -371,7 +371,7 @@ validation are required before implementation qualification:
 | Network | `id`, `role` (`venice`, `collateral`, `nvidia`, `worker`), `origin` (exact HTTPS host/port 443), `paths` (nonempty exact paths/templates with typed bounded substitutions), `trust_bundle_sha256`; no URL credentials/fragment/query wildcards, no role mixing |
 | Verifier | `id`, `kind` (`intel-local`, `measured-boot-helper`, `nvidia-helper`), `artifact_sha256`, `format_version`, `trust_bundle_sha256`, `claim_mapping_sha256`, `network_ids`; helpers additionally `executable` (absolute immutable store path), `ipc_version`; measured-boot helper has no runtime network IDs; all digests nonzero; paths are trusted local config, never evidence-controlled |
 | Workload | `id`, `approval_sha256`, `source_revision`, `os_image_sha256`, `compose_sha256`, nonempty `container_image_sha256s`, `measurement_profile_sha256`, `key_custody_profile_sha256`; `serving_path_profile_sha256` additionally required in strict, may be absent only in limited as specified below; independent immutable source/workload/custody approval and authenticated measured-value matching remain required |
-| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; referenced IDs must exist and match roles; nonempty `workload_ids` includes every declared plaintext decryptor/forwarding workload, each independently approved |
+| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; limited additionally requires the `serving_devices` record below; referenced IDs must exist and match roles; nonempty `workload_ids` includes every declared plaintext decryptor/forwarding workload, each independently approved |
 | Route properties | Strict requires `cpu`, `key_nonce`, `workload`, `gpu_state`, `cpu_gpu_relationship`, `confidential_serving_path`; its only permitted unknowns are `exact_weights`, `per_request_gpu_execution`, `post_observation_runtime_continuity`, `legacy_authenticated_exchange`. Limited requires the first four properties and explicitly permits unknown `cpu_gpu_relationship` and `confidential_serving_path` in addition to those original four; no other concessions or overlapping sets |
 
 All identifiers are 1–128 ASCII letters/digits/`._-`, except local paths and
@@ -414,13 +414,42 @@ The limited measurement artifact has exactly these fields, all required:
 | `mrtd`, `rtmrs`, `td_attributes` | Same exact expected measured values and non-debug constraints as the strict measurement record; four RTMR values |
 | `os_event_replay` | Nonzero digest resolving to a `verifier` artifact for the pinned full CPU/boot/image verifier |
 | `vm_config_sha256`, `mr_system`, `mr_aggregated`, `key_provider_info_sha256` | Nonzero digests; authenticate/replay and match the actual quoted OS/configuration/key-provider observations against these approved expectations |
-| `expected_gpu_count` | Integer 1–256, reviewed declared topology used by the independent GPU appraiser; not a claim of CPU attachment |
+| `expected_gpu_count` | Integer 0–256 describing the local quoted CPU VM's approved boot/image topology, matched during CPU/replay verification; not the serving device count |
 | `system_ready_event` | Exactly `system-ready`; complete authenticated replay still required |
 
 `gpu_identity_binding` and `allowed_kms_roots` are **absent**, not null or fake
 values, in this CPU/replay-only schema. Its only nested artifact reference is
 `os_event_replay` of kind `verifier`. It does not establish GPU state, custody,
 KMS-root authentication or attachment. Strict rejects this schema.
+
+#### Local CPU topology and serving devices
+
+For the limited profile, `expected_gpu_count` in the CPU/replay artifact is
+local to the authenticated CPU VM. A quoted gateway may have zero local GPUs.
+It does not follow that inference is CPU-only, that a separate worker is
+authenticated by the gateway, or that GPU evidence is optional.
+
+Every limited route has a required, non-null closed `serving_devices` record
+with exactly `gpu_count`: integer 1–256. This is the independently reviewed
+declared serving device count, not authenticated attachment or scheduling
+evidence. The GPU appraiser receives this count, not the CPU/replay count.
+All reported serving devices still require authentic fresh evidence, unique
+identities, nonce binding, RIM/revocation/security-state appraisal and lease
+coverage. The canonical signed-token adapter's narrower supported device limit
+still applies; unsupported required counts deny.
+
+For example, local `expected_gpu_count=0` with
+`serving_devices={"gpu_count":4}` means authenticate the zero-GPU gateway's CPU/
+boot observations and independently appraise four required declared serving
+GPUs. The link between them remains explicitly unknown under operator trust.
+Count equality, shared nonce and provider declarations cannot establish that
+link. A serving count of zero or an absent/invalid GPU appraisal still denies.
+
+The strict profile keeps its original measurement count and relationship
+requirements and does not accept the limited-only `serving_devices` field.
+Do not silently reinterpret a legacy CPU-policy count as a complete serving
+topology. Diagnostics distinguish local quoted GPU count, declared serving
+count and actual authenticated device findings.
 
 The limited custody-review artifact has exactly these required fields:
 

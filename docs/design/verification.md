@@ -152,6 +152,12 @@ CPU replay, exact key binding and required GPU state. Reject dummy/zero proof
 digests, unknown schema fields, omitted declared-decryptor approvals, unresolved
 real KMS-root pins and any attempt to use review-only custody for the v2 attested
 TLS requirement.
+Exercise a CPU/replay-approved zero-GPU gateway with four separately declared
+serving GPUs. Only genuine complete appraisal of all four can satisfy required
+`gpu_state`; CPU success alone, three/five/duplicate devices, wrong nonce/state,
+missing GPU evidence or a zero serving count deny. Test that the GPU appraiser
+uses `serving_devices.gpu_count`, not local measurement topology, and that no
+diagnostic claims attachment from count matching.
 
 After a valid dispatch, expire the in-flight lease, invalidate clock health,
 advance the policy floor or revoke the accepted key. Assert cancellation,

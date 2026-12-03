@@ -118,6 +118,13 @@ measurement/custody/serving records and requirements. Schema and policy tests mu
 reject cross-profile property sets, omitted concession declarations, unknown
 profiles and any attempt to make GPU evidence optional.
 
+The CPU/replay measurement's GPU count describes only the quoted local VM and
+may be zero for a gateway. The limited route's separate
+`serving_devices.gpu_count` is positive and supplies the required GPU-appraisal
+count. Authenticating a zero-GPU gateway does not authenticate its declared
+serving GPUs or waive their real evidence; their attachment to the gateway
+remains unknown under the accepted operator assumption.
+
 Profile changes require a new reviewed policy epoch/digest and invalidate
 admission. Diagnostics, qualification records and startup summaries identify
 the profile and the established/unknown properties using fixed content-free
