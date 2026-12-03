@@ -357,7 +357,15 @@ struct Cache::Impl {
         need(pairs.emplace(key, std::move(pair)).second, Failure::configuration);
     }
     nv::NvOcspResponse verify(const Pair& pair, X509* subject, X509* issuer,
-                             STACK_OF(X509)* sdk_intermediates) {
+                             STACK_OF(X509)* sdk_intermediates,
+                             std::set<std::string>& visiting) {
+        const auto proof_key = pair.subject + ":" + pair.issuer;
+        need(visiting.size() < 3 && visiting.insert(proof_key).second, Failure::responder);
+        struct Visit {
+            std::set<std::string>& set;
+            std::string key;
+            ~Visit() { set.erase(key); }
+        } visit{visiting, proof_key};
         const auto* request_cursor = reinterpret_cast<const unsigned char*>(pair.request.data());
         const auto* request_end = request_cursor + pair.request.size();
         Req request(d2i_OCSP_REQUEST(nullptr, &request_cursor, long(pair.request.size())), OCSP_REQUEST_free);
@@ -437,19 +445,31 @@ struct Cache::Impl {
              Failure::responder);
         auto signer_path = verify_path(signer, extra.get(), store.get(), operation, expires);
         if (X509_cmp(signer, issuer) != 0) {
-            if (!delegated_no_check(signer)) {
-                const auto& crls = artifacts ? artifacts->crls : this->crls;
-                const auto proof = crls.find(cert_hash(issuer));
-                need(proof != crls.end(), Failure::responder);
-                responder_crl(proof->second, signer, issuer, operation, expires);
-            }
+            const bool nocheck = delegated_no_check(signer);
             const int target_offset = path_size == 1 ? 0 : 1;
             need(sk_X509_num(signer_path.get()) == path_size - target_offset + 1,
                  Failure::responder);
             for (int i = target_offset; i < path_size; ++i)
                 need(X509_cmp(sk_X509_value(subject_path.get(), i),
-                     sk_X509_value(signer_path.get(), i - target_offset + 1)) == 0,
-                     Failure::responder);
+                      sk_X509_value(signer_path.get(), i - target_offset + 1)) == 0,
+                      Failure::responder);
+            if (!nocheck) {
+                const auto& crls = artifacts ? artifacts->crls : this->crls;
+                const auto proof = crls.find(cert_hash(issuer));
+                if (proof != crls.end()) {
+                    responder_crl(proof->second, signer, issuer, operation, expires);
+                } else {
+                    const auto& pairs = artifacts ? artifacts->pairs : this->pairs;
+                    const auto response = pairs.find(cert_hash(signer) + ":" + cert_hash(issuer));
+                    need(response != pairs.end(), Failure::responder);
+                    // Every edge repeats complete signature/path/nonce/status/
+                    // interval appraisal. Self-attestation and cycles deny.
+                    const auto status = verify(response->second, signer, issuer, extra.get(), visiting);
+                    need(status.response_valid && status.nonce_matches && !status.skipped &&
+                         status.status == V_OCSP_CERTSTATUS_GOOD, Failure::responder);
+                    expires = std::min(expires, int64_t(status.nextupd));
+                }
+            }
         }
         int status = -1, reason = -1;
         ASN1_GENERALIZEDTIME *revoked = nullptr, *updated = nullptr, *next = nullptr;
@@ -565,7 +585,8 @@ nv::Error Cache::get_ocsp_response(const nv::nv_unique_ptr<X509>& subject,
         const auto& pairs = impl_->artifacts ? impl_->artifacts->pairs : impl_->pairs;
         const auto found = pairs.find(key);
         need(found != pairs.end(), Failure::cache_miss);
-        out = impl_->verify(found->second, subject.get(), issuer.get(), intermediates.get());
+        std::set<std::string> visiting;
+        out = impl_->verify(found->second, subject.get(), issuer.get(), intermediates.get(), visiting);
         ERR_clear_error();
         return nv::Error::Ok;
     } catch (const Rejected& rejected) { impl_->failure = rejected.reason; }

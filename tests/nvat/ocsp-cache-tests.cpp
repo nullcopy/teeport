@@ -80,6 +80,7 @@ struct Options {
     const EVP_MD* md = EVP_sha256();
     int status = V_OCSP_CERTSTATUS_GOOD;
     int nonce_size = 32;
+    char nonce_byte = 'N';
     bool request_nonce = true, response_nonce = true, wrong_nonce = false;
     bool duplicate_request = false, duplicate_status = false, duplicate_nonce = false;
     bool next = true, corrupt_signature = false;
@@ -109,7 +110,7 @@ struct Fixture {
         require(request && id && OCSP_request_add0_id(request.get(), id));
         if (options.duplicate_request)
             require(OCSP_request_add0_id(request.get(), OCSP_CERTID_dup(id)));
-        std::string nonce(size_t(options.nonce_size), 'N');
+        std::string nonce(size_t(options.nonce_size), options.nonce_byte);
         if (options.request_nonce)
             require(OCSP_request_add1_nonce(request.get(),
                 reinterpret_cast<unsigned char*>(&nonce[0]), options.nonce_size) == 1);
@@ -166,7 +167,7 @@ struct Fixture {
         Ptr<OCSP_RESPONSE> response(OCSP_response_create(OCSP_RESPONSE_STATUS_SUCCESSFUL, basic.get()));
         require(bool(response));
         return {digest(der(leaf.get(), i2d_X509)), digest(der(issuer.get(), i2d_X509)),
-            digest(std::string(size_t(options.nonce_size), 'N')),
+            digest(std::string(size_t(options.nonce_size), options.nonce_byte)),
             der(request.get(), i2d_OCSP_REQUEST), der(response.get(), i2d_OCSP_RESPONSE),
             now-1, now+29};
     }
@@ -316,6 +317,49 @@ int main(int argc, char** argv) {
         auto nonocheck = certificate(f.leaf_key.get(), f.issuer.get(), f.issuer_key.get(), 12, "responder", f.now-1000, f.now+1000, false);
         check(!f.run(f.pair({}, nonocheck.get(), f.leaf_key.get())), "missing responder nocheck");
         const auto delegated = f.pair({}, nonocheck.get(), f.leaf_key.get());
+        {
+            const auto build_proof = [&](X509* signer, EVP_PKEY* signing_key, Options proof_options = {}) {
+                auto original = std::move(f.leaf);
+                require(X509_up_ref(nonocheck.get()) == 1);
+                f.leaf = Ptr<X509>(nonocheck.get());
+                proof_options.nonce_byte = 'R';
+                const auto proof = f.pair(proof_options, signer, signing_key);
+                f.leaf = std::move(original);
+                return proof;
+            };
+            const auto issuer_proof = build_proof(f.issuer.get(), f.issuer_key.get());
+            const auto self_proof = build_proof(nonocheck.get(), f.leaf_key.get());
+            auto run_proof = [&](const oc::Cache::TestPair& proof, time_t* expiry = nullptr) {
+                auto cache = oc::Cache::for_tests(f.operation(), {delegated, proof}, {pem(f.root.get())});
+                Ptr<STACK_OF(X509)> extra(sk_X509_new_null());
+                Ptr<X509_STORE> ignored;
+                nv::NvOcspResponse out{};
+                const auto ok = cache->get_ocsp_response(f.leaf, f.issuer, extra, ignored, out) == nv::Error::Ok;
+                if (expiry) *expiry = out.nextupd;
+                return ok;
+            };
+            check(run_proof(issuer_proof), "independent issuer-signed responder OCSP proof");
+            check(!run_proof(self_proof), "self-signed responder status is circular");
+            Options options; options.corrupt_signature = true;
+            const auto corrupt = build_proof(f.issuer.get(), f.issuer_key.get(), options);
+            check(!run_proof(corrupt), "corrupt responder OCSP proof");
+            options = {}; options.status = V_OCSP_CERTSTATUS_UNKNOWN;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "unknown independent responder status denies");
+            options.status = V_OCSP_CERTSTATUS_REVOKED;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "revoked independent responder status denies");
+            options = {}; options.wrong_nonce = true;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "independent responder proof nonce mismatch denies");
+            options = {}; options.next_delta = 180;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "independent responder proof lease equality denies");
+            options.next_delta = 300;
+            time_t expiry = 0;
+            check(run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options), &expiry) &&
+                  expiry == f.now + 300, "independent responder proof limits enclosing expiry");
+        }
         const auto crl = f.crl();
         auto with_crl = [&](const std::string& proof) {
             return f.run(delegated, f.operation(), {pem(f.root.get())}, nullptr, proof);

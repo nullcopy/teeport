@@ -3,8 +3,9 @@
 The OCSP adapter keeps the delegated responder EKU, digital-signature key
 usage, signature, issuer/delegation path and whole-lease time checks mandatory.
 An issuer-signed response does not need a delegated-responder certificate.
-A delegated responder requires either a canonical noncritical OCSP `nocheck`
-extension or an applicable signed complete CRL.
+A delegated responder requires a canonical noncritical OCSP `nocheck`
+extension, an applicable signed complete CRL, or an independently authenticated
+OCSP proof for the responder certificate.
 
 The immutable `teeport.nvidia.ocsp-cache.v2` manifest has exactly `schema`,
 `pairs` (unchanged from v1) and `responder_crls`. Each CRL record has exactly
@@ -35,3 +36,12 @@ actual issuer and delegated signer. Missing applicable collateral still denies.
 Test-generated roots/CRLs exist only behind
 the compile-time test factory and do not enter the production trust store.
 Synthetic tests qualify this primitive, not a positive NVIDIA revocation result.
+
+An independent responder OCSP proof uses another original request/response pair
+in the same immutable manifest, keyed by the exact responder/issuer DER digests.
+Every proof repeats complete canonical DER, CertID, nonce, signature, trust,
+status and interval appraisal. Its expiry reduces the enclosing response's
+expiry. An active-path set rejects self-attestation and cycles; at most three
+response nodes can occur on a proof path. An invalid supplied CRL is not hidden
+by an alternate response. A response signed by the same unchecked responder is
+not independent revocation evidence.
