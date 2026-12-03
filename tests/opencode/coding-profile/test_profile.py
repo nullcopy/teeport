@@ -9,6 +9,7 @@ import os
 import shutil
 import sys
 import tempfile
+import runpy
 import run
 import outer
 import check_contract_evidence
@@ -144,6 +145,7 @@ print(tempfile.gettempdir())
             self.assertEqual(list(output.iterdir()), [])
 
     def test_diagnostic_attempts_keep_original_bytes_and_harnesses(self):
+        oracle_exits = {"diagnostic-1": 1, "diagnostic-2": 1, "diagnostic-3": 0}
         for attempt in sorted((HERE / "candidate-5/attempts").iterdir()):
             manifest = json.loads((attempt / "manifest.json").read_text())
             self.assertEqual(manifest["missing_files"], [])
@@ -154,7 +156,7 @@ print(tempfile.gettempdir())
                 source = attempt / "harness" / name if not name.startswith("../") else HERE / "candidate-5" / name
                 self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), digest)
             result = json.loads((attempt / "result.json").read_text())
-            self.assertEqual(result["oracle"]["exit_code"], 1)
+            self.assertEqual(result["oracle"]["exit_code"], oracle_exits[attempt.name])
             self.assertFalse(result["catalog_failure_reproduced"])
             self.assertFalse(result["release_qualified"])
 
@@ -166,6 +168,28 @@ print(tempfile.gettempdir())
                     json.dumps({**good, "failed_methods": ["TEEPORT_PRIVATE_BODY"]}).encode(),
                     json.dumps({**good, "tests": True}).encode(), b"x" * 8193]:
             self.assertIsNone(run.oracle_report(bad))
+
+    def test_failed_vm_is_exported_before_driver_rejects_execution(self):
+        machine = Mock()
+        machine.execute.return_value = (1, "")
+        summary = {"status": "failed", "setup": {"checkpoint": "catalog-list"},
+                   "phase": "catalog", "requests": 0}
+        machine.succeed.side_effect = [
+            '{"stage":"sdk","event":"end","exit_code":1}',
+            json.dumps(summary), "0\n",
+        ]
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {"out": root}), \
+                patch("builtins.print"):
+            with self.assertRaises(AssertionError):
+                runpy.run_path(str(HERE / "candidate-5/diagnose-vm.py"),
+                               init_globals={"machine": machine})
+            self.assertEqual(json.loads((Path(root) / "stages.json").read_text()),
+                             [{"stage": "sdk", "event": "end", "exit_code": 1}])
+        machine.copy_from_machine.assert_called_once_with(
+            "/var/lib/teeport-opencode-coding/capture", "capture")
+        wiring = (HERE.parents[2] / "nix/check-opencode-coding-profile-codec.nix").read_text()
+        self.assertLess(wiring.index('machine.copy_from_machine('),
+                        wiring.index("assert capture_status == 0"))
 
 
 if __name__ == "__main__":

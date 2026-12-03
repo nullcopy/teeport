@@ -128,20 +128,25 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("multi-user.target")
     machine.succeed("test -e ${coding}")
   '' + pkgs.lib.optionalString freshCapture ''
-    machine.succeed("systemctl start opencode-coding.service", timeout=325)
+    capture_status, _ = machine.execute("systemctl start opencode-coding.service", timeout=325)
     journal = machine.succeed("journalctl -u opencode-coding.service --no-pager --output=cat")
     reports = [json.loads(line) for line in journal.splitlines() if line.startswith("{")]
     stages = [report for report in reports if report.get("event") == "end"]
-    assert [stage["stage"] for stage in stages] == ["source-verification", "sdk", "oracle"]
-    assert all(stage["exit_code"] == 0 and not stage["timed_out"] for stage in stages)
-    assert any(report.get("status") == "oracle_pass" for report in reports)
     summary = json.loads(machine.succeed("cat /var/lib/teeport-opencode-coding/capture/summary.json"))
-    assert summary["status"] == "completed" and summary["requests"] == 10
-    assert summary["setup"]["checkpoint"] == "ready" and summary["setup"]["failure"] is None
-    assert machine.succeed("systemctl show opencode-coding.service -p MainPID --value").strip() == "0"
+    print(json.dumps({
+        "status": summary["status"], "setup": summary["setup"],
+        "phase": summary["phase"], "requests": summary["requests"],
+    }))
     machine.copy_from_machine("/var/lib/teeport-opencode-coding/capture", "capture")
     with open(os.path.join(os.environ["out"], "stages.json"), "w") as handle:
         json.dump(stages, handle, indent=2)
+    assert capture_status == 0
+    assert [stage["stage"] for stage in stages] == ["source-verification", "sdk", "oracle"]
+    assert all(stage["exit_code"] == 0 and not stage["timed_out"] for stage in stages)
+    assert any(report.get("status") == "oracle_pass" for report in reports)
+    assert summary["status"] == "completed" and summary["requests"] == 10
+    assert summary["setup"]["checkpoint"] == "ready" and summary["setup"]["failure"] is None
+    assert machine.succeed("systemctl show opencode-coding.service -p MainPID --value").strip() == "0"
   '' + ''
     machine.succeed("systemctl start opencode-coding-codec.service", timeout=95)
     journal = machine.succeed("journalctl -u opencode-coding-codec.service --no-pager")

@@ -32,6 +32,8 @@ def main():
     digests = {}
     missing = []
     files = FILES + (["outer-execution.json"] if args.candidate_3 or args.candidate_4 else [])
+    if args.candidate_5 and (args.capture / "oracle-report.json").is_file():
+        files.append("oracle-report.json")
     for name in files:
         if not (args.capture / name).is_file():
             missing.append(name)

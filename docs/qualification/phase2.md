@@ -113,7 +113,7 @@ qualification-document updates do not claim another full execution.
 | Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
 | Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
 | OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 57 Python and ten Bun diagnostic/corpus tests pass | Original transport profile exposes only builtin `read`; recorded staged SDK failures, ambiguous retries, real daemon integration and admitted live workflows |
-| OpenCode coding tools | Fourth host and fifth fresh-VM SDK captures each pass ten original requests and six real `read`/`edit`/`write`/`shell` rounds; fresh-VM independent oracles and contained codec/crypto replay pass | Frozen catalog/credential failure remains unexplained; encrypted model compliance and admitted live workflows remain unqualified |
+| OpenCode coding tools | Fourth host and one fifth fresh-VM SDK capture each pass ten original requests and six real `read`/`edit`/`write`/`shell` rounds; that fresh VM's independent oracles and contained codec/crypto replay pass | Committed-code repeat fails SDK execution; frozen catalog/credential failure remains unexplained; encrypted model compliance and admitted live workflows remain unqualified |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
 at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
@@ -466,6 +466,24 @@ run cannot establish the cause of the earlier unclassified failure. This is
 local synthetic compatibility progress, not encrypted-model compliance or
 completion of issue #6. Daemon wiring (#4), admitted-route evidence (#7), live
 authorization/budgets and the three-/twenty-workflow gates remain blocked.
+
+The committed-code repeat at `b98127d` fails source/SDK stages with
+40,339 ms/exit zero and 83,798 ms/exit one, without timeout. Oracles, the new
+post-capture native audit and codec execution do not run. Static checks pass
+41 Python executions, two Bun tests and the retained native ten-body audit.
+The driver asserts service success before exporting the failed capture; its
+setup checkpoint is lost. Failure-path export is corrected before further
+diagnosis. This failed repeat prevents claiming reliable fresh-VM qualification;
+the earlier passing capture and failed attempts remain separately recorded.
+
+A supported diagnostic test-script override against the exact unchanged
+`b98127d` VM/service then passes source/SDK/oracles in 24,665/67,952/961 ms and
+the native ten-body audit. That script does not execute the codec service.
+Its complete capture and oracle report are retained separately. The catalog
+takes 9,420 ms before credential creation under the unchanged ten-second
+bound. This does not establish the unclassified failure's cause or erase it.
+The driver now exports captures and emits closed setup metadata before
+asserting service success; a synthetic failure-path regression passes.
 
 Complete 503 responses with `X-Should-Retry: false` produce one attempt.
 Header and chunk timeouts each produce four attempts; missing `[DONE]` is

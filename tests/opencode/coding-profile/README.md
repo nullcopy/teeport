@@ -14,6 +14,8 @@ VM setup fails before any case or HTTP request, as recorded below. The
 the independent oracle's private scratch/tool environment. Its fresh VM passes
 ten original requests, six real tool rounds, all ten independent oracles and
 contained codec/crypto replay. It does not explain the earlier setup failure.
+Its committed-code repeat fails SDK execution before oracles; reliable fresh-VM
+qualification remains blocked.
 
 ## Preregistered cases
 

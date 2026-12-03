@@ -1,0 +1,14 @@
+{
+  "revision": "b98127d3a186d08614ad363e9c8573f71ccfa6cf",
+  "derivation": "/nix/store/qp5dcr6jsh3zpz5ryv1vpgi8vvzzbydg-vm-test-run-teeport-opencode-coding-sdk-codec.drv",
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 40339},
+  "sdk": {"exit_code": 1, "timed_out": false, "elapsed_ms": 83798, "stdout_bytes": 26, "stderr_bytes": 0},
+  "oracles_executed": false,
+  "codec_executed": false,
+  "setup_checkpoint_exported": false,
+  "static_python_tests": 41,
+  "static_bun_tests": 2,
+  "static_native_bodies": 10,
+  "qualification": "failed",
+  "cause": "unclassified"
+}
