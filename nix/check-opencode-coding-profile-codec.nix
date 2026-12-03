@@ -120,10 +120,10 @@ pkgs.testers.runNixOSTest {
       };
     };
   };
-  testScript = ''
+  testScript = pkgs.lib.optionalString freshCapture ''
     import json
     import os
-
+  '' + ''
     machine.start()
     machine.wait_for_unit("multi-user.target")
     machine.succeed("test -e ${coding}")
