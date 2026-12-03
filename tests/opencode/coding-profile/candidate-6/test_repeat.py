@@ -112,7 +112,7 @@ time.sleep(30)
     def test_counts_oracles_codec_and_stage_completeness_fail_closed(self):
         good = {
             "driver_timed_out": False, "driver_exit": 0, "status": "completed",
-            "requests": 10, "completed_tool_rounds": 6, "deniedSensitiveRequests": 0,
+            "requests": 10, "completed_tool_rounds": 6, "deniedSensitiveRequests": 0, "deniedOrigins": 0,
             "setup": {"checkpoint": "ready", "failure": None},
             "oracle": {"tests": 10, "failed_methods": []},
             "codec": {"status": "pass", "prepared": 10, "synthetic_calls": 6,
@@ -125,7 +125,7 @@ time.sleep(30)
             ("requests", 11), ("completed_tool_rounds", 5),
             ("oracle", {"tests": 9, "failed_methods": []}),
             ("oracle", {"tests": 10, "failed_methods": ["test_synthetic"]}),
-            ("codec", None), ("stages", []), ("deniedSensitiveRequests", 1),
+            ("codec", None), ("stages", []), ("deniedSensitiveRequests", 1), ("deniedOrigins", 1),
         ]:
             bad = copy.deepcopy(good)
             bad[key] = value

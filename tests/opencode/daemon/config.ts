@@ -1,4 +1,4 @@
-import { config as coding } from "../coding-profile/candidate-3/config"
+import { config as coding } from "../coding-profile/candidate-6/config"
 
 // Real daemon preflight can consume the schema worker's finite budget. Use the
 // stock provider deadlines, not the native fake-model server's five-second cap.

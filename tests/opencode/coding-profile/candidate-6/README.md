@@ -1,8 +1,9 @@
 # Explicit cold-location lifecycle
 
 This harness keeps unmodified OpenCode V2 2.4.3 and the exact candidate-3
-configuration/plan, candidate-4 full request/artifact contract and candidate-5
-independent success oracles. It changes no model, schema, permissions, HTTP
+plan and permissions, candidate-4 full request/artifact contract and the existing
+independent success oracles. Its native configuration additionally disables the
+three unrelated periodic local-provider discovery plugins. It changes no model, schema, permissions, HTTP
 fields, tool executor, filesystem/network isolation or production resource
 ceiling. All earlier fixtures and harness bytes remain intact.
 
@@ -98,3 +99,23 @@ check compares the entire generated schema, original decode outcomes and
 negative controls against the bundled decoder. No constraint, emitted field,
 schema, response or tool behavior is removed or rewritten. The production
 OpenCode runtime is unchanged.
+
+## Periodic unrelated discovery
+
+`series-2.json` retains one full passing run and a second failed run at
+`14c648e`. The second SDK completes ten requests and six rounds without timeout.
+Its independent oracle rejects six denied discovery attempts instead of the
+expected three; no sensitive data is present and no nonfixture fetch is sent.
+The native audit and codec do not run after that oracle failure.
+
+Pinned `core/src/plugin/provider/local.ts:44,98–119,153–161` schedules local
+model discovery every thirty seconds. The longer run crosses a refresh interval.
+The exact-three assumption is therefore not a stock runtime invariant.
+
+The Teeport-only native profile disables `opencode.provider.ollama`,
+`opencode.provider.lmstudio` and `opencode.provider.vllm` using the documented
+built-in plugin directives. A new-profile oracle requires **zero** nonfixture
+attempts, rather than accepting a variable probe count. The fetch-origin guard
+and network isolation remain in force. Historical profiles and their exact
+three-probe oracles remain unchanged. `config.test.ts` verifies the precise
+native IDs and that these removals are the only new configuration difference.

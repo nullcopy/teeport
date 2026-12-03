@@ -13,6 +13,7 @@ decode(config)
 const ensure = (value: unknown) => { if (!value) throw Error("stock-config-contract") }
 function contract(value: any) {
   ensure(value.model === "teeport/coder")
+  ensure(["ollama", "lmstudio", "vllm"].every((id) => value.plugins.includes(`-opencode.provider.${id}`)))
   ensure(isDeepStrictEqual(Object.keys(value.agents).sort(),
     ["build", "compaction", "explore", "general", "plan", "summary", "title"]))
   ensure(Object.values(value.agents).every((agent: any) => agent.model === value.model))
@@ -35,6 +36,7 @@ function contract(value: any) {
 }
 contract(config)
 const mutations = [
+  (v: any) => { v.plugins = v.plugins.filter((id: string) => id !== "-opencode.provider.ollama") },
   (v: any) => { v.model = "openai/direct" },
   (v: any) => { v.agents.title.model = "openai/direct" },
   (v: any) => { delete v.agents.compaction },

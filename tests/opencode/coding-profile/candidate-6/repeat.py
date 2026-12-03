@@ -39,6 +39,7 @@ def validate(result):
     assert result["status"] == "completed"
     assert result["requests"] == 10 and result["completed_tool_rounds"] == 6
     assert result["deniedSensitiveRequests"] == 0
+    assert result["deniedOrigins"] == 0
     assert result["setup"]["checkpoint"] == "ready" and result["setup"]["failure"] is None
     assert result["oracle"]["tests"] == 10 and result["oracle"]["failed_methods"] == []
     assert result["codec"] == {
@@ -60,6 +61,7 @@ def report(root):
     return {
         "status": summary["status"], "setup": summary["setup"], "requests": summary["requests"],
         "deniedSensitiveRequests": summary["deniedSensitiveRequests"],
+        "deniedOrigins": summary["deniedOrigins"],
         "completed_tool_rounds": rounds, "stages": stages, "oracle": oracle, "codec": codec,
         "capture_sha256": {name: hashlib.sha256((capture / name).read_bytes()).hexdigest()
                            for name in ("requests.json", "responses.json", "cases.json",
