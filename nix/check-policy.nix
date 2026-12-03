@@ -59,7 +59,7 @@ pkgs.testers.runNixOSTest {
       '';
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${tests}/bin/policy-filesystem-tests --ignored --test-threads=1";
+        ExecStart = "${tests}/bin/policy-filesystem-tests --ignored --skip=lifecycle::slice:: --test-threads=1";
         User = "root";
         NoNewPrivileges = true;
         CapabilityBoundingSet = [ "CAP_CHOWN" "CAP_DAC_OVERRIDE" "CAP_FOWNER" ];

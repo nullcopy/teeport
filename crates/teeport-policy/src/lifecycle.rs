@@ -1,6 +1,8 @@
 //! Test-only lifecycle scaffolding, not a production admission implementation.
 //! Synthetic proof markers exercise context, expiry and single-use invariants.
 
+mod slice;
+
 use crate::timing::{
     AcquisitionTiming, DispatchTiming, ExecutionTiming, TimingLimits as AdmissionLimits,
     ValidityWindow,
@@ -190,7 +192,7 @@ impl InFlightLease {
 mod tests {
     use super::*;
     use teeport_foundation::clock::{ElapsedWindow, KernelClockStatus};
-    fn seconds(s: u64) -> Duration {
+    pub(super) fn seconds(s: u64) -> Duration {
         Duration::from_secs(s)
     }
     fn sample(at: u64) -> ClockSample {
@@ -210,7 +212,7 @@ mod tests {
             },
         }
     }
-    fn context() -> Context {
+    pub(super) fn context() -> Context {
         Context {
             account_partition: [1; 32],
             request: [2; 32],
@@ -245,10 +247,14 @@ mod tests {
             serving: proof(c, ConfidentialServingPath, expiry),
         }
     }
-    fn floor(c: &Context) -> PolicyFloorRecord {
+    pub(super) fn floor(c: &Context) -> PolicyFloorRecord {
         PolicyFloorRecord::new(c.epoch, c.policy).unwrap()
     }
-    fn boundary<'a>(c: &'a Context, floor: &'a PolicyFloorRecord, at: u64) -> Boundary<'a> {
+    pub(super) fn boundary<'a>(
+        c: &'a Context,
+        floor: &'a PolicyFloorRecord,
+        at: u64,
+    ) -> Boundary<'a> {
         Boundary {
             context: c,
             floor,
@@ -256,7 +262,7 @@ mod tests {
             cancellation: Cancellation::Active,
         }
     }
-    fn admit(c: &Context, expiry: u64, outer: u64) -> AdmittedRoute {
+    pub(super) fn admit(c: &Context, expiry: u64, outer: u64) -> AdmittedRoute {
         evidence(c, expiry)
             .appraise(
                 c.clone(),
@@ -330,10 +336,7 @@ mod tests {
             assert_eq!(lease().release(&b), Err(Error::Cancelled));
         }
     }
-    #[test]
-    fn every_context_component_is_bound_at_dispatch_and_release() {
-        let c = context();
-        let f = floor(&c);
+    pub(super) fn context_changes(c: &Context) -> Vec<Context> {
         let mut changes = Vec::new();
         macro_rules! changed {
             ($field:ident, $value:expr) => {{
@@ -357,7 +360,13 @@ mod tests {
         changed!(policy, PolicyDigest::hash(b"other").unwrap());
         changed!(epoch, 2);
         changed!(generation, 2);
-        for x in changes {
+        changes
+    }
+    #[test]
+    fn every_context_component_is_bound_at_dispatch_and_release() {
+        let c = context();
+        let f = floor(&c);
+        for x in context_changes(&c) {
             assert!(matches!(
                 admit(&c, 1400, 180).dispatch(&boundary(&x, &f, 20), seconds(180)),
                 Err(Error::ContextMismatch)

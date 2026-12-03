@@ -102,6 +102,36 @@ integration and independent/live qualification
 remain required. Structural approvals and private lifecycle fixtures do not
 complete those gates.
 
+### Offline slice oracle
+
+`src/lifecycle/slice.rs` connects the private synthetic lifecycle to the actual
+provider, crypto, bounded stream parser, codec, isolated schema worker and local
+JSON/SSE encoder. The fake transport decrypts the exact selected request fields,
+counts sends and returns synthetic encrypted text/tool generations. Sealing has
+no separate key/model override; the dispatch check runs after sealing. Context,
+floor, clock, cancellation and expiry failures assert zero sends before dispatch,
+or one send and zero releases after dispatch. Ambiguous send failure, transport
+interruption (including after `[DONE]`), trailing data, wrong model/key, plaintext,
+a bad second ciphertext, invalid output and invalid tool arguments cannot release
+a partial result or trigger reexecution. Release checks run after complete
+validation/encoding.
+
+Run only this credential-free offline target:
+
+```sh
+nix build .#checks.x86_64-linux.admission-slice --no-update-lock-file --print-build-logs
+```
+
+The five ignored library tests run serially in a disposable network-denied VM
+with immutable packaged schema-worker artifacts. The policy-filesystem VM
+excludes this separately selected suite.
+The slice uses no authenticated proof constructor, live route, actual HTTP EOF
+observation, credential transport or atomic production state owner. It tests
+orchestration with synthetic authorization, not authentic positive admission,
+P2-06 completion, G2, an inference service or deployment readiness.
+Resource-permit ownership, actual network cancellation/cleanup and shutdown
+integration remain unimplemented at this slice boundary.
+
 ## CPU matching scope
 
 `match_cpu_binding` requires a real `teeport_attestation::VerifiedCpu` by
