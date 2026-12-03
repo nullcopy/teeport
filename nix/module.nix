@@ -23,6 +23,16 @@ let
     path = cfg.settings.policyFile;
     name = "teeport-policy.json";
   };
+  publicRuntime =
+    if cfg.settings.runtimeFile == null then
+      null
+    else
+      builtins.path {
+        path = cfg.settings.runtimeFile;
+        name = "teeport-runtime.json";
+      };
+  runtime =
+    if publicRuntime == null then null else builtins.fromJSON (builtins.readFile publicRuntime);
   configFile = import ./public-config.nix {
     inherit lib pkgs;
     settings = {
@@ -36,11 +46,16 @@ let
       limits = cfg.settings.limits;
       memory_budget_bytes = cfg.settings.memoryBudgetBytes;
       memory_headroom_bytes = cfg.settings.memoryHeadroomBytes;
+    }
+    // lib.optionalAttrs (publicRuntime != null) {
+      inherit runtime;
     };
   };
   cli = "${lib.getExe cfg.package}";
 in
 {
+  imports = [ ./workers.nix ];
+
   options.services.teeport = {
     enable = mkEnableOption "the loopback Teeport encrypted inference relay";
     package = mkOption {
@@ -64,6 +79,11 @@ in
       policyFile = mkOption {
         type = types.path;
         description = "Reviewed public production policy. Copied immutably into the Nix store.";
+      };
+      runtimeFile = mkOption {
+        type = types.nullOr types.path;
+        default = null;
+        description = "Closed public runtime artifact inventory, rendered inline into TOML with exact-byte helper, image, and approval pins.";
       };
       policyEpochFloorFile = mkOption {
         type = absolutePath;
@@ -136,6 +156,36 @@ in
   config = mkIf cfg.enable {
     assertions = [
       {
+        assertion =
+          runtime == null
+          || (
+            runtime.schema_version == 1
+            && runtime.schema_launcher.path == toString cfg.workers.schemaLauncher
+            && runtime.schema_worker.path == "${cfg.package}/bin/teeport-schema-worker"
+            && (
+              !(runtime ? attestation_helper)
+              || (
+                cfg.workers.admissionLauncher != null
+                && runtime.attestation_helper.launcher.path == toString cfg.workers.admissionLauncher
+                && runtime.attestation_helper.worker.path == "${cfg.package}/bin/teeport-admission-worker"
+                && runtime.attestation_helper.launcher_config.path == toString cfg.workers.admissionConfigFile
+              )
+            )
+          );
+        message = "teeport: runtime helper paths must pin this module's isolated socket clients and fixed packaged workers.";
+      }
+      {
+        assertion =
+          cfg.settings.routes == [ ]
+          || (
+            runtime != null
+            && runtime ? attestation_helper
+            && cfg.workers.attestationConfig != null
+            && cfg.workers.nvidiaPackage != null
+          );
+        message = "teeport: usable routes require the public runtime inventory and isolated admission/NVIDIA helper configuration.";
+      }
+      {
         assertion = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
         message = "services.teeport supports only the qualified x86_64-linux target.";
       }
@@ -173,7 +223,8 @@ in
       restartTriggers = [
         configFile
         publicPolicy
-      ];
+      ]
+      ++ lib.optional (publicRuntime != null) publicRuntime;
       unitConfig = {
         StartLimitIntervalSec = "60s";
         StartLimitBurst = 3;

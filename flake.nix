@@ -125,6 +125,7 @@
       };
     in
     {
+      lib.mkRuntimeInventory = import ./nix/runtime-inventory.nix;
       nixosModules.default = import ./nix/module.nix { teeportPackage = teeport; };
       packages.${system} = {
         inherit teeport;
@@ -150,6 +151,16 @@
         ];
       };
       checks.${system} = {
+        worker-ipc = import ./nix/worker-ipc.nix { inherit pkgs; };
+        deployment-examples = import ./nix/check-deployment-examples.nix {
+          inherit pkgs;
+          module = self.nixosModules.default;
+        };
+        deployment-workers = import ./tests/nixos/workers.nix {
+          inherit pkgs;
+          module = self.nixosModules.default;
+          workers = schemaResources.workers;
+        };
         deployment-module = import ./nix/check-deployment-module.nix {
           inherit pkgs;
           module = self.nixosModules.default;

@@ -7,7 +7,26 @@
 rustPlatform.buildRustPackage {
   pname = "teeport";
   version = "0.1.0";
-  inherit src;
+  src = lib.cleanSourceWith {
+    inherit src;
+    filter =
+      path: _:
+      let
+        relative = lib.removePrefix "${toString src}/" (toString path);
+        top = builtins.head (lib.splitString "/" relative);
+      in
+      toString path == toString src
+      || builtins.elem top [
+        "Cargo.toml"
+        "Cargo.lock"
+        "rust-toolchain.toml"
+        ".cargo"
+        "crates"
+        "assets"
+        "docs"
+        "LICENSE"
+      ];
+  };
   cargoLock = import ./cargo-lock.nix;
   cargoBuildFlags = [
     "--package=teeport"
