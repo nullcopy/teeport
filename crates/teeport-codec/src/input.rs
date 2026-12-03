@@ -40,6 +40,7 @@ pub struct ValidatedRequest {
     pub(crate) choice: Choice,
     transcript: Zeroizing<String>,
     controls: PublicControls,
+    explicit_output_budget: bool,
     local: LocalOptions,
     tools: Vec<Tool>,
 }
@@ -92,7 +93,7 @@ impl ValidatedRequest {
         if model.is_empty() || model.len() > 256 {
             return Err(Error::Request);
         }
-        let controls = controls(&mut root, &limits)?;
+        let (controls, explicit_output_budget) = controls(&mut root, &limits)?;
         let local = local(&mut root)?;
         if let Some(raw) = root.take("n") {
             scalar_number(raw.get(), &limits)?;
@@ -126,6 +127,7 @@ impl ValidatedRequest {
             choice,
             transcript: Zeroizing::new(transcript),
             controls,
+            explicit_output_budget,
             local,
             tools,
         })
@@ -135,6 +137,18 @@ impl ValidatedRequest {
     /// compilation/resource reservation drops the entire request.
     pub fn prepare(self, worker: &SchemaWorker) -> Result<ProtectedTranscript, Error> {
         self.prepare_with(worker, None)
+    }
+
+    /// A text-only request has no schema to compile or evaluate. This path still
+    /// retains the actual parser's transcript, history and validation context.
+    pub fn prepare_without_tools(self) -> Result<ProtectedTranscript, Error> {
+        if !self.tools.is_empty() {
+            return Err(Error::Conversation);
+        }
+        Ok(ProtectedTranscript {
+            request: self,
+            validators: BTreeMap::new(),
+        })
     }
 
     pub fn prepare_cancellable(
@@ -177,6 +191,15 @@ impl ValidatedRequest {
     }
     pub fn controls(&self) -> &PublicControls {
         &self.controls
+    }
+    /// Route caps can lower an omitted local default, never silently truncate an
+    /// explicitly requested output allowance.
+    pub fn limit_output(&mut self, maximum: u64) -> Result<(), Error> {
+        if maximum == 0 || (self.explicit_output_budget && self.controls.max_tokens > maximum) {
+            return Err(Error::Request);
+        }
+        self.controls.max_tokens = self.controls.max_tokens.min(maximum);
+        Ok(())
     }
     pub fn local_options(&self) -> &LocalOptions {
         &self.local
@@ -244,8 +267,10 @@ impl ProtectedTranscript {
     }
 }
 
-fn controls(root: &mut Object, l: &Limits) -> Result<PublicControls, Error> {
-    let max_tokens = match root.take("max_tokens") {
+fn controls(root: &mut Object, l: &Limits) -> Result<(PublicControls, bool), Error> {
+    let raw_maximum = root.take("max_tokens");
+    let explicit = raw_maximum.is_some();
+    let max_tokens = match raw_maximum {
         Some(v) => {
             scalar_number(v.get(), l)?;
             decode::<u64>(v.get())?
@@ -267,11 +292,14 @@ fn controls(root: &mut Object, l: &Limits) -> Result<PublicControls, Error> {
             })
             .transpose()
     };
-    Ok(PublicControls {
-        max_tokens,
-        temperature: number("temperature", 0.0, 2.0, false)?,
-        top_p: number("top_p", 0.0, 1.0, true)?,
-    })
+    Ok((
+        PublicControls {
+            max_tokens,
+            temperature: number("temperature", 0.0, 2.0, false)?,
+            top_p: number("top_p", 0.0, 1.0, true)?,
+        },
+        explicit,
+    ))
 }
 
 fn local(root: &mut Object) -> Result<LocalOptions, Error> {

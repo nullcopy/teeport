@@ -1006,3 +1006,19 @@ fn public_integer_controls_obey_numeric_limits_even_with_large_token_configurati
     v["temperature"] = json!(0.1);
     assert!(ValidatedRequest::parse(&serde_json::to_vec(&v).unwrap(), l).is_ok());
 }
+#[test]
+fn route_output_caps_lower_only_omitted_defaults() {
+    let mut omitted = crate::ValidatedRequest::parse(
+        br#"{"model":"fixture","messages":[{"role":"user","content":"synthetic"}]}"#,
+        crate::Limits::default(),
+    )
+    .unwrap();
+    omitted.limit_output(128).unwrap();
+    assert_eq!(omitted.controls().max_tokens, 128);
+    assert!(omitted.prepare_without_tools().is_ok());
+    let mut explicit = crate::ValidatedRequest::parse(
+        br#"{"model":"fixture","messages":[{"role":"user","content":"synthetic"}],"max_tokens":256}"#,
+        crate::Limits::default(),
+    ).unwrap();
+    assert!(explicit.limit_output(128).is_err());
+}

@@ -26,7 +26,8 @@ curve key is not an admitted key. Preparation is not permission to send inferenc
 5. Start this pending pair's one `response_parser`, feed transport buffers under
    its fixed frame/body/event/line/record bounds, and call `finish` only after clean
    actual HTTP EOF. Incomplete or malformed streams return no completed object.
-6. Consume `pending.complete(completed)`. The completed wrapper records which
+6. Consume `pending.complete(completed)` or use `complete_cancellable` to retain a
+   request cancellation flag through schema evaluation. The completed wrapper records which
    pending pair supplied its parser; a foreign wrapper is rejected. Decryption
    uses only the pending private reply key, configured field/plaintext/envelope
    limits and reasoning channel. The original protected transcript supplies

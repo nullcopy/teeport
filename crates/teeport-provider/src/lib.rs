@@ -100,6 +100,9 @@ pub struct PreparedLegacyRequest {
     wire_model: String,
 }
 impl PreparedLegacyRequest {
+    pub fn wire_model(&self) -> &str {
+        &self.wire_model
+    }
     pub fn method(&self) -> &'static str {
         "POST"
     }
@@ -250,8 +253,28 @@ impl PendingGeneration {
     /// bounded response parser. No raw plaintext/unchecked completion enters.
     /// Success still requires runtime admission-lease checks before release.
     pub fn complete(self, completed: CompletedGeneration) -> Result<ValidatedCompletion, Error> {
+        self.complete_inner(completed, None)
+    }
+
+    pub fn complete_cancellable(
+        self,
+        completed: CompletedGeneration,
+        cancelled: &std::sync::atomic::AtomicBool,
+    ) -> Result<ValidatedCompletion, Error> {
+        self.complete_inner(completed, Some(cancelled))
+    }
+
+    fn complete_inner(
+        self,
+        completed: CompletedGeneration,
+        cancelled: Option<&std::sync::atomic::AtomicBool>,
+    ) -> Result<ValidatedCompletion, Error> {
         let decrypted = open_completed(&self.reply, self.response, self.reasoning, completed)?;
-        self.transcript.validate(decrypted).map_err(|e| match e {
+        let result = match cancelled {
+            Some(flag) => self.transcript.validate_cancellable(decrypted, flag),
+            None => self.transcript.validate(decrypted),
+        };
+        result.map_err(|e| match e {
             teeport_codec::Error::Randomness => Error::Randomness,
             _ => Error::InvalidCompletion,
         })
