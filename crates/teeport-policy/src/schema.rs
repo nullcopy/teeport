@@ -18,11 +18,11 @@ pub struct Policy {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Document {
     schema: String,
-    profile: String,
+    pub(crate) profile: String,
     epoch: u64,
     purpose: Purpose,
     not_before: Timestamp,
-    expires_at: Timestamp,
+    pub(crate) expires_at: Timestamp,
     provenance: Provenance,
     pub(crate) limits: Limits,
     intel: Intel,
@@ -99,19 +99,19 @@ pub(crate) enum Role {
 pub(crate) struct Network {
     pub(crate) id: Identifier,
     pub(crate) role: Role,
-    origin: String,
-    paths: Vec<PathTemplate>,
+    pub(crate) origin: String,
+    pub(crate) paths: Vec<PathTemplate>,
     pub(crate) trust_bundle_sha256: PolicyDigest,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PathTemplate {
-    path: String,
-    substitutions: Vec<Substitution>,
+pub(crate) struct PathTemplate {
+    pub(crate) path: String,
+    pub(crate) substitutions: Vec<Substitution>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Substitution {
+pub(crate) struct Substitution {
     name: Identifier,
     kind: SubstitutionKind,
     max_bytes: u64,
@@ -161,14 +161,14 @@ pub(crate) struct Workload {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Route {
     pub(crate) id: Identifier,
-    model: String,
-    protocol: String,
+    pub(crate) model: String,
+    pub(crate) protocol: String,
     pub(crate) binding: String,
-    network_id: Identifier,
+    pub(crate) network_id: Identifier,
     pub(crate) workload_ids: Vec<Identifier>,
-    intel_verifier_id: Identifier,
+    pub(crate) intel_verifier_id: Identifier,
     pub(crate) measured_boot_verifier_id: Identifier,
-    gpu_verifier_id: Identifier,
+    pub(crate) gpu_verifier_id: Identifier,
     credential_scope: String,
     required_properties: Vec<String>,
     permitted_unknown_properties: Vec<String>,
@@ -220,6 +220,9 @@ impl Policy {
     pub fn epoch(&self) -> u64 {
         self.data.epoch
     }
+    pub fn profile(&self) -> &str {
+        &self.data.profile
+    }
     pub fn purpose(&self) -> Purpose {
         self.data.purpose
     }
@@ -249,7 +252,8 @@ impl Document {
     }
     fn validate(&self) -> Result<(), Error> {
         if self.schema != "teeport.policy.v1"
-            || self.profile != "legacy-confidential-v1"
+            || !["legacy-confidential-v1", "legacy-operator-trusted-route-v1"]
+                .contains(&self.profile.as_str())
             || self.epoch == 0
             || self.expires_at <= self.not_before
             || self.expires_at.0 - self.not_before.0 > Duration::from_secs(31 * 86400)
@@ -276,7 +280,12 @@ impl Document {
             || !self.gpu.secure_boot
             || self.gpu.debug
             || self.gpu.devtools
-            || self.gpu.minimum_relationship_scope != "boot_bound"
+            || self.gpu.minimum_relationship_scope
+                != if self.profile == "legacy-confidential-v1" {
+                    "boot_bound"
+                } else {
+                    "operator_trusted"
+                }
         {
             return Err(Error::Invalid);
         }
@@ -383,7 +392,7 @@ impl Document {
             }
             unique(&r.required_properties, true)?;
             unique(&r.permitted_unknown_properties, false)?;
-            const REQUIRED: [&str; 6] = [
+            const STRICT_REQUIRED: [&str; 6] = [
                 "cpu",
                 "key_nonce",
                 "workload",
@@ -391,19 +400,30 @@ impl Document {
                 "cpu_gpu_relationship",
                 "confidential_serving_path",
             ];
-            const UNKNOWN: [&str; 4] = [
+            const UNKNOWN: [&str; 6] = [
                 "exact_weights",
                 "per_request_gpu_execution",
                 "post_observation_runtime_continuity",
                 "legacy_authenticated_exchange",
+                "cpu_gpu_relationship",
+                "confidential_serving_path",
             ];
-            if r.required_properties.len() != REQUIRED.len()
+            let required = if self.profile == "legacy-confidential-v1" {
+                &STRICT_REQUIRED[..]
+            } else {
+                &STRICT_REQUIRED[..4]
+            };
+            if r.required_properties.len() != required.len()
                 || r.required_properties
                     .iter()
-                    .any(|p| !REQUIRED.contains(&p.as_str()))
+                    .any(|p| !required.contains(&p.as_str()))
                 || r.permitted_unknown_properties
                     .iter()
-                    .any(|p| !UNKNOWN.contains(&p.as_str()))
+                    .any(|p| !UNKNOWN.contains(&p.as_str()) || required.contains(&p.as_str()))
+                || (self.profile == "legacy-operator-trusted-route-v1"
+                    && ["cpu_gpu_relationship", "confidential_serving_path"]
+                        .iter()
+                        .any(|p| !r.permitted_unknown_properties.iter().any(|x| x == p)))
             {
                 return Err(Error::Invalid);
             }

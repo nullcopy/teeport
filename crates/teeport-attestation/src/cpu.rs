@@ -44,6 +44,14 @@ pub struct OfflineCpuVerifier {
 }
 
 impl OfflineCpuVerifier {
+    /// Bounded untrusted collateral acquired for this request. The production
+    /// Intel root, signatures, revocation and validity checks remain mandatory.
+    pub fn from_acquired(bytes: Vec<u8>) -> Result<Self, Error> {
+        Self::new(ImmutableArtifact {
+            bytes,
+            store_path: None,
+        })
+    }
     pub fn new(collateral: ImmutableArtifact) -> Result<Self, Error> {
         if collateral.bytes.len() > MAX_OBJECT {
             return Err(Error::ResourceLimit);
