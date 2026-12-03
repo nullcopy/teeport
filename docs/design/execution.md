@@ -149,7 +149,14 @@ comparison succeeds. Lockfiles alone do not prove reproducibility.
 **G5-O:** report separately whether the limited-assurance daemon, stock-client
 setup and package/module are installable and offline-reviewed, with required
 public policy inputs and all offline/VM/rebuild results named. This is not
-G2-L, model compliance or authorization to deploy.
+deployable-for-use, G2-L, model compliance or authorization to deploy.
+
+**G5-U:** establish a usable enabled approved route, complete validated public
+policy/workload/verifier inputs and positive route-specific admission-eligibility
+evidence before calling the MVP deployable-for-use. Missing approval material
+is an actionable prerequisite, not just an unrun paid workflow. A package,
+initialized always-denying daemon or synthetic positive cannot satisfy G5-U.
+User-supplied reviewed artifacts are permitted but cannot be presumed present.
 
 **G5-L exit:** full `ACCEPT` only if every mandatory requirement for the named
 profile has score 2. Failed,

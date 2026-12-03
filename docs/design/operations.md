@@ -31,11 +31,38 @@ complete serving path. Profile changes require a reviewed policy epoch and
 restart; verification errors cannot select a weaker profile automatically.
 
 Package builds, controlled VM tests and stock-client setup do not need complete
-serving-route proof or live inference. Report installable limited-assurance
-delivery, offline qualification, live compliance and actual deployment
-separately. An installable daemon with no approved usable route cannot satisfy
-ATT-08; it is not a functional route qualification. This contract authorizes
-neither live calls nor deployment on an existing host.
+serving-route proof or live inference. Report packageable engineering,
+deployable-for-use limited-assurance MVP, offline qualification, live compliance
+and actual deployment separately. An installable daemon with no approved usable
+route is engineering progress, not deployable-for-use, ATT-08 success or
+functional route qualification. This contract authorizes neither live calls
+nor deployment on an existing host.
+
+### Ready-for-use prerequisites
+
+Before declaring deployable-for-use, supply and validate:
+
+1. A reviewed `production` policy with exact-byte digest, current epoch/floor,
+   explicit limited profile, an enabled route/model selection and valid finite
+   token/resource budgets. No placeholder digests or design fixtures.
+2. Independent approval artifacts for the declared OS, measured workload,
+   immutable container/image revisions and key custody, with the policy's
+   digest-addressed provenance records. Operator trust covers actual attachment
+   and routing, not approval of an unreviewed workload.
+3. Immutable verifier/helper artifacts and configuration, reviewed roots and
+   authoritative signed-claim mappings, plus required CPU/GPU collateral,
+   reference measurements and complete revocation coverage. Incomplete GPU
+   appraisal or unknown required CC/DevTools state still prevents use.
+4. Positive route-specific evidence that the required admission checks can
+   pass using those actual inputs. Configuration parsing, model listing,
+   readiness and controlled synthetic dispatch cannot establish this.
+
+A user can supply these reviewed public artifacts; the package need not invent
+or embed them. Missing material must be listed with its precise policy record,
+required artifact and review/validation action, and prevents a ready-for-use
+claim. Fresh evidence and caller credentials remain per-request prerequisites,
+not daemon-stored secrets. Unrun paid model/tool workflows are a separate live
+compliance result, not an explanation that conceals missing usable configuration.
 
 ## CLI
 

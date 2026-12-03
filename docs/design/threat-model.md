@@ -132,8 +132,10 @@ independently implementable daemon, stock-client, packaging or controlled VM
 work. A functionally qualified release must establish and explicitly approve
 at least one route under its named profile and pass ATT-08 and the live
 requirements. Empty policy, diagnostic success or synthetic evidence cannot
-satisfy that gate. Limited-assurance installability, offline qualification,
-live model/tool compliance and actual deployment remain separate statuses.
+satisfy that gate. Packageable engineering, deployable-for-use limited
+assurance, offline qualification, live model/tool compliance and actual
+deployment remain separate statuses. Missing usable approval/configuration
+inputs prevent ready-for-use; unrun paid workflows are a separate finding.
 
 ## Sources and review obligations
 

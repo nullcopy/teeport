@@ -10,6 +10,9 @@ See [qualification status](docs/qualification/phase2.md) for revision-scoped
 offline evidence and the separately graded production-delivery status.
 Documentation, component tests, package builds and controlled VM tests do not
 approve a live model route.
+**Ready-for-use is not established:** a usable approved route and complete
+validated public workload/policy/verifier inputs are prerequisites, not assumed
+to exist. See the [required inputs](docs/design/operations.md#ready-for-use-prerequisites).
 
 ## Intended behavior
 
@@ -43,9 +46,12 @@ Two explicit profiles have different assurance:
   mandatory.
 
 The [operating decision](docs/design/decisions/0006-limited-assurance-operating-contract.md)
-separates installable limited-assurance delivery, offline qualification, live
-model/tool compliance and actual deployment. Missing complete-route proof does
-not prevent independent daemon/client/package work or permit fabricated approval.
+separates packageable engineering from a deployable-for-use limited-assurance
+MVP, offline qualification, live model/tool compliance and actual deployment.
+Missing complete-route proof does not prevent independent daemon/client/package
+work or permit fabricated approval. An initialized universally denying daemon
+is not a deployable-for-use outcome. Missing reviewed approval material prevents
+ready-for-use; unrun paid workflow tests are a separate qualification finding.
 
 **Legacy encryption assumes Venice does not actively tamper with traffic.**
 It protects supported fields from passive inspection, but does not authenticate

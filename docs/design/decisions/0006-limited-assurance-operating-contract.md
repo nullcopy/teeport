@@ -105,24 +105,36 @@ without waiting for complete serving-route evidence or an OpenCode change.
 G2 separates offline component/admission engineering from live qualification;
 missing live evidence does not prohibit HTTP/package/VM development.
 
-Four statuses are reported independently:
+Report these statuses independently:
 
-1. **Deployable limited-assurance MVP:** runnable daemon, stock client setup,
-   package/module and offline-reviewed fail-closed production wiring; any
-   public policy/approval inputs still required for useful inference are named.
-   This is not a claim that a functional approved route exists.
-2. **Offline qualification:** exact candidate tests/reviews/VM/build evidence,
+1. **Packageable engineering:** runnable daemon, stock client setup,
+   package/module and offline-reviewed fail-closed production wiring. Missing
+   public policy/approval inputs are explicit actionable prerequisites.
+   Engineering completion alone is not deployable-for-use or a usable MVP.
+2. **Deployable-for-use limited-assurance MVP:** engineering prerequisites plus
+   at least one enabled, independently approved usable route, complete public
+   policy/approval/verifier inputs and positive route-specific evidence that all
+   required admission checks can pass. A user may supply reviewed public
+   artifacts; until supplied and validated, ready-for-use is not established.
+   A structurally valid configuration, synthetic bypass, empty route selection
+   or universally denying policy cannot satisfy this outcome. Fresh evidence
+   and request-scoped caller credentials are still required at each inference.
+3. **Offline qualification:** exact candidate tests/reviews/VM/build evidence,
    including positive controlled dispatch and negative security cases.
    Synthetic proof injection remains test-only; it never approves a route.
-3. **Live model/tool compliance:** three-/twenty-workflow results under real
+4. **Live model/tool compliance:** three-/twenty-workflow results under real
    admission and explicit budget. Unrun tests remain `NOT RUN`, not passed,
    waived or replaced with synthetic repairs.
-4. **Deployed:** an actual authorized installation and observed service state,
+5. **Deployed:** an actual authorized installation and observed service state,
    not a package build, example configuration, VM test or readiness assertion.
 
 A functional limited-profile route still requires reviewed workload approval
-and complete independent CPU/GPU appraisal. A ready universally denying daemon
-can be packaged but cannot satisfy ATT-08 or claim functional/live qualification.
+and complete independent CPU/GPU appraisal. An initialized universally denying
+daemon can be packaged but cannot be called deployable-for-use, satisfy ATT-08
+or claim functional/live qualification. Missing usable configuration or approval
+material is not the same as unrun paid model/tool tests: missing inputs prevent
+ready-for-use; absence of paid workflow results prevents live compliance.
+Neither prevents independent engineering work.
 Full qualification retains all mandatory evidence for the selected profile.
 No live inference authorization or host deployment follows from this decision.
 

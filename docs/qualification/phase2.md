@@ -16,10 +16,29 @@ state, freshness, revocation and exact-key/challenge binding remain required.
 
 | Level | Recorded status | Evidence boundary |
 | --- | --- | --- |
-| Deployable limited-assurance MVP | NOT YET GRADED for an integrated production candidate | Requires runnable production wiring, stock-client setup, package/module and offline review; not a diagnostic-only or hardwired-deny service |
+| Packageable engineering | NOT YET GRADED for an integrated production candidate | Requires runnable production wiring, stock-client setup, package/module and offline review; does not establish usable approved configuration |
+| Deployable-for-use limited-assurance MVP | NOT ESTABLISHED | No enabled usable approved route with complete validated public approval/verifier inputs and positive route-specific admission-eligibility evidence is recorded; packageability cannot satisfy this outcome |
 | Offline qualification | Partial, revision-scoped results below | Existing component/VM passes do not prove an integrated daemon or independent-builder reproducibility |
 | Live model/tool compliance | NOT RUN | No admitted three-/twenty-workflow model execution is recorded |
 | Deployed on a host | NOT PERFORMED | Package/example/VM results are not authorization or evidence of host deployment |
+
+### Actionable prerequisites for use
+
+The missing usable configuration is separate from the unrun paid workflow
+suite. A user-supplied reviewed policy is allowed, but this record does not
+presume one exists. Before ready-for-use can be declared:
+
+| Required input | Required action and evidence |
+| --- | --- |
+| Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
+| Independent workload/custody approvals | Supply independently reviewed OS/image/compose/container/custody provenance and all policy approval artifacts for declared workloads; a provider measurement or operator routing assertion is not approval |
+| Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state mapping and matching GPU reference/revocation/verifier material; the concrete unresolved corpus/appraisal findings below remain visible, not waived as routing uncertainty |
+| Usable route evidence | Independently establish that required admission checks can pass for that actual route/configuration; readiness, schema parsing and synthetic proof injection are insufficient |
+
+See the [ready-for-use runbook](../design/operations.md#ready-for-use-prerequisites)
+for the input contract. No new candidate-level implementation or use-readiness
+verdict is inferred here. Missing inputs prevent deployable-for-use while
+independent engineering continues; unrun paid workflows prevent live compliance.
 
 Stock OpenCode automatic reexecution/continuation and duplicate-cost risk are
 accepted residual risks, not a requirement to patch the client. Teeport itself

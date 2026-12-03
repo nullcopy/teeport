@@ -2,8 +2,8 @@
 
 This guide applies to human and automated contributors.
 
-Teeport tracks production delivery, offline qualification, live model/tool
-compliance and actual deployment separately in
+Teeport tracks packageable engineering, deployable-for-use delivery, offline
+qualification, live model/tool compliance and actual deployment separately in
 [qualification](docs/qualification/phase2.md).
 Read the [design index](docs/design/README.md)
 and [requirements](docs/design/requirements.md) before an implementation task.
@@ -24,7 +24,10 @@ the [acceptance rubric](docs/design/acceptance.md) for grading.
 - Run the applicable offline checks below and the affected component's tests.
   Report exact commands, outcomes, skipped checks, and blockers. Passing
   component tests is not full runtime qualification or evidence of deployment.
-  Report installability/offline qualification independently of unrun live checks.
+  Report packageability, usable-route readiness and offline qualification
+  independently of unrun live checks. Missing reviewed approval/configuration
+  material prevents ready-for-use; a universally denying daemon is not a
+  deployable MVP.
 - Do not use credentials, real conversations, or live inference for routine
   development. Live evaluation needs a separately authorized scope and budget.
 

@@ -116,7 +116,7 @@ providers, and an operational v2.1 adapter are future work.
 | --- | --- |
 | QUAL-01 | Offline tests MUST include independent crypto vectors, malformed quote/collateral/CRL cases, binding failures, required GPU failures, stream/parser attacks, and zero-inference-on-denial checks. |
 | QUAL-02 | Live tests MUST use synthetic data, predefined workflows, and explicit aggregate request/token/cost limits. Ambiguous calls count against the budget; costs, retries, and failure outcomes MUST be retained as sanitized evidence. |
-| QUAL-03 | Every requirement MUST map to a procedure and exact-candidate evidence. Deployable limited-assurance delivery, offline qualification, live model/tool compliance and actual deployment MUST be reported separately. Blocked, skipped or unrun checks MUST NOT pass or prevent independent implementation work. |
+| QUAL-03 | Every requirement MUST map to a procedure and exact-candidate evidence. Packageable engineering, deployable-for-use limited-assurance MVP, offline qualification, live model/tool compliance and actual deployment MUST be reported separately. Missing usable approval/configuration inputs MUST prevent ready-for-use, not be conflated with unrun paid workflows. Blocked, skipped or unrun checks MUST NOT pass or prevent independent implementation work. |
 | QUAL-04 | A reviewer separate from the implementation assignment MUST grade each claimed qualification level. Full qualification requires all mandatory requirements for the named profile to pass; aggregate scores cannot compensate for failure. Offline delivery MUST NOT be labeled full/live qualification or deployed. |
 | DOC-01 | README, deployment examples, diagnostics, and design MUST agree on current capabilities and legacy's trust assumptions. Design acceptance and implementation verification MUST be distinguished. |
 | DOC-02 | Design changes MUST preserve traceability through decision records and updated tests. Acceptance criteria MUST NOT be weakened merely to match a failing implementation. |
@@ -136,4 +136,8 @@ providers, and an operational v2.1 adapter are future work.
 Items 2–3 proceed without unavailable complete serving-route evidence or a
 client modification. Independent workload approval and CPU/GPU appraisal still
 gate real inference. A package can be installable while no route is approved;
-that is not a functional admitted-route result.
+that is packageable engineering, not deployable-for-use or a functional
+admitted-route result. Deployable-for-use requires a usable enabled approved
+route, complete validated public policy/approval/verifier inputs and positive
+route-specific evidence of admission eligibility; this does not by itself prove
+live model/tool compliance.

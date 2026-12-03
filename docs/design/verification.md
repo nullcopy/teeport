@@ -46,12 +46,18 @@ Evidence from another commit requires rerunning affected checks; reused evidence
 must have an explicit reviewer-approved non-impact analysis and immutable
 provenance tied into the new candidate bundle.
 
-Every record also names the assurance profile and claimed level: deployable
-limited-assurance delivery, offline qualification, live model/tool compliance,
-or observed deployment. Include required/established/unknown properties and the
+Every record also names the assurance profile and claimed level: packageable
+engineering, deployable-for-use limited-assurance MVP, offline qualification,
+live model/tool compliance, or observed deployment.
+Include required/established/unknown properties and the
 operator-trust assumption. The two additional limited-profile unknowns are not
 verified claims and are not a waiver of workload provenance or GPU appraisal.
 No deployed or live result can be inferred from an offline record.
+For deployable-for-use, inspect an enabled usable approved route, complete
+validated public policy/workload/verifier inputs and positive route-specific
+admission-eligibility evidence. A parser success or synthetic bypass is not
+that evidence. Missing material prevents ready-for-use and names the exact
+artifact/action required; it is not reported merely as unrun paid workflows.
 
 ## Test environments and oracles
 

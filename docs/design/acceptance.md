@@ -24,7 +24,7 @@ every matrix score defaults to **0** and the complete release suite is
 results, G1 approval nor documentation CI constitute a complete runtime
 qualification bundle.
 
-**Deployable limited-assurance MVP** means the independently implementable
+**Packageable engineering** means the independently implementable
 daemon, production wiring, stock-client setup and package/module are complete
 and offline-reviewed for installation, including clean package/config/module
 builds and controlled service VM safety checks. Report required public policy/workload
@@ -33,13 +33,23 @@ attachment/complete serving-route evidence, an OpenCode patch, or live model
 execution; it must retain every independent admission check. A diagnostic-only
 or hardwired-deny implementation does not satisfy production wiring.
 
+**Deployable-for-use limited-assurance MVP** additionally requires at least one
+enabled, independently approved usable route with complete public policy,
+workload approval, verifier/trust/collateral inputs and supported required
+claim mappings. Positive route-specific admission-eligibility evidence is
+required; structural parsing and synthetic dispatch alone are insufficient.
+A user may supply reviewed public inputs, but missing or unvalidated material
+prevents ready-for-use. Empty routes and universally denying configurations
+cannot satisfy this outcome. This does not require paid three-/twenty-workflow
+execution; each real request still obtains fresh evidence and caller credentials.
+
 **Offline qualification** records candidate-specific test, review, VM and
 independent-build results. Existing authentic-fixture gaps remain visible;
 synthetic positives do not authenticate hardware or approve workloads.
 **Live model/tool compliance** records the separately authorized V13/V14
 three-/twenty-workflow results. **Deployed** requires an authorized actual host
 installation and observation. Neither offline status entails either live status.
-All four statuses must be stated independently; no unused budget is permission
+All statuses must be stated independently; no unused budget is permission
 to run a live test or deploy.
 
 ## Rubric and non-compensating gates
@@ -153,10 +163,14 @@ are offline compatibility evidence, not live model compliance.
 | G2-L — Live slice | Independently admitted named-profile route plus TOOL-04; no authority to run without a budget |
 | G3 — HTTP/OpenCode | Supported local contracts, isolated stock OpenCode/provider/credential/compaction/auxiliary checks; Teeport never retries, client reexecution risk explicit; no plaintext fallback |
 | G4 — Packaging | x86_64-linux clean package, hardened NixOS VM, secrets checks and independent rebuild-output equality |
-| G5-O — Offline delivery | Independently reviewed daemon/stock-client/package/module, controlled runtime tests, explicit remaining public policy inputs; report VM/rebuild gaps individually |
+| G5-O — Offline engineering | Independently reviewed daemon/stock-client/package/module, controlled runtime tests, explicit remaining public policy inputs; report VM/rebuild gaps individually; not ready-for-use by implication |
+| G5-U — Deployable-for-use | Engineering criteria plus an enabled usable approved route, complete validated public approval/verifier/configuration inputs and positive route-specific admission-eligibility evidence; no always-deny demonstration or invented approvals |
 | G5-L — Full qualification | Fresh independent candidate evaluation; G2-L and full 20-workflow gate, all mandatory IDs at 2, exact dependency/profile/policy/environment evidence |
 
 G2-L is not a dependency of independently executable G3/G4/G5-O work.
+G5-U requires usable approval/configuration material, not paid model/tool
+workflow results. Unrun live compliance and missing usable inputs are distinct
+findings; the former must not conceal the latter.
 Authenticated attachment and complete route proof remain strict-profile gates;
 the limited profile records those two unknowns under operator trust instead.
 Missing workload provenance, CPU/GPU authenticity or required state still denies
@@ -164,6 +178,7 @@ real admission in either profile. No OpenCode modification is a gate.
 
 The evaluator names the level in every `ACCEPT`, `REJECT` or `BLOCKED` decision.
 Only full `ACCEPT` with the complete matrix establishes full qualification.
-An offline delivery decision lists every unrun/blocked live requirement and
-cannot approve a route or deployed claim. Preserve failures, strict-profile
+An offline engineering decision lists every missing usable input and every
+unrun/blocked live requirement; it cannot approve a route, ready-for-use or
+deployed claim by implication. Preserve failures, strict-profile
 tests and cost records; rerun affected checks for each changed candidate.
