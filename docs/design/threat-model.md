@@ -63,6 +63,12 @@ reuse risks. Later compromise of a long-lived server decryption key can expose
 captured requests; forward secrecy is not promised. Zeroization is best-effort:
 allocators, compiler copies, swap, registers and the trusted OS can retain copies.
 
+The limited profile's `maximum_observed_key_use_seconds` restricts each local
+authorization's post-observation use horizon. It does not reveal or authenticate
+remote key creation, age or rotation. A fresh quote can bind the same long-lived
+key again without making it cryptographically new. Strict custody lifetime
+requirements remain separate; see [decision 0007](decisions/0007-observed-key-use-horizon.md).
+
 ## Evidence scope and required serving boundary
 
 Both admission profiles require authentic fresh Intel evidence, exact
