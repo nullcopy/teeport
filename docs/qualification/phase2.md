@@ -31,6 +31,7 @@ presume one exists. Before ready-for-use can be declared:
 | Required input | Required action and evidence |
 | --- | --- |
 | Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
+| Runtime inventory and verifier closure | Supply inline `[runtime]` with `schema_version=1`, `artifacts`, `schema_launcher`, `schema_worker`, `images`; validate per-artifact pins, matching official image files, actual in-process verifier executable identity and every required policy artifact |
 | Independent workload/custody approvals | Supply independently reviewed OS/image/compose/container/custody provenance and all policy approval artifacts for declared workloads; a provider measurement or operator routing assertion is not approval |
 | Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state mapping and matching GPU reference/revocation/verifier material; the concrete unresolved corpus/appraisal findings below remain visible, not waived as routing uncertainty |
 | Usable route evidence | Independently establish that required admission checks can pass for that actual route/configuration; readiness, schema parsing and synthetic proof injection are insufficient |
@@ -40,11 +41,70 @@ for the input contract. No new candidate-level implementation or use-readiness
 verdict is inferred here. Missing inputs prevent deployable-for-use while
 independent engineering continues; unrun paid workflows prevent live compliance.
 
+The [runtime inventory](../design/operations.md#runtime-inventory) and
+[GPU trust/evidence inputs](../design/operations.md#gpu-trust-and-evidence-inputs)
+specify exact public record shapes. They do not authenticate unknown GPU state,
+manufacture workload approval, or establish an integrated passing candidate.
+Independent local immutable source/custody approval, actual trust-anchor approval
+where used, and authenticated
+measurement matching remain required; only the residual complete remote runtime
+enforcement claim can fall under the accepted serving-path uncertainty.
+Missing GPU RIM/revocation/security-state findings remain denials under the
+approved limited profile, regardless of CPU verification or configuration
+success. Signed GPU-token compatibility with the real provider envelope and
+independent CC/DevTools claim semantics remain required checks, not inferred
+from a raw `nvidia_payload` field.
+
 Stock OpenCode automatic reexecution/continuation and duplicate-cost risk are
 accepted residual risks, not a requirement to patch the client. Teeport itself
 must never retry inference. Existing retry traces and failed captures below
 remain evidence; they are not deleted, relabeled as passing exactly-once tests,
 or grounds to block independently executable production work.
+
+### Canonical service interface record
+
+The interface is source-inspected at
+[`8b3cce9ab084a5992bad9aa93612ac4000441e0d`](https://github.com/nullcopy/teeport/commit/8b3cce9ab084a5992bad9aa93612ac4000441e0d),
+including the daemon implementation at
+[`147a5b27333dd36a8271f1eb2cec677f21ca3dfb`](https://github.com/nullcopy/teeport/commit/147a5b27333dd36a8271f1eb2cec677f21ca3dfb).
+This records an interface, not a passing package, VM, live-admission or deployment
+result:
+
+The initial daemon/CLI has compile and unit-test evidence and an actual
+test-only encrypted socket backend. Its existence is not a production
+deployability or isolation approval. Actual SDK-to-daemon encrypted integration
+has not been executed at this checkpoint; the initial service record does not
+certify a usable route.
+
+- Inline `[runtime]` contains `schema_version`, `artifacts`, `schema_launcher`,
+  `schema_worker`, `images`; each public artifact has exact path/hash pins.
+- CPU/boot/signed-GPU verification is in-process, bound to the immutable running
+  verifier executable. Schema validation uses its supervised worker; separately
+  isolated CPU/admission-worker execution is not established by this interface.
+- Mandatory `VerifiedGpu` comes from ES384 signed NRAS tokens with independently
+  approved key/claim-mapping artifacts. No CC/DevTools mapping is enrolled and
+  raw NVIDIA report shapes are not assumed to be accepted signed tokens.
+- The profile-specific CPU/replay and custody-review artifact variants in the
+  [current contract](../design/attestation-policy.md#profile-specific-workload-artifact-records)
+  require their own implementation/reference-enumeration tests; their presence
+  in design is not evidence that this inspected revision accepts them.
+
+Candidate-specific packaging, containment, provider-shape compatibility and
+usable real approval inputs must be reconciled before any ready-for-use verdict.
+
+### SDK integration execution status
+
+| Check | Recorded result | Qualification boundary |
+| --- | --- | --- |
+| Initial three VM checks | PASS, scoped component executions | Not a completed actual SDK-to-daemon encrypted integration |
+| Fourth native-decoder audit | FAIL: cold import exceeds the unchanged ten-second audit bound | Retain the failure; no downstream success is inferred |
+| Bundled exact native-decoder equivalence | Corpus covers 71 original bodies and 284 mutations | Corpus/equivalence work does not establish a passing new integrated execution |
+| New five-stage sequence | PENDING | No passing sequence or SDK-to-daemon claim until candidate-specific stages and artifacts complete |
+
+The decoder is bundled under the same ten-second budget, not given a longer
+deadline to hide the failed cold import. Prior scoped passes and the timeout
+remain separate from the pending sequence. No SDK compatibility result is
+live model/tool compliance or authenticated route qualification.
 
 ## Offline lifetime and slice boundary
 

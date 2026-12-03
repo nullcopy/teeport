@@ -62,12 +62,29 @@ dispatch follows that declaration is the route concession. A gateway quote
 does not authenticate an undeclared worker, and route uncertainty cannot be
 used to bypass approval of a known decryptor.
 
+Independent immutable source/container/custody approval and approval of any KMS
+roots actually used as trust anchors are local policy/provenance predicates.
+An unknown complete-runtime KMS path does not require a fabricated root.
+Authenticated quote, full
+boot/image replay and key-provider measurement matching are separate required
+evidence predicates. Neither is replaced by a provider declaration.
+`CpuPolicyFindings` alone proves neither actual container enforcement nor
+continuous key confinement or every KMS release on the complete serving route.
+Only that residual complete-runtime claim may remain unknown as
+`confidential_serving_path` in the limited profile. It is not a passing
+cryptographic custody/KMS finding. Missing approval artifacts, mismatched
+measured values, unapproved roots, and any failed signature/root check needed
+for evidence, exact-key binding or the selected attested channel still deny.
+See the [predicate separation](decisions/0006-limited-assurance-operating-contract.md#workload-approval-versus-complete-runtime-enforcement).
+
 Policy selects the profile explicitly; runtime errors never switch profiles.
 The limited profile uses `minimum_relationship_scope="operator_trusted"`,
 requires `cpu`, `key_nonce`, `workload`, `gpu_state`, and explicitly lists both
 additional unknowns in every route. `legacy-confidential-v1` still requires all
 six properties and `minimum_relationship_scope="boot_bound"`. Both retain the
-measured-boot verifier and all workload approval fields. Changing profile
+measured-boot verifier, independent workload/custody approval and authenticated
+CPU/replay matching. The limited profile's exact records below do not require
+invented attachment/path proof digests. Changing profile
 requires a reviewed new epoch. Fixed diagnostics identify profile, unknown
 properties and operator trust, never `cpu_gpu_scope=boot_bound` or “verified
 complete route” for the limited profile.
@@ -353,8 +370,8 @@ validation are required before implementation qualification:
 | Intel/GPU | Exact minimum values above; broader statuses, debug true or GPU optional are errors in both profiles; relationship scope is exactly `boot_bound` for strict, `operator_trusted` for limited |
 | Network | `id`, `role` (`venice`, `collateral`, `nvidia`, `worker`), `origin` (exact HTTPS host/port 443), `paths` (nonempty exact paths/templates with typed bounded substitutions), `trust_bundle_sha256`; no URL credentials/fragment/query wildcards, no role mixing |
 | Verifier | `id`, `kind` (`intel-local`, `measured-boot-helper`, `nvidia-helper`), `artifact_sha256`, `format_version`, `trust_bundle_sha256`, `claim_mapping_sha256`, `network_ids`; helpers additionally `executable` (absolute immutable store path), `ipc_version`; measured-boot helper has no runtime network IDs; all digests nonzero; paths are trusted local config, never evidence-controlled |
-| Workload | `id`, `approval_sha256`, `source_revision`, `os_image_sha256`, `compose_sha256`, nonempty `container_image_sha256s`, `measurement_profile_sha256`, `key_custody_profile_sha256`, `serving_path_profile_sha256`; measurement profile fixes quote fields, OS/event replay, expected GPU count and allowed KMS roots; strict also fixes authenticated device attachment. Limited serving-path review records declared approved workloads, operator assertions and unestablished routing/attachment, not proof; no missing approval fields, mutable tags or wildcard measurements |
-| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; referenced IDs must exist and match roles; no empty workload list |
+| Workload | `id`, `approval_sha256`, `source_revision`, `os_image_sha256`, `compose_sha256`, nonempty `container_image_sha256s`, `measurement_profile_sha256`, `key_custody_profile_sha256`; `serving_path_profile_sha256` additionally required in strict, may be absent only in limited as specified below; independent immutable source/workload/custody approval and authenticated measured-value matching remain required |
+| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; limited additionally requires the `serving_devices` record below; referenced IDs must exist and match roles; nonempty `workload_ids` includes every declared plaintext decryptor/forwarding workload, each independently approved |
 | Route properties | Strict requires `cpu`, `key_nonce`, `workload`, `gpu_state`, `cpu_gpu_relationship`, `confidential_serving_path`; its only permitted unknowns are `exact_weights`, `per_request_gpu_execution`, `post_observation_runtime_continuity`, `legacy_authenticated_exchange`. Limited requires the first four properties and explicitly permits unknown `cpu_gpu_relationship` and `confidential_serving_path` in addition to those original four; no other concessions or overlapping sets |
 
 All identifiers are 1–128 ASCII letters/digits/`._-`, except local paths and
@@ -365,6 +382,100 @@ closure, never arbitrary network references. Production requires nonempty roots,
 verifiers, networks, workloads and routes, no fixture purpose/sentinels, and at
 least one explicitly reviewed route record. A self-published quote cannot fill these
 records. A structurally valid production policy is still not acceptance evidence.
+
+### Profile-specific workload artifact records
+
+No zero hash, empty string, dummy document or asserted authenticated link may
+stand in for permitted unknown attachment/serving proof. Use the following
+closed schemas; their different names distinguish independent review from
+cryptographic complete-route enforcement.
+The new measurement/custody schemas retain the existing `measurement-profile`
+and `key-custody-profile` inventory kinds respectively.
+
+| Artifact | `legacy-confidential-v1` | `legacy-operator-trusted-route-v1` |
+| --- | --- | --- |
+| Measurement | Existing `teeport.measurement.v1`, including required authenticated GPU-binding method and approved KMS-root references | `teeport.measurement.cpu-replay.v1`, exact fields below; no invented GPU-binding method or KMS-root reference |
+| Key custody | Existing `teeport.key-custody.v1`; all required references and actual channel/custody checks retained | Mandatory independently reviewed `teeport.key-custody-review.v1` below, or the existing stricter record with genuine references; never omit custody approval |
+| Authenticated serving path | Mandatory non-null `serving_path_profile_sha256` resolving to `teeport.serving-path.v1` with genuine required records | `serving_path_profile_sha256` may be omitted or null, both meaning authenticated complete-route/attachment proof is unknown; a supplied digest must resolve and be genuine, not a placeholder or proof by implication |
+
+Absence of the serving-path profile does not omit declared-decryptor review.
+The route's `workload_ids` and referenced independent workload approval
+artifacts must enumerate and approve every declared plaintext workload and its
+immutable source/images. The approval describes declared forwarding and the
+operator assumption, explicitly distinguishing them from an authenticated
+serving path. An undeclared known decryptor or missing workload approval denies.
+
+The limited measurement artifact has exactly these fields, all required:
+
+| Field | Validation |
+| --- | --- |
+| `schema` | Exactly `teeport.measurement.cpu-replay.v1` |
+| `id`, `tee`, `quote_format` | Bounded identifier; `tee="tdx"`; fixed supported TDX format for the route, never format guessing |
+| `mrtd`, `rtmrs`, `td_attributes` | Same exact expected measured values and non-debug constraints as the strict measurement record; four RTMR values |
+| `os_event_replay` | Nonzero digest resolving to a `verifier` artifact for the pinned full CPU/boot/image verifier |
+| `vm_config_sha256`, `mr_system`, `mr_aggregated`, `key_provider_info_sha256` | Nonzero digests; authenticate/replay and match the actual quoted OS/configuration/key-provider observations against these approved expectations |
+| `expected_gpu_count` | Integer 0–256 describing the local quoted CPU VM's approved boot/image topology, matched during CPU/replay verification; not the serving device count |
+| `system_ready_event` | Exactly `system-ready`; complete authenticated replay still required |
+
+`gpu_identity_binding` and `allowed_kms_roots` are **absent**, not null or fake
+values, in this CPU/replay-only schema. Its only nested artifact reference is
+`os_event_replay` of kind `verifier`. It does not establish GPU state, custody,
+KMS-root authentication or attachment. Strict rejects this schema.
+
+#### Local CPU topology and serving devices
+
+For the limited profile, `expected_gpu_count` in the CPU/replay artifact is
+local to the authenticated CPU VM. A quoted gateway may have zero local GPUs.
+It does not follow that inference is CPU-only, that a separate worker is
+authenticated by the gateway, or that GPU evidence is optional.
+
+Every limited route has a required, non-null closed `serving_devices` record
+with exactly `gpu_count`: integer 1–256. This is the independently reviewed
+declared serving device count, not authenticated attachment or scheduling
+evidence. The GPU appraiser receives this count, not the CPU/replay count.
+All reported serving devices still require authentic fresh evidence, unique
+identities, nonce binding, RIM/revocation/security-state appraisal and lease
+coverage. The canonical signed-token adapter's narrower supported device limit
+still applies; unsupported required counts deny.
+
+For example, local `expected_gpu_count=0` with
+`serving_devices={"gpu_count":4}` means authenticate the zero-GPU gateway's CPU/
+boot observations and independently appraise four required declared serving
+GPUs. The link between them remains explicitly unknown under operator trust.
+Count equality, shared nonce and provider declarations cannot establish that
+link. A serving count of zero or an absent/invalid GPU appraisal still denies.
+
+The strict profile keeps its original measurement count and relationship
+requirements and does not accept the limited-only `serving_devices` field.
+Do not silently reinterpret a legacy CPU-policy count as a complete serving
+topology. Diagnostics distinguish local quoted GPU count, declared serving
+count and actual authenticated device findings.
+
+The limited custody-review artifact has exactly these required fields:
+
+| Field | Validation |
+| --- | --- |
+| `schema`, `id` | Exactly `teeport.key-custody-review.v1`; bounded identifier |
+| `custody_review_sha256` | Nonzero digest resolving to an `approval` artifact containing an independent review of the pinned workload/key-provider source, declared release/no-export design, lifetime assumptions and unproven complete-runtime enforcement |
+| `maximum_key_lifetime_seconds` | Integer 1–3600; local admission/lease cannot exceed the approved bound |
+| `allowed_kms_roots` | Unique array of real reviewed `trust-bundle` digests, at most 256; may be empty if no KMS-root-authenticated runtime-path claim is made or used to satisfy an admission check |
+
+This review artifact does not require a fabricated TLS-custody, protected-channel
+or authenticated KMS-release proof. Every supplied KMS-root digest must resolve
+to actual reviewed bytes. Empty roots do not approve arbitrary roots, establish
+key custody, or permit skipping any signature/chain validation required for
+CPU/GPU evidence or key binding. The selected v2 legacy binding still requires
+its actual attested TLS/key-custody checks and cannot use the review-only record
+as their substitute; without the stricter record and required channel evidence,
+that route denies. Strict rejects the review-only schema.
+
+Profile dispatch and nested-reference validation must use the schema discriminator
+before decoding its closed fields. Require the limited route's two explicit
+unknown declarations when the optional authenticated serving-path record is
+absent. Do not represent omitted records as successful `CpuPolicyGap` checks.
+GPU RIM, revocation, signed state and authoritative CC/DevTools mapping remain
+mandatory; incomplete GPU appraisal denies while implementation/material is
+unavailable. No additional assurance profile or GPU-state concession is defined.
 
 ## Cache, credentials and dispatch state machine
 

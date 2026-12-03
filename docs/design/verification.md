@@ -137,6 +137,27 @@ allowlist can select independently established evidence, not make absent
 bindings or CPU/GPU relationships true.
 The limited profile can permit its two declared unknowns; it must not manufacture
 those relationships or label a gateway quote complete serving proof.
+Test local workload/source/container/custody approvals and KMS trust pins
+separately from complete-runtime enforcement claims. Missing immutable approval
+material, altered key-provider/boot measurements and invalid evidence-root
+signatures still deny under limited. Authentic measurement comparison plus
+independent local approval may leave actual complete-route enforcement unknown;
+it must not report cryptographically proven container enforcement, custody or
+KMS release. No CPU findings object alone can close GPU/state or lifecycle gaps.
+Check the profile-specific closed artifact schemas: strict rejects CPU/replay-only
+measurement or custody-review records and an absent authenticated serving-path
+reference. Limited accepts their explicit absence/record variants only under its
+two declared unknowns while retaining real workload/custody approval, complete
+CPU replay, exact key binding and required GPU state. Reject dummy/zero proof
+digests, unknown schema fields, omitted declared-decryptor approvals, unresolved
+real KMS-root pins and any attempt to use review-only custody for the v2 attested
+TLS requirement.
+Exercise a CPU/replay-approved zero-GPU gateway with four separately declared
+serving GPUs. Only genuine complete appraisal of all four can satisfy required
+`gpu_state`; CPU success alone, three/five/duplicate devices, wrong nonce/state,
+missing GPU evidence or a zero serving count deny. Test that the GPU appraiser
+uses `serving_devices.gpu_count`, not local measurement topology, and that no
+diagnostic claims attachment from count matching.
 
 After a valid dispatch, expire the in-flight lease, invalidate clock health,
 advance the policy floor or revoke the accepted key. Assert cancellation,
@@ -158,6 +179,12 @@ This applies equally to the limited profile: inability to authenticate GPU
 evidence, current revocation, required state or authoritative claim mapping is
 not the accepted attachment/serving-route unknown. Check that limited-profile
 diagnostics never report boot-bound attachment or complete-route verification.
+Signed-result tests include malformed `iat`, `nbf` and `exp` types, missing
+values, fractions, negative/overflowed integers and duplicate claims. Exercise
+the actual pinned verification path and explicit trusted-time checks; an
+unsigned decode or malformed claim treated as absent cannot pass. Dependency
+advisory mitigation and a maintained fixed source selection need distinct
+evidence from archive integrity.
 
 ### V05 — Field inventory and content canaries
 
@@ -249,6 +276,14 @@ switching through an isolated real OpenCode instance in V14.
 For every configured request/response/frame/context/schema/cache/concurrency/
 queue/time bound, test below, at and above the limit and invalid configuration.
 Saturate queues and caches, check bounded allocation and predictable errors.
+Verify schema-only accounting retains its 256 MiB helper component and 2 GiB
+default, while runtime mode adds exactly 768 MiB for a shared 1 GiB full-boot
+slot and defaults to at least 3 GiB budget/`MemoryMax`. Test overflow, exact
+reservation-plus-headroom boundaries, insufficient explicit budgets and reduced
+limits. Instrument actual schema/boot worker concurrency and cleanup: only one
+may own the shared slot, and cancellation cannot release it before descendants
+are killed/reaped and their memory/scratch is reclaimed. Check child memory
+remains inside service cgroup accounting; arithmetic-only tests are insufficient.
 Cancel before admission, during acquisition/send/buffering, and during shutdown;
 measure release of permits, tasks, buffers and upstream connections within
 documented deadlines. Inject failure before send, after possible acceptance,
@@ -266,6 +301,22 @@ network, rotated key/policy and expired evidence/collateral. Check useful stable
 exit codes and content-free scoped findings. Verify diagnostics never produce
 an admitted handle or inference send; recovery reacquires/reverifies rather
 than weakening policy. Follow the operator runbook in an isolated environment.
+
+Validate the closed inline `[runtime]` record (`schema_version`, `artifacts`,
+`schema_launcher`, `schema_worker`, `images`), every nested artifact kind/digest/
+path, image bounds and actual running in-process verifier identity offline.
+Missing required runtime data, substituted immutable files, fixture approval
+sentinels and unresolved real policy artifacts deny without DNS, credential
+access or inference.
+
+Exercise the canonical authenticated CPU/boot path and mandatory signed-GPU
+verifier with controlled authentic material. Check required token/key/nonce/
+issuer/mapping/state failures, actual provider-shape compatibility and no
+diagnostic conversion. Raw NVIDIA device reports cannot substitute for signed
+NRAS results. Schema worker-slot ownership, cancellation/reaping and network
+denial need actual sandbox tests. Do not claim CPU/admission-worker isolation
+from the in-process canonical path; qualify that boundary independently if
+implemented. Record exact candidate artifacts and observed assertions.
 
 ### V13 — Admitted live workflow gates
 

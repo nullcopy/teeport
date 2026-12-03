@@ -3,6 +3,10 @@
 This document specifies the architecture contract.
 [Requirements](requirements.md) define mandatory behavior;
 [qualification](../qualification/phase2.md) records implementation evidence.
+The initial daemon/CLI and test-only encrypted socket backend exist at the
+canonical service checkpoint. Production deployability, verifier isolation,
+real-route admission and completed SDK-to-daemon encrypted integration are not
+approved by the initial compile/unit-test evidence.
 
 ## Trust boundary and data flow
 
@@ -125,6 +129,16 @@ Venice authorization is never attached to those requests.
 The NixOS module is `services.teeport`. OpenCode uses provider ID `teeport` and
 display name `Teeport — Venice E2EE`. Configuration remains credential-free.
 The initial qualified platform is `x86_64-linux`.
+
+The canonical service's inline `[runtime]` table has `schema_version=1`,
+`artifacts`, `schema_launcher`, `schema_worker` and `images`. It selects immutable
+schema executables, provisioned image files and local policy artifacts by exact
+digest. CPU/boot/signed-GPU verification is in-process with running-executable
+identity pins; separately isolated admission-worker execution is not implied.
+The [runtime contract](operations.md#runtime-inventory) and
+[GPU trust/evidence inputs](operations.md#gpu-trust-and-evidence-inputs) specify
+the exact record shapes. Requests cannot select local paths or trust anchors;
+diagnostic results remain incapable of authorizing inference.
 
 ## Protocol evolution
 

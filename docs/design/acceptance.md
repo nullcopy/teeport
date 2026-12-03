@@ -107,7 +107,7 @@ are offline compatibility evidence, not live model compliance.
 | SCOPE-04 | V01, V05, V08, V09 | Accepted-field contract; supported text/tool and rejected modality tests (R/O) | API |
 | ATT-01 | V02 | Authentic/invalid chain, CRL, quote, TCB/debug corpus; dependency audit (O/R) | SEC |
 | ATT-02 | V03 | Fresh challenge/exact used key binding and substitution tests (O/R); fresh binding in route gate (L) | SEC |
-| ATT-03 | V03 | Versioned approval and independent measurement provenance; mismatch denial (R/O) | SEC |
+| ATT-03 | V03 | Versioned independent immutable workload/source/custody approval and authenticated measured-value matching; mismatch/missing approval denial; limited complete-runtime enforcement remains visibly unknown, not cryptographically verified (R/O) | SEC |
 | ATT-04 | V02, V03, V04 | Dispatch-level zero-send counters for each required failure; bypass audit (O/R) | SEC |
 | ATT-05 | V03, V10 | Freshness/collateral/policy/key/model/credential cache invalidation (O) | SEC |
 | ATT-06 | V04 | Authentic GPU corpus in both profiles; strict relationship positives/denials retained, limited unknown classification with no GPU/state bypass (O/R); current profile-required evidence (L) | SEC |
@@ -140,7 +140,7 @@ are offline compatibility evidence, not live model compliance.
 | OC-02 | V10, V14 | Isolated account addition/switch and missing/invalid-key checks (C) | OC |
 | OC-03 | V05, V14, V16 | Compaction/auxiliary routing canaries and documented routing limits (C/R) | OC |
 | OC-04 | V11, V14 | Unmodified pinned client tools/SSE/context/cancel/retry traces with accepted duplicate-cost risk (C); admitted model compliance separately (L) | OC |
-| OPS-01 | V15 | Rust daemon, exact locks, flake/dev shell/package/module/service builds (O/B/R) | NIX |
+| OPS-01 | V12, V15 | Rust daemon, exact locks, flake/dev shell/package/module/service builds; pinned runtime inventory and complete immutable helper/image/policy-artifact closure (O/B/R) | NIX |
 | OPS-02 | V15 | VM identity/bind/sandbox/core/resource/outbound assertions (V) | NIX |
 | OPS-03 | V10, V15 | Store/config/argv/state secret-canary scan (O/V/R) | SEC |
 | OPS-04 | V03, V12 | Scoped CLI findings/exit codes and no diagnostic admission (O/R) | SEC |
