@@ -39,6 +39,7 @@ impl Drop for AssistantResult {
 /// Not publicly constructible or deserializable. No content-bearing Debug.
 /// Runtime admission-lease and response-size checks are still required.
 pub struct ValidatedCompletion {
+    request_binding: crate::RequestBinding,
     generation: DecryptedGeneration,
     result: AssistantResult,
     model: String,
@@ -95,7 +96,9 @@ impl ProtectedTranscript {
             return Err(Error::Completion);
         }
         check_cancelled(cancelled)?;
+        let request_binding = self.request_binding();
         Ok(ValidatedCompletion {
+            request_binding,
             generation,
             result,
             model: self.request.model,
@@ -171,6 +174,9 @@ fn call_id(
 }
 
 impl ValidatedCompletion {
+    pub fn request_binding(&self) -> &crate::RequestBinding {
+        &self.request_binding
+    }
     pub fn result(&self) -> &AssistantResult {
         &self.result
     }

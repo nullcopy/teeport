@@ -98,8 +98,12 @@ pub struct PreparedLegacyRequest {
     body: PrivateBody,
     headers: PublicHeaders,
     wire_model: String,
+    request_binding: teeport_codec::RequestBinding,
 }
 impl PreparedLegacyRequest {
+    pub fn request_binding(&self) -> &teeport_codec::RequestBinding {
+        &self.request_binding
+    }
     pub fn wire_model(&self) -> &str {
         &self.wire_model
     }
@@ -173,6 +177,7 @@ pub fn prepare(
             body,
             headers,
             wire_model: wire_model.to_owned(),
+            request_binding: transcript.request_binding(),
         },
         transcript,
         reply,

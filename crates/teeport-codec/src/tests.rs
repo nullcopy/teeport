@@ -54,6 +54,18 @@ fn completion(v: &Value, output: &str) -> Result<ValidatedCompletion, Error> {
 }
 
 #[test]
+fn parsed_request_identity_is_unique_and_survives_actual_validation() {
+    let first = parse(&plain()).unwrap().prepare_without_tools().unwrap();
+    let second = parse(&plain()).unwrap().prepare_without_tools().unwrap();
+    let binding = first.request_binding();
+    assert!(binding != second.request_binding());
+    let completion = first
+        .validate(generation(r#"{"kind":"text","text":"validated"}"#, ""))
+        .unwrap();
+    assert!(*completion.request_binding() == binding);
+}
+
+#[test]
 fn exact_independently_written_jcs_golden() {
     let v = json!({"model":"synthetic-local","messages":[
         {"role":"system","content":"S"},{"role":"user","content":[

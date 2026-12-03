@@ -43,8 +43,12 @@ pub struct PreparedResponse {
     request_id: RequestId,
     allow: Option<&'static str>,
     body: PrivateBody,
+    request_binding: Option<teeport_codec::RequestBinding>,
 }
 impl PreparedResponse {
+    pub fn request_binding(&self) -> Option<&teeport_codec::RequestBinding> {
+        self.request_binding.as_ref()
+    }
     pub fn status(&self) -> u16 {
         self.status
     }
@@ -163,6 +167,7 @@ impl PreparedResponse {
             allow,
             body,
             request_id: RequestId::generate()?,
+            request_binding: None,
         })
     }
 }
@@ -308,7 +313,7 @@ pub fn encode_completion(
         }),
     };
     let body = encode(&view, stream, include_usage, limits)?;
-    PreparedResponse::new(
+    let mut response = PreparedResponse::new(
         200,
         if stream {
             "text/event-stream"
@@ -317,7 +322,9 @@ pub fn encode_completion(
         },
         None,
         body,
-    )
+    )?;
+    response.request_binding = Some(*completion.request_binding());
+    Ok(response)
 }
 
 fn encode(

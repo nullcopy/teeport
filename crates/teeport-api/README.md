@@ -50,6 +50,9 @@ No input IDs, upstream errors, challenges or Retry-After values are accepted by
 the response builder. Private credential, request-body and response-body wrappers
 have no formatting implementations and zeroize their owned byte buffers.
 Allocator/runtime copies are not an absolute erasure guarantee.
+Completion responses privately retain the actual codec request-object binding.
+Health, model and error responses do not have one. The policy lease checks that
+binding before content release; response serialization is not authorization.
 
 ## Offline verification and remaining gates
 

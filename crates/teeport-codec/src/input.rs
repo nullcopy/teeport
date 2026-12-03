@@ -1,10 +1,16 @@
 use crate::json::*;
 use crate::{Error, Limits, SYSTEM_INSTRUCTION, VERSION};
+use rand_core::{OsRng, RngCore};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use teeport_schema::{check_aggregate, preflight, IsolatedSchema, PreparedSchema, SchemaWorker};
 use zeroize::Zeroizing;
+
+/// Opaque request-object identity, never serialized, logged or used as evidence.
+/// Only successful bounded request parsing constructs one.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct RequestBinding([u8; 32]);
 
 /// Public generation controls only. No conversation-bearing values are present.
 pub struct PublicControls {
@@ -34,6 +40,7 @@ struct Tool {
 /// Pure parsing/preflight success, not compiled tools or an admitted request.
 /// No Debug/serialization implementation can accidentally expose content.
 pub struct ValidatedRequest {
+    binding: RequestBinding,
     pub(crate) limits: Limits,
     pub(crate) model: String,
     pub(crate) ids: BTreeSet<String>,
@@ -120,7 +127,12 @@ impl ValidatedRequest {
             }),
             transcript_limit,
         )?;
+        let mut binding = [0u8; 32];
+        OsRng
+            .try_fill_bytes(&mut binding)
+            .map_err(|_| Error::Randomness)?;
         Ok(Self {
+            binding: RequestBinding(binding),
             limits,
             model,
             ids,
@@ -238,6 +250,9 @@ pub(crate) fn check_cancelled(cancelled: Option<&AtomicBool>) -> Result<(), Erro
 }
 
 impl ProtectedTranscript {
+    pub fn request_binding(&self) -> RequestBinding {
+        self.request.binding
+    }
     pub fn system_plaintext(&self) -> &'static str {
         SYSTEM_INSTRUCTION
     }

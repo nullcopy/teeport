@@ -8,6 +8,14 @@ and conservative work preflight without engine compilation. Raw structured
 members retain original schema number tokens for compilation. Every current
 tool must compile through `SchemaWorker` before `ProtectedTranscript` exists.
 Historical tools need not remain in the current allowlist.
+Tool-free requests can use `prepare_without_tools`, which rejects every request
+with a current tool rather than bypassing schema compilation.
+
+Successful parsing generates an opaque request-object binding. It survives
+transcript preparation and actual completion validation without serialization,
+formatting or exposure in the wire transcript. Provider DTOs and local response
+encoding retain it so policy can reject request/response substitution. It is
+local object identity, not authenticated legacy request/response evidence.
 
 `ProtectedTranscript` owns its private choice, schemas, history IDs and limits.
 Its two plaintext accessors are for separate encrypted system/user envelopes;

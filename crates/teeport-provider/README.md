@@ -62,7 +62,10 @@ Exact sealed-hex growth and serialized public JSON escaping are counted before
 allocating either sealed field. A checked writer also bounds every final body
 write. Owned body bytes use zeroization and have no formatting implementation.
 The non-cloneable pending pair retains the private reply scalar and codec context;
-public key/header wrappers also have no formatting implementation. Allocator,
+its immutable DTO retains the codec's opaque request-object binding for the
+policy send check. This binding is not an additional upstream header or claim of
+authenticated legacy request/response binding.
+Public key/header wrappers also have no formatting implementation. Allocator,
 runtime, cryptographic-library and OS copies prevent absolute erasure guarantees.
 
 ## Offline verification and runtime gates

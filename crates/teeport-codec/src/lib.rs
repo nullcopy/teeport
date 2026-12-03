@@ -29,7 +29,9 @@ mod output;
 #[cfg(test)]
 mod tests;
 
-pub use input::{LocalOptions, ProtectedTranscript, PublicControls, ValidatedRequest};
+pub use input::{
+    LocalOptions, ProtectedTranscript, PublicControls, RequestBinding, ValidatedRequest,
+};
 pub use output::{AssistantResult, ValidatedCompletion};
 pub use teeport_foundation::limits::Limits;
 
