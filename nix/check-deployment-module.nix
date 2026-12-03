@@ -32,6 +32,14 @@ let
   floor = base.systemd.services.teeport-policy-floor.serviceConfig;
   configFile = base.services.teeport.configFile;
   defaults = pkgs.writeText "teeport-limit-defaults.json" (builtins.toJSON (import ./limits.nix));
+  runtimeFile = import ./runtime-inventory.nix {
+    inherit pkgs;
+    schemaLauncher = base.services.teeport.workers.schemaLauncher;
+    schemaWorker = "${base.services.teeport.package}/bin/teeport-schema-worker";
+    images = [ ];
+    artifacts = [ ];
+  };
+  runtime = evaluate { services.teeport.settings = { inherit runtimeFile; }; };
   fails =
     extra:
     !(builtins.tryEval (builtins.deepSeq (evaluate extra).system.build.toplevel.drvPath true)).success;
@@ -47,6 +55,45 @@ assert !(daemon.PrivateNetwork or false) && !(daemon ? IPAddressDeny);
 assert floor.User == "root" && floor.PrivateNetwork && floor.IPAddressDeny == "any";
 assert floor.StateDirectory == "teeport-policy";
 assert base.networking.firewall.allowedTCPPorts == [ ];
+assert runtime.services.teeport.settings.memoryBudgetBytes == 3221225472;
+assert runtime.services.teeport.resources.memoryMax == 3221225472;
+assert pkgs.lib.all (check: check.assertion) runtime.assertions;
+assert fails {
+  services.teeport = {
+    settings = {
+      inherit runtimeFile;
+      memoryBudgetBytes = 2147483648;
+    };
+    resources = {
+      memoryMax = 2147483648;
+      memoryHigh = 1610612736;
+    };
+  };
+};
+assert fails {
+  services.teeport.settings = {
+    inherit runtimeFile;
+    limits.concurrent_requests = 64;
+  };
+};
+assert pkgs.lib.all (check: check.assertion)
+  (evaluate {
+    services.teeport = {
+      settings = {
+        inherit runtimeFile;
+        memoryBudgetBytes = 2147483648;
+        limits = {
+          concurrent_requests = 1;
+          queue_requests = 0;
+          connections = 4;
+        };
+      };
+      resources = {
+        memoryMax = 2147483648;
+        memoryHigh = 1610612736;
+      };
+    };
+  }).assertions;
 assert fails { services.teeport.settings.limits.infinite = 0; };
 assert fails { services.teeport.settings.memoryHeadroomBytes = 2147483648; };
 assert fails { services.teeport.resources.memoryHigh = 2147483648; };

@@ -14,7 +14,14 @@ let
     ;
   cfg = config.services.teeport;
   defaults = import ./limits.nix;
-  reservation = import ./memory-reservation.nix cfg.settings.limits;
+  baseReservation = import ./memory-reservation.nix cfg.settings.limits;
+  fullBootReserve = if cfg.settings.runtimeFile == null then 0 else 805306368;
+  reservation =
+    if baseReservation > 9223372036854775807 - fullBootReserve then
+      throw "teeport: helper memory reservation arithmetic overflow"
+    else
+      baseReservation + fullBootReserve;
+  runtimeEnabled = cfg.settings.runtimeFile != null;
   confinement = import ./confinement.nix;
   positive = types.ints.positive;
   absolutePath = types.strMatching "/[^[:cntrl:]]+";
@@ -32,7 +39,10 @@ let
         name = "teeport-runtime.json";
       };
   runtime =
-    if publicRuntime == null then null else builtins.fromJSON (builtins.readFile publicRuntime);
+    if publicRuntime == null then
+      null
+    else
+      builtins.fromJSON (builtins.unsafeDiscardStringContext (builtins.readFile publicRuntime));
   configFile = import ./public-config.nix {
     inherit lib pkgs;
     settings = {
@@ -122,7 +132,7 @@ in
       };
       memoryBudgetBytes = mkOption {
         type = positive;
-        default = 2147483648;
+        default = if runtimeEnabled then 3221225472 else 2147483648;
       };
       memoryHeadroomBytes = mkOption {
         type = positive;
@@ -132,11 +142,11 @@ in
     resources = {
       memoryHigh = mkOption {
         type = positive;
-        default = 1610612736;
+        default = if runtimeEnabled then 2684354560 else 1610612736;
       };
       memoryMax = mkOption {
         type = positive;
-        default = 2147483648;
+        default = if runtimeEnabled then 3221225472 else 2147483648;
       };
       tasksMax = mkOption {
         type = positive;

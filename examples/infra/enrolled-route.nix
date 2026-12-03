@@ -9,7 +9,9 @@
 }:
 { lib, ... }:
 let
-  policy = builtins.fromJSON (builtins.readFile reviewedPolicyFile);
+  policy = builtins.fromJSON (
+    builtins.unsafeDiscardStringContext (builtins.readFile reviewedPolicyFile)
+  );
   selected = builtins.filter (route: route.id == reviewedRouteId) policy.routes;
   sort = lib.sort builtins.lessThan;
   route = builtins.head selected;
