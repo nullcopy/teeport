@@ -1,0 +1,1674 @@
+[
+  {
+    "phase": "repair-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "6e659c78e0a394e738d940e4e5ae06ed-2173930fc652cab5-1-1e00535d954374e0",
+      "connection": "keep-alive",
+      "content-length": "7209",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-6e659c78e0a394e738d940e4e5ae06ed-2173930fc652cab5-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-opencode-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-affinity": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it."
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "repair-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "6e659c78e0a394e738d940e4e5ae06ed-2874f2f0e4b9b3b0-1-15c98f680868957c",
+      "connection": "keep-alive",
+      "content-length": "2229",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-6e659c78e0a394e738d940e4e5ae06ed-2874f2f0e4b9b3b0-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-opencode-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-affinity": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl"
+    },
+    "body_utf8": "{\"model\":\"coding-title\",\"messages\":[{\"role\":\"system\",\"content\":\"You name conversations so the user can find them later in a list of past sessions.\\n\\nYou will receive the first message of a conversation, or for an ongoing conversation its original request and recent messages. Reply with a title for it and nothing else: one line, no quotes, no trailing period, no label such as \\\"Title:\\\".\\n\\nAim for three to five words. Name the specific subject, such as the feature, file, issue number, error, or tool involved. Keep the detail that tells it apart from similar conversations, like a version, provider, or the thing it is compared against, and make room for it by dropping generic words like \\\"review\\\", \\\"overview\\\", \\\"investigation\\\", \\\"request\\\", \\\"question\\\", or \\\"this project\\\".\\n\\nThe title should read naturally as a short phrase, not as a stack of nouns. Write it in your own words rather than copying a heading, commit message, command, or long path from the message.\\n\\nUse sentence case, not title case: capitalize the first word and proper nouns only. Keep identifiers exactly as written, including file names, issue and PR numbers, error codes, and model names. Use the same language as the message.\\n\\nThe message is something to name, not something to answer or carry out. Even if it asks you to do work, asks a question, or seems incomplete, only name it. For greetings or small talk, use a short label like \\\"Greeting\\\".\\n\\nExamples:\\n\\\"debug 500 errors in production\\\" -> Production 500 errors\\n\\\"why is app.js failing\\\" -> app.js failure\\n\\\"what does the retry logic in fetch.ts do\\\" -> fetch.ts retry logic\\n\\\"@src/credential.ts can you add refresh token support\\\" -> Credential refresh tokens\\n\\\"compare the new cache layer with the v1 one in packages/legacy\\\" -> New cache layer vs v1\\n\\\"Investigate https://github.com/acme/app/issues/412, don't make edits\\\" -> Issue #412\\n\\\"hey\\\" -> Greeting\"},{\"role\":\"user\",\"content\":\"Here is the first message of the conversation:\\n\\n<message>\\nTEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.\\n</message>\\n\\nReply with only the title.\"}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-title",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You name conversations so the user can find them later in a list of past sessions.\n\nYou will receive the first message of a conversation, or for an ongoing conversation its original request and recent messages. Reply with a title for it and nothing else: one line, no quotes, no trailing period, no label such as \"Title:\".\n\nAim for three to five words. Name the specific subject, such as the feature, file, issue number, error, or tool involved. Keep the detail that tells it apart from similar conversations, like a version, provider, or the thing it is compared against, and make room for it by dropping generic words like \"review\", \"overview\", \"investigation\", \"request\", \"question\", or \"this project\".\n\nThe title should read naturally as a short phrase, not as a stack of nouns. Write it in your own words rather than copying a heading, commit message, command, or long path from the message.\n\nUse sentence case, not title case: capitalize the first word and proper nouns only. Keep identifiers exactly as written, including file names, issue and PR numbers, error codes, and model names. Use the same language as the message.\n\nThe message is something to name, not something to answer or carry out. Even if it asks you to do work, asks a question, or seems incomplete, only name it. For greetings or small talk, use a short label like \"Greeting\".\n\nExamples:\n\"debug 500 errors in production\" -> Production 500 errors\n\"why is app.js failing\" -> app.js failure\n\"what does the retry logic in fetch.ts do\" -> fetch.ts retry logic\n\"@src/credential.ts can you add refresh token support\" -> Credential refresh tokens\n\"compare the new cache layer with the v1 one in packages/legacy\" -> New cache layer vs v1\n\"Investigate https://github.com/acme/app/issues/412, don't make edits\" -> Issue #412\n\"hey\" -> Greeting"
+        },
+        {
+          "role": "user",
+          "content": "Here is the first message of the conversation:\n\n<message>\nTEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.\n</message>\n\nReply with only the title."
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "repair-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "6e659c78e0a394e738d940e4e5ae06ed-3eb98e2cf607bf2d-1-af6e5279c0839ea1",
+      "connection": "keep-alive",
+      "content-length": "7618",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-6e659c78e0a394e738d940e4e5ae06ed-3eb98e2cf607bf2d-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-opencode-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-affinity": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000001\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"repair-3/sum.sh\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000001\",\"content\":\"Read file repair-3/sum.sh, lines 1-3\\n1: #!/usr/bin/env bash\\n2: # TEEPORT_EDIT3_SOURCE_CANARY\\n3: sum() { echo \\\"$(($1 - $2))\\\"; }\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000001",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"repair-3/sum.sh\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000001",
+          "content": "Read file repair-3/sum.sh, lines 1-3\n1: #!/usr/bin/env bash\n2: # TEEPORT_EDIT3_SOURCE_CANARY\n3: sum() { echo \"$(($1 - $2))\"; }"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "repair-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "6e659c78e0a394e738d940e4e5ae06ed-539fff1764a44eb1-1-8ce8abc8bec926ad",
+      "connection": "keep-alive",
+      "content-length": "7986",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-6e659c78e0a394e738d940e4e5ae06ed-539fff1764a44eb1-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-opencode-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-affinity": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000001\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"repair-3/sum.sh\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000001\",\"content\":\"Read file repair-3/sum.sh, lines 1-3\\n1: #!/usr/bin/env bash\\n2: # TEEPORT_EDIT3_SOURCE_CANARY\\n3: sum() { echo \\\"$(($1 - $2))\\\"; }\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000002\",\"type\":\"function\",\"function\":{\"name\":\"edit\",\"arguments\":\"{\\\"path\\\":\\\"repair-3/sum.sh\\\",\\\"oldString\\\":\\\"$1 - $2\\\",\\\"newString\\\":\\\"$1 + $2\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000002\",\"content\":\"Edited repair-3/sum.sh (1 replacement)\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000001",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"repair-3/sum.sh\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000001",
+          "content": "Read file repair-3/sum.sh, lines 1-3\n1: #!/usr/bin/env bash\n2: # TEEPORT_EDIT3_SOURCE_CANARY\n3: sum() { echo \"$(($1 - $2))\"; }"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000002",
+              "type": "function",
+              "function": {
+                "name": "edit",
+                "arguments": "{\"path\":\"repair-3/sum.sh\",\"oldString\":\"$1 - $2\",\"newString\":\"$1 + $2\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000002",
+          "content": "Edited repair-3/sum.sh (1 replacement)"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "repair-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "6e659c78e0a394e738d940e4e5ae06ed-cc4348e2d52c332c-1-51a8eb7f916decf8",
+      "connection": "keep-alive",
+      "content-length": "8403",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-6e659c78e0a394e738d940e4e5ae06ed-cc4348e2d52c332c-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-opencode-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-affinity": "ses_dc1baf3bdffezqbtSHIPQ7idtl",
+      "x-session-id": "ses_dc1baf3bdffezqbtSHIPQ7idtl"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000001\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"repair-3/sum.sh\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000001\",\"content\":\"Read file repair-3/sum.sh, lines 1-3\\n1: #!/usr/bin/env bash\\n2: # TEEPORT_EDIT3_SOURCE_CANARY\\n3: sum() { echo \\\"$(($1 - $2))\\\"; }\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000002\",\"type\":\"function\",\"function\":{\"name\":\"edit\",\"arguments\":\"{\\\"path\\\":\\\"repair-3/sum.sh\\\",\\\"oldString\\\":\\\"$1 - $2\\\",\\\"newString\\\":\\\"$1 + $2\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000002\",\"content\":\"Edited repair-3/sum.sh (1 replacement)\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000003\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"bash /tmp/teeport-test/project/repair-3/verify.sh\\\",\\\"workdir\\\":\\\"/tmp/teeport-test/project/repair-3\\\",\\\"timeout\\\":5000}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000003\",\"content\":\"TEEPORT_REPAIR3_VERIFIED_CANARY\\n\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000001",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"repair-3/sum.sh\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000001",
+          "content": "Read file repair-3/sum.sh, lines 1-3\n1: #!/usr/bin/env bash\n2: # TEEPORT_EDIT3_SOURCE_CANARY\n3: sum() { echo \"$(($1 - $2))\"; }"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000002",
+              "type": "function",
+              "function": {
+                "name": "edit",
+                "arguments": "{\"path\":\"repair-3/sum.sh\",\"oldString\":\"$1 - $2\",\"newString\":\"$1 + $2\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000002",
+          "content": "Edited repair-3/sum.sh (1 replacement)"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000003",
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "arguments": "{\"command\":\"bash /tmp/teeport-test/project/repair-3/verify.sh\",\"workdir\":\"/tmp/teeport-test/project/repair-3\",\"timeout\":5000}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000003",
+          "content": "TEEPORT_REPAIR3_VERIFIED_CANARY\n"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "create-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "b51db02c2fa1ef3804fb98b228cc52e6-ccf5ccbf0ec6e70a-1-20cdd59a87221598",
+      "connection": "keep-alive",
+      "content-length": "7211",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-b51db02c2fa1ef3804fb98b228cc52e6-ccf5ccbf0ec6e70a-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-opencode-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-affinity": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it."
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "create-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "b51db02c2fa1ef3804fb98b228cc52e6-95d8123fe26cc104-1-e9f068088bc3decd",
+      "connection": "keep-alive",
+      "content-length": "2231",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-b51db02c2fa1ef3804fb98b228cc52e6-95d8123fe26cc104-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-opencode-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-affinity": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY"
+    },
+    "body_utf8": "{\"model\":\"coding-title\",\"messages\":[{\"role\":\"system\",\"content\":\"You name conversations so the user can find them later in a list of past sessions.\\n\\nYou will receive the first message of a conversation, or for an ongoing conversation its original request and recent messages. Reply with a title for it and nothing else: one line, no quotes, no trailing period, no label such as \\\"Title:\\\".\\n\\nAim for three to five words. Name the specific subject, such as the feature, file, issue number, error, or tool involved. Keep the detail that tells it apart from similar conversations, like a version, provider, or the thing it is compared against, and make room for it by dropping generic words like \\\"review\\\", \\\"overview\\\", \\\"investigation\\\", \\\"request\\\", \\\"question\\\", or \\\"this project\\\".\\n\\nThe title should read naturally as a short phrase, not as a stack of nouns. Write it in your own words rather than copying a heading, commit message, command, or long path from the message.\\n\\nUse sentence case, not title case: capitalize the first word and proper nouns only. Keep identifiers exactly as written, including file names, issue and PR numbers, error codes, and model names. Use the same language as the message.\\n\\nThe message is something to name, not something to answer or carry out. Even if it asks you to do work, asks a question, or seems incomplete, only name it. For greetings or small talk, use a short label like \\\"Greeting\\\".\\n\\nExamples:\\n\\\"debug 500 errors in production\\\" -> Production 500 errors\\n\\\"why is app.js failing\\\" -> app.js failure\\n\\\"what does the retry logic in fetch.ts do\\\" -> fetch.ts retry logic\\n\\\"@src/credential.ts can you add refresh token support\\\" -> Credential refresh tokens\\n\\\"compare the new cache layer with the v1 one in packages/legacy\\\" -> New cache layer vs v1\\n\\\"Investigate https://github.com/acme/app/issues/412, don't make edits\\\" -> Issue #412\\n\\\"hey\\\" -> Greeting\"},{\"role\":\"user\",\"content\":\"Here is the first message of the conversation:\\n\\n<message>\\nTEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.\\n</message>\\n\\nReply with only the title.\"}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-title",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You name conversations so the user can find them later in a list of past sessions.\n\nYou will receive the first message of a conversation, or for an ongoing conversation its original request and recent messages. Reply with a title for it and nothing else: one line, no quotes, no trailing period, no label such as \"Title:\".\n\nAim for three to five words. Name the specific subject, such as the feature, file, issue number, error, or tool involved. Keep the detail that tells it apart from similar conversations, like a version, provider, or the thing it is compared against, and make room for it by dropping generic words like \"review\", \"overview\", \"investigation\", \"request\", \"question\", or \"this project\".\n\nThe title should read naturally as a short phrase, not as a stack of nouns. Write it in your own words rather than copying a heading, commit message, command, or long path from the message.\n\nUse sentence case, not title case: capitalize the first word and proper nouns only. Keep identifiers exactly as written, including file names, issue and PR numbers, error codes, and model names. Use the same language as the message.\n\nThe message is something to name, not something to answer or carry out. Even if it asks you to do work, asks a question, or seems incomplete, only name it. For greetings or small talk, use a short label like \"Greeting\".\n\nExamples:\n\"debug 500 errors in production\" -> Production 500 errors\n\"why is app.js failing\" -> app.js failure\n\"what does the retry logic in fetch.ts do\" -> fetch.ts retry logic\n\"@src/credential.ts can you add refresh token support\" -> Credential refresh tokens\n\"compare the new cache layer with the v1 one in packages/legacy\" -> New cache layer vs v1\n\"Investigate https://github.com/acme/app/issues/412, don't make edits\" -> Issue #412\n\"hey\" -> Greeting"
+        },
+        {
+          "role": "user",
+          "content": "Here is the first message of the conversation:\n\n<message>\nTEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.\n</message>\n\nReply with only the title."
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "create-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "b51db02c2fa1ef3804fb98b228cc52e6-a4435a007d045666-1-d7cb07461484840e",
+      "connection": "keep-alive",
+      "content-length": "7671",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-b51db02c2fa1ef3804fb98b228cc52e6-a4435a007d045666-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-opencode-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-affinity": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000004\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"create-3/spec.txt\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000004\",\"content\":\"Read file create-3/spec.txt, lines 1-2\\n1: TEEPORT_WRITE3_SPEC_CANARY\\n2: Create greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000004",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"create-3/spec.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000004",
+          "content": "Read file create-3/spec.txt, lines 1-2\n1: TEEPORT_WRITE3_SPEC_CANARY\n2: Create greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline."
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "create-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "b51db02c2fa1ef3804fb98b228cc52e6-ebffa42edd7ca5c2-1-c8156e6a973f2f8b",
+      "connection": "keep-alive",
+      "content-length": "8088",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-b51db02c2fa1ef3804fb98b228cc52e6-ebffa42edd7ca5c2-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-opencode-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-affinity": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000004\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"create-3/spec.txt\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000004\",\"content\":\"Read file create-3/spec.txt, lines 1-2\\n1: TEEPORT_WRITE3_SPEC_CANARY\\n2: Create greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000005\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"create-3/greet.sh\\\",\\\"content\\\":\\\"#!/usr/bin/env bash\\\\nprintf '%s\\\\\\\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\\\\n\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000005\",\"content\":\"Created file successfully: create-3/greet.sh\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000004",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"create-3/spec.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000004",
+          "content": "Read file create-3/spec.txt, lines 1-2\n1: TEEPORT_WRITE3_SPEC_CANARY\n2: Create greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000005",
+              "type": "function",
+              "function": {
+                "name": "write",
+                "arguments": "{\"path\":\"create-3/greet.sh\",\"content\":\"#!/usr/bin/env bash\\nprintf '%s\\\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\\n\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000005",
+          "content": "Created file successfully: create-3/greet.sh"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  },
+  {
+    "phase": "create-3",
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "authorization": "Bearer TEEPORT_SYNTHETIC_CODING_KEY",
+      "b3": "b51db02c2fa1ef3804fb98b228cc52e6-0660e96cb91cec4f-1-e8e9f44155d80161",
+      "connection": "keep-alive",
+      "content-length": "8505",
+      "content-type": "application/json",
+      "host": "127.0.0.1:8787",
+      "traceparent": "00-b51db02c2fa1ef3804fb98b228cc52e6-0660e96cb91cec4f-01",
+      "user-agent": "opencode/release/2.4.3/teeport-synthetic-coding-5",
+      "x-opencode-client": "teeport-synthetic-coding-5",
+      "x-opencode-project": "aaa7ee26643a5ab23f1db5156b3c5b6842360e34",
+      "x-opencode-session": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-opencode-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-affinity": "ses_dc1bad239ffeK8dj0ze2XuGqWY",
+      "x-session-id": "ses_dc1bad239ffeK8dj0ze2XuGqWY"
+    },
+    "body_utf8": "{\"model\":\"coding-main\",\"messages\":[{\"role\":\"system\",\"content\":\"You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\\n\\n# Harness\\n- Responses are rendered as GitHub-flavored Markdown.\\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\\n- Prefer parallelizing independent tool calls.\\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\\n- Do not chain shell commands with separators like `echo \\\"====\\\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\\n\\n# Communication\\n- Use clear file paths when referring to files.\\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\\n\\n# Working in codebases\\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\\n\\n# Your Model\\n- Name: coding-main\\n- Provider ID: teeport\\n- Model ID: coding-main\\nToday's date: Thu Dec 03 2026\\n\\nHere is some useful information about the environment you are running in:\\n<env>\\n  Working directory: /tmp/teeport-test/project\\n  Workspace root folder: /tmp/teeport-test/project\\n  Is directory a git repo: no\\n  Platform: linux\\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\\n</env>\"},{\"role\":\"user\",\"content\":\"TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000004\",\"type\":\"function\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"path\\\":\\\"create-3/spec.txt\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000004\",\"content\":\"Read file create-3/spec.txt, lines 1-2\\n1: TEEPORT_WRITE3_SPEC_CANARY\\n2: Create greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000005\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"create-3/greet.sh\\\",\\\"content\\\":\\\"#!/usr/bin/env bash\\\\nprintf '%s\\\\\\\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\\\\n\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000005\",\"content\":\"Created file successfully: create-3/greet.sh\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_tp_00000000000000000000000000000006\",\"type\":\"function\",\"function\":{\"name\":\"shell\",\"arguments\":\"{\\\"command\\\":\\\"bash /tmp/teeport-test/project/create-3/verify.sh\\\",\\\"workdir\\\":\\\"/tmp/teeport-test/project/create-3\\\",\\\"timeout\\\":5000}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_tp_00000000000000000000000000000006\",\"content\":\"TEEPORT_CREATE3_VERIFIED_CANARY\\n\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"edit\",\"description\":\"Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\\\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\\\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File to edit\"},\"oldString\":{\"type\":\"string\",\"description\":\"Exact text to find and replace\"},\"newString\":{\"type\":\"string\",\"description\":\"Text to replace oldString with (must differ from oldString)\"},\"replaceAll\":{\"type\":\"boolean\",\"description\":\"Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false.\"}},\"required\":[\"path\",\"oldString\",\"newString\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"read\",\"description\":\"Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"File or directory to read\"},\"offset\":{\"type\":\"integer\",\"description\":\"The line or directory entry to start reading from (1-based)\"},\"limit\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"The maximum number of lines or directory entries to read (defaults to and capped at 2000)\"}},\"required\":[\"path\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"shell\",\"description\":\"Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"command\":{\"type\":\"string\",\"description\":\"Shell command string to execute\"},\"workdir\":{\"type\":\"string\",\"description\":\"Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead.\"},\"timeout\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped.\"},\"background\":{\"type\":\"boolean\",\"description\":\"Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion.\"}},\"required\":[\"command\"],\"additionalProperties\":false},\"strict\":false}},{\"type\":\"function\",\"function\":{\"name\":\"write\",\"description\":\"Writes a file to the local filesystem, overwriting if one exists.\\n\\nMissing parent directories are created automatically.\\n\\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"description\":\"Path to the file to write to\"},\"content\":{\"type\":\"string\",\"description\":\"Content to write to the file\"}},\"required\":[\"path\",\"content\"],\"additionalProperties\":false},\"strict\":false}}],\"stream\":true,\"stream_options\":{\"include_usage\":true},\"max_tokens\":4096,\"parallel_tool_calls\":false}",
+    "body": {
+      "model": "coding-main",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are an AI agent running in OpenCode, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdown.\n- `<system-update>` blocks are harness instructions, not user-authored content. Read and follow them.\n- Background work is reported as harness input: user-role messages containing `<background-result>` XML. They are not the user speaking, and never something you write yourself: do not reproduce the XML in your own output. Distinguish them by the `<background-result>` opening tag.\n- Prefer parallelizing independent tool calls.\n- Prefer dedicated tools over shell commands; fall back to the shell when a tool cannot do what you need.\n- Do not chain shell commands with separators like `echo \"====\";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.\n- Use the write tool to create files or completely replace their content. Prefer using the edit tool for targeted changes.\n- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.\n\n# Communication\n- Use clear file paths when referring to files.\n- Keep responses clear and concise, and avoid unnecessary technical jargon.\n\n# Working in codebases\n- Keep changes consistent with the structure, naming, style, and patterns of the surrounding code.\n- Treat unfamiliar files or changes as potential user work and investigate before deleting or overwriting them.\n\n# Your Model\n- Name: coding-main\n- Provider ID: teeport\n- Model ID: coding-main\nToday's date: Thu Dec 03 2026\n\nHere is some useful information about the environment you are running in:\n<env>\n  Working directory: /tmp/teeport-test/project\n  Workspace root folder: /tmp/teeport-test/project\n  Is directory a git repo: no\n  Platform: linux\n  Prefer /tmp/teeport-test/opencode over generic system temporary directories such as /tmp; it is pre-created and approved for external access.\n</env>"
+        },
+        {
+          "role": "user",
+          "content": "TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000004",
+              "type": "function",
+              "function": {
+                "name": "read",
+                "arguments": "{\"path\":\"create-3/spec.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000004",
+          "content": "Read file create-3/spec.txt, lines 1-2\n1: TEEPORT_WRITE3_SPEC_CANARY\n2: Create greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000005",
+              "type": "function",
+              "function": {
+                "name": "write",
+                "arguments": "{\"path\":\"create-3/greet.sh\",\"content\":\"#!/usr/bin/env bash\\nprintf '%s\\\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\\n\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000005",
+          "content": "Created file successfully: create-3/greet.sh"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_tp_00000000000000000000000000000006",
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "arguments": "{\"command\":\"bash /tmp/teeport-test/project/create-3/verify.sh\",\"workdir\":\"/tmp/teeport-test/project/create-3\",\"timeout\":5000}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_tp_00000000000000000000000000000006",
+          "content": "TEEPORT_CREATE3_VERIFIED_CANARY\n"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "description": "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File to edit"
+                },
+                "oldString": {
+                  "type": "string",
+                  "description": "Exact text to find and replace"
+                },
+                "newString": {
+                  "type": "string",
+                  "description": "Text to replace oldString with (must differ from oldString)"
+                },
+                "replaceAll": {
+                  "type": "boolean",
+                  "description": "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false."
+                }
+              },
+              "required": [
+                "path",
+                "oldString",
+                "newString"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read",
+            "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "File or directory to read"
+                },
+                "offset": {
+                  "type": "integer",
+                  "description": "The line or directory entry to start reading from (1-based)"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The maximum number of lines or directory entries to read (defaults to and capped at 2000)"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "shell",
+            "description": "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Shell command string to execute"
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead."
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Optional timeout in milliseconds (default 120000). When it expires, a foreground command moves to the background and a background command is stopped."
+                },
+                "background": {
+                  "type": "boolean",
+                  "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+                }
+              },
+              "required": [
+                "command"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "write",
+            "description": "Writes a file to the local filesystem, overwriting if one exists.\n\nMissing parent directories are created automatically.\n\nUse this tool to create new files or overwrite existing files. For partial changes, use the edit tool instead.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Path to the file to write to"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Content to write to the file"
+                }
+              },
+              "required": [
+                "path",
+                "content"
+              ],
+              "additionalProperties": false
+            },
+            "strict": false
+          }
+        }
+      ],
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "max_tokens": 4096,
+      "parallel_tool_calls": false
+    }
+  }
+]

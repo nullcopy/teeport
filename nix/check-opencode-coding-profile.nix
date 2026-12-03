@@ -34,6 +34,7 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/config.test.ts
   python3 ${src}/tests/opencode/coding-profile/candidate-6/source.test.py
   python3 ${src}/tests/opencode/coding-profile/candidate-6/fresh.test.py
+  python3 ${src}/tests/opencode/coding-profile/candidate-6/evidence.test.py
   timeout 120 python3 -I ${src}/tests/opencode/transport/source.py --verify-tree ${transport.runtime}
   OPENCODE_TEST_SOURCE=${transport.runtime} \
     timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-3/dry-policy.ts > policy-report.json

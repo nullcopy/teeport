@@ -31,3 +31,8 @@ source used by a driver.
 These are offline mocked-native-model workflows and separate encrypted
 codec/crypto replay. They do not prove actual encrypted-model compliance,
 admission, live useful workflows or deployability.
+
+The source-frozen `eb21917e10f7ed87cccd8f8865dc53c5894f3d14` campaign passes
+five consecutive fresh boots. Each passes ten original requests, six real
+tool rounds, all ten independent oracles and actual codec/schema/crypto replay.
+All 23 investigation boots, including seven failed drivers, remain retained.

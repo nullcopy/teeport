@@ -1,0 +1,22 @@
+{
+  "revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "version": "2.4.3",
+  "source_archive_sha256": "1bf9845df7d92e99cada2bd4c2c22081b977a180a95932cbc029f6569615105f",
+  "source_file_count": 15759,
+  "source_tree_sha256": "bfd105a47e46b68f8f209eced61d5ea810c81e8a9f883fc981b11395ee173546",
+  "bun_version": "1.4.4",
+  "bun_archive_url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64.zip",
+  "bun_archive_nix_hash": "sha256-v4zL+ysLgBWeD5ptFcVTF63YB3U028YTCj7bUvzLOVw=",
+  "runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "install": [
+    "bun",
+    "install",
+    "--production",
+    "--frozen-lockfile",
+    "--ignore-scripts",
+    "--filter",
+    "@opencode/sdk"
+  ],
+  "opencode_source_license": "MIT; see ../upstream/LICENSE",
+  "dependency_licenses": "Retained in the locked package closure; no aggregate license/advisory qualification is claimed."
+}

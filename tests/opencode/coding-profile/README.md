@@ -14,8 +14,11 @@ VM setup fails before any case or HTTP request, as recorded below. The
 the independent oracle's private scratch/tool environment. Its fresh VM passes
 ten original requests, six real tool rounds, all ten independent oracles and
 contained codec/crypto replay. It does not explain the earlier setup failure.
-Its committed-code repeat fails SDK execution before oracles; reliable fresh-VM
-qualification remains blocked.
+Its committed-code repeat fails SDK execution before oracles. The
+[sixth harness](candidate-6/README.md) reproduces and corrects catalog readiness,
+premature workflow waits, cold audit startup and unused provider polling. Five
+consecutive fresh SDK/oracle/codec VMs pass for its frozen original-SDK profile;
+actual encrypted model compliance and deployment remain blocked.
 
 ## Preregistered cases
 
@@ -251,3 +254,24 @@ The earlier host capture and synthetic codec replay remain valid within their
 scope; neither qualifies the fresh VM boundary at that checkpoint. No fifth
 configured candidate is included in that checkpoint, and no live model,
 inference or admission operation occurs.
+
+## Sixth-harness reliability qualification
+
+At `eb21917e10f7ed87cccd8f8865dc53c5894f3d14`, five serial fresh guest boots
+each pass ten original requests, six real native tool rounds, all ten
+independent oracles, a full native-body audit and actual contained
+codec/schema-worker/crypto replay. The source/SDK/oracle bounds stay
+120/180/10 seconds; service and worker restrictions are unchanged.
+
+The harness uses native prompt activation instead of premature catalog
+polling, shares the original absolute SDK allocation across completion
+barriers and audits with loaded native modules after SDK closure. Native
+configuration disables three unused stock local-provider discovery plugins.
+The successor requires zero nonfixture attempts; file, permission, body,
+schema and artifact success criteria are unchanged.
+
+All 23 investigation boots remain retained, including seven failed drivers.
+See [the source-bound commands, diagnoses and complete outcome ledger](../../../docs/qualification/sdk-reliability.md).
+This is mocked-native-model compatibility plus separate synthetic crypto
+replay, not actual encrypted model compliance, admitted workflows or completion
+of issue #6.

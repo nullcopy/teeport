@@ -1,0 +1,27 @@
+{
+  "status": "completed",
+  "phase": "create-3",
+  "requests": 10,
+  "deniedOrigins": 0,
+  "deniedSensitiveRequests": 0,
+  "deniedDestinations": [],
+  "setup": {
+    "checkpoint": "ready",
+    "failure": null,
+    "timings": {
+      "sdk-create": 33956,
+      "credential-create": 36422,
+      "prompt-activation": 39026,
+      "catalog-list": 46066,
+      "catalog-check": 46126,
+      "ready": 46126,
+      "native-audit": 51810
+    },
+    "catalogCalls": 1,
+    "catalogCompleted": 1,
+    "catalogModels": 2,
+    "catalogLastStarted": 46066,
+    "catalogLastCompleted": 46126,
+    "catalogSignalAborted": false
+  }
+}

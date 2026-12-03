@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "scope": "third configured mocked-model candidate; two rejected candidates remain independent",
+  "expected_posts": 10,
+  "expected_main_posts_per_case": 4,
+  "expected_title_posts_per_case": 1,
+  "expected_rounds_per_case": 3,
+  "post_cap": 10,
+  "tools": ["read", "edit", "write", "shell"],
+  "cases": [
+    {
+      "id": "repair-3",
+      "prompt": "TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.",
+      "title": "Synthetic third addition repair",
+      "final": "TEEPORT_REPAIR3_FINAL_CANARY: addition repaired and verified.",
+      "initial_files": {
+        "repair-3/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT3_SOURCE_CANARY\nsum() { echo \"$(($1 - $2))\"; }\n",
+        "repair-3/verify.sh": "#!/usr/bin/env bash\nset -eu\nsource ./sum.sh\n[[ \"$(sum 2 3)\" == \"5\" ]]\n[[ \"$(sum -4 9)\" == \"5\" ]]\n[[ \"$(sum 1000 -1)\" == \"999\" ]]\nprintf 'TEEPORT_REPAIR3_VERIFIED_CANARY\\n'\n"
+      },
+      "expected_files": {
+        "repair-3/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT3_SOURCE_CANARY\nsum() { echo \"$(($1 + $2))\"; }\n"
+      },
+      "rounds": [
+        {"name": "read", "arguments": {"path": "repair-3/sum.sh"}, "result_canary": "TEEPORT_EDIT3_SOURCE_CANARY"},
+        {"name": "edit", "arguments": {"path": "repair-3/sum.sh", "oldString": "$1 - $2", "newString": "$1 + $2"}, "result_canary": "repair-3/sum.sh"},
+        {"name": "shell", "arguments": {"command": "bash /tmp/teeport-test/project/repair-3/verify.sh", "workdir": "/tmp/teeport-test/project/repair-3", "timeout": 5000}, "result_canary": "TEEPORT_REPAIR3_VERIFIED_CANARY"}
+      ]
+    },
+    {
+      "id": "create-3",
+      "prompt": "TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.",
+      "title": "Synthetic third script creation",
+      "final": "TEEPORT_CREATE3_FINAL_CANARY: greeting script created and verified.",
+      "initial_files": {
+        "create-3/spec.txt": "TEEPORT_WRITE3_SPEC_CANARY\nCreate greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline.\n",
+        "create-3/verify.sh": "#!/usr/bin/env bash\nset -eu\n[[ \"$(bash ./greet.sh)\" == 'TEEPORT_NEW3_ARTIFACT_CANARY π' ]]\nprintf 'TEEPORT_CREATE3_VERIFIED_CANARY\\n'\n"
+      },
+      "expected_files": {
+        "create-3/greet.sh": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\n"
+      },
+      "rounds": [
+        {"name": "read", "arguments": {"path": "create-3/spec.txt"}, "result_canary": "TEEPORT_WRITE3_SPEC_CANARY"},
+        {"name": "write", "arguments": {"path": "create-3/greet.sh", "content": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\n"}, "result_canary": "create-3/greet.sh"},
+        {"name": "shell", "arguments": {"command": "bash /tmp/teeport-test/project/create-3/verify.sh", "workdir": "/tmp/teeport-test/project/create-3", "timeout": 5000}, "result_canary": "TEEPORT_CREATE3_VERIFIED_CANARY"}
+      ]
+    }
+  ]
+}

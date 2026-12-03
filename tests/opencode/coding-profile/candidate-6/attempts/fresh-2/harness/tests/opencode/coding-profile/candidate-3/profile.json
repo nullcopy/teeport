@@ -1,0 +1,21 @@
+{
+  "candidate": 3,
+  "base_configuration": "../configuration.json",
+  "disable_builtin": "opencode.tools",
+  "expected_tools": ["read", "edit", "write", "shell"],
+  "expected_posts": 10,
+  "expected_main_posts_per_case": 4,
+  "expected_title_posts_per_case": 1,
+  "expected_rounds_per_case": 3,
+  "post_cap": 10,
+  "permissions": [
+    {"action": "*", "resource": "*", "effect": "deny"},
+    {"action": "read", "resource": "repair-3/sum.sh", "effect": "allow"},
+    {"action": "read", "resource": "create-3/spec.txt", "effect": "allow"},
+    {"action": "edit", "resource": "repair-3/sum.sh", "effect": "allow"},
+    {"action": "edit", "resource": "create-3/greet.sh", "effect": "allow"},
+    {"action": "shell", "resource": "bash /tmp/teeport-test/project/repair-3/verify.sh", "effect": "allow"},
+    {"action": "shell", "resource": "bash /tmp/teeport-test/project/create-3/verify.sh", "effect": "allow"}
+  ],
+  "budgets_seconds": {"source_verification": 120, "sdk": 180, "oracle": 10, "parent_outer": 320}
+}

@@ -1,5 +1,8 @@
 # Fresh SDK reliability
 
+**Result: five consecutive fresh SDK/oracle/codec VMs pass for the frozen
+offline profile below. Teeport is not deployable.**
+
 This qualification uses synthetic local-model responses. Native SDK tool
 execution followed by separate encrypted codec replay does not establish
 encrypted model compliance, an admitted route, TOOL-04/05, V14 or deployability.
@@ -231,8 +234,14 @@ The shared-allocation campaign's first boot completes SDK execution and its
 native audit in 155,149 ms. The audit takes 482 ms. Its independent oracle
 fails only `test_nonfixture_discovery_denied_before_send_without_sensitive_data`:
 six discovery attempts are denied, with zero sensitive requests, rather than
-the old profile's exact expected count of three. This is not a workflow or
-artifact pass for that boot.
+the old profile's exact expected count of three. This is not a complete VM
+pass for that boot.
+
+The fixed shared-allocation set ends with statuses 1/0/0/0/0. All five SDKs
+complete ten requests, six real rounds and their native audits; the warm native
+audits take 7–482 ms. The other four boots pass all ten independent oracles and
+contained codec/crypto replay. The failed first boot is retained, not replaced
+by those four successes.
 
 The pinned `plugin/provider/local.ts` uses a shared endpoint cache and a
 default 30-second interval (lines 39–46, 109–111). Its background loop repeats
@@ -254,7 +263,7 @@ success assertion are unchanged.
 
 ## Zero-discovery five-boot campaign
 
-The source-frozen candidate under execution is Teeport
+The executed source-frozen candidate is Teeport
 `eb21917e10f7ed87cccd8f8865dc53c5894f3d14`, immutable source
 `/nix/store/l5jr9gsacpraqnyxvghh2nmxfqz7nc67-source`,
 NAR `sha256-cljZcxKVobCtAZ5I0LJaZzL0xGQMFvaEEIIFo2I3Aiw=`.
@@ -270,5 +279,98 @@ The actual driver command is:
   --source-diff-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 ```
 
-The fixed five-boot set must complete with no failed boot before this boundary
-can be graded. Earlier successful boots do not substitute for this campaign.
+All five executions pass. They are actual guest boots and captures, not cached
+Nix test realizations. The driver NAR is
+`sha256-XBf3ezaXFWhTR23rIWH8edQbCLBMWPg1veXI40TL0H8=`.
+All five boot IDs are distinct and retained in `attempts/fresh-five.json`.
+
+| Fresh boot | Source ms | SDK ms | Independent oracles ms | Native audit ms | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 50,905 | 164,816 | 1,300 | 342 | Pass |
+| 2 | 33,720 | 60,726 | 314 | 5 | Pass |
+| 3 | 53,498 | 93,346 | 1,154 | 15 | Pass |
+| 4 | 51,582 | 79,228 | 612 | 10 | Pass |
+| 5 | 45,478 | 52,214 | 605 | 9 | Pass |
+
+Every boot verifies all 15,759 original source entries and the original lock.
+Every capture contains ten original POSTs and six completed native serial tool
+rounds, two committed titles, exact repaired/created file bytes, unchanged
+readonly inputs and two zero-exit shell verifiers. All ten independent
+oracles pass in every boot. There are zero nonfixture attempts and zero
+sensitive denied requests.
+
+Every boot also passes all ten original fresh bodies through the actual codec
+and mandatory immutable schema worker. Six explicitly synthetic encrypted
+calls and four text completions pass real crypto/wire decryption and protected
+validation. Original schemas, bodies and argument/call associations are not
+filtered or normalized. No inference retry or manual artifact repair occurs.
+All source/SDK/oracle, service and worker bounds remain unchanged.
+
+## Complete outcome ledger
+
+All 23 actual boots are retained, including all seven failed drivers:
+
+| Set | Boots | Complete driver outcomes |
+| --- | --- | --- |
+| Unchanged fifth harness | 2 | Collection failure; complete pass |
+| Classified catalog diagnosis | 3 | Pass, pass, empty-catalog deadline failure |
+| 40% CPU diagnostic control | 1 | Pass |
+| 20% CPU diagnostic control | 1 | Empty-catalog deadline failure |
+| Native-activation 20% comparison | 1 | SDK/oracles pass; cold native-audit timeout fails driver |
+| Native-activation campaign | 5 | Pass, cold-audit failure, pass, interrupted-workflow failure, pass |
+| Shared-allocation campaign | 5 | Discovery-count oracle failure, pass, pass, pass, pass |
+| Zero-discovery qualification | 5 | Pass, pass, pass, pass, pass |
+
+Each attempt retains original request/response/case/summary bytes, execution
+metadata and its immutable harness snapshot with SHA-256 records. Native
+audit, boot, stage, oracle and codec reports are retained when executed.
+Failed stages do not become successful workflow or codec evidence.
+The two pre-existing lost-checkpoint failures remain historically
+unattributable; the reproduced failures above have concrete diagnoses.
+
+`candidate-6/evidence.test.py` verifies the complete ledger and all digests,
+requires the five qualified successes and replays every retained independent
+oracle outcome, including the expected failure. The root static Nix target
+executes it. These checks do not start an SDK or issue model requests.
+
+## Remaining gates
+
+This result qualifies only the frozen original-SDK local mocked-model
+profile. It does not qualify a maintained no-reexecution client build: that
+exact selected source/runtime needs its own fault and fresh-VM campaign.
+The explicit maintained-runtime handoff above prevents attributing modified
+code to the historical unmodified pin.
+
+Actual daemon/encrypted-fixture wiring, real encrypted model compliance,
+authenticated admitted-route evidence (#7), independent release review and
+builder/legal/dependency clearance remain required. No live credentials,
+inference authorization or budget is used here. Three admitted workflows and
+the frozen twenty-workflow acceptance suite remain unrun. Native mock tool
+execution followed by separate synthetic crypto replay does not satisfy those
+gates or complete issue #6.
+
+The final evidence/static-test updates do not claim a full-flake rerun or five
+executions of an unqualified later runtime. The five-boot result is bound to
+the source revision and NAR above.
+
+## Final checks
+
+The affected static Nix target passes offline with two build cores and one
+job:
+
+```sh
+nix build .#checks.x86_64-linux.opencode-coding-profile \
+  --offline --no-update-lock-file --no-link --print-build-logs --cores 2 -j1
+```
+
+It passes the retained candidate-1–5 contracts, fourteen profile tests, the
+native permission/body-mutation proof, nine Bun setup/configuration/budget/audit
+tests, source-identity and fresh-driver tests, and eight complete-ledger tests.
+The ledger tests replay all twenty retained independent-oracle reports,
+including the expected discovery-count failure. No SDK or model is executed
+by this static target.
+
+Documentation and direct dependency-pin checks, eleven script tests,
+twenty-nine notice tests and `git diff --check` pass. The root `flake.nix` is
+unchanged. No full-workspace Rust, full-flake, live-model or independent-builder
+qualification is claimed by these focused changes.
