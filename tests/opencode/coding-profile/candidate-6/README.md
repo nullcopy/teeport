@@ -119,3 +119,26 @@ attempts, rather than accepting a variable probe count. The fetch-origin guard
 and network isolation remain in force. Historical profiles and their exact
 three-probe oracles remain unchanged. `config.test.ts` verifies the precise
 native IDs and that these removals are the only new configuration difference.
+
+## Five consecutive fresh full executions
+
+`series-3.json` records **five consecutive fresh uncached full VM passes** at
+`302fe1f`, using the exact immutable driver and runner hash in that record.
+Each run verifies all 15,759 original upstream source entries, executes ten
+native POSTs and six real tool rounds, passes ten independent success oracles
+and the separate native audit, then passes contained codec/crypto replay for ten
+original bodies, six synthetic calls and four texts. No stage is skipped.
+Totals are 50 POSTs, 30 real rounds and 50 independent oracle executions.
+
+The source/SDK/oracle times in milliseconds are respectively:
+`17524/31970/526`, `21552/46301/452`, `49418/54804/517`,
+`51108/53409/544`, `25698/60087/576`. All five report zero nonfixture fetch
+attempts and zero sensitive attempted sends. Catalog activation remains within
+the unchanged ten-second bound. Production service restrictions, request,
+worker and aggregate budgets are unchanged.
+
+The final validator rechecks all five outcomes and original capture hashes.
+Earlier failures remain failures in their separate records. This is stronger
+offline compatibility evidence, not authentic attestation, actual-daemon
+integration, live encrypted model compliance or permission to claim that the
+historical unclassified setup failure's exact cause has been reconstructed.
