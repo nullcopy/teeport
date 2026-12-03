@@ -41,12 +41,14 @@ mod json;
 
 #[cfg(feature = "measured-boot")]
 pub mod boot;
+#[cfg(feature = "measured-boot")]
+pub mod broker;
 
 #[cfg(feature = "measured-boot")]
 pub mod worker;
 
 pub use artifact::ImmutableArtifact;
-pub use cpu::{OfflineCpuVerifier, VerifiedCpu};
+pub use cpu::{OfflineCpuVerifier, QuoteFraming, VerifiedCpu};
 
 /// Fixed errors never include source artifacts or upstream diagnostics.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
