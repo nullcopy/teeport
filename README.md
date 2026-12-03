@@ -3,14 +3,13 @@
 # Teeport
 
 Teeport is a Rust project for a local, self-hostable Venice legacy-E2EE relay
-for OpenCode.
+for stock OpenCode.
 
-**Under development: there is no runnable inference service, no approved model
-route, and Teeport is not ready to deploy.** The repository contains
-offline-tested components; the design documents specify target behavior, not
-implemented service capabilities. See [qualification status](docs/qualification/phase2.md)
-for blockers, including the required authenticated CPU–GPU relationship and
-OpenCode's [ambiguous-retry gate](tests/opencode/transport/RETRY-POLICY.md).
+**Live model/tool compliance is not run, and no host deployment is reported.**
+See [qualification status](docs/qualification/phase2.md) for revision-scoped
+offline evidence and the separately graded production-delivery status.
+Documentation, component tests, package builds and controlled VM tests do not
+approve a live model route.
 
 ## Intended behavior
 
@@ -18,8 +17,11 @@ The relay is designed to run beside the OpenCode server, accept the caller's
 Venice API key per request, independently verify required attestation evidence,
 and translate supported conversations and tool interactions into encrypted
 content. Its local interface targets OpenAI-compatible Chat Completions with
-buffered JSON or SSE responses. OpenCode integration and NixOS deployment are
-acceptance targets, not available deployment instructions.
+buffered JSON or SSE responses. The
+[operations contract](docs/design/operations.md) defines the daemon,
+credential-free configuration, Nix package/module and fail-closed recovery.
+Examples require independently reviewed public policy inputs; they are not
+sample route approvals or permission to deploy.
 
 ## Security boundaries
 
@@ -28,11 +30,33 @@ Required evidence checks must pass before inference; provider `verified` flags,
 catalog listings, and diagnostic results do not approve a route. Separate valid
 CPU/GPU reports do not establish the complete serving path.
 
+Two explicit profiles have different assurance:
+
+- `legacy-confidential-v1` requires authenticated CPU–GPU attachment and
+  reviewed confidential serving-path enforcement.
+- `legacy-operator-trusted-route-v1` permits exactly those two properties to
+  remain unknown, trusting the remote operator for attachment, protected
+  CPU–GPU transport and actual gateway/worker routing. It **does not verify a
+  complete confidential serving route**. Independent CPU authentication,
+  fresh exact-key/challenge binding, approved workload/image/custody provenance,
+  GPU authenticity/security-state appraisal, trusted time and revocation remain
+  mandatory.
+
+The [operating decision](docs/design/decisions/0006-limited-assurance-operating-contract.md)
+separates installable limited-assurance delivery, offline qualification, live
+model/tool compliance and actual deployment. Missing complete-route proof does
+not prevent independent daemon/client/package work or permit fabricated approval.
+
 **Legacy encryption assumes Venice does not actively tamper with traffic.**
 It protects supported fields from passive inspection, but does not authenticate
 the complete request, reply recipient, or response origin. Hardware attestation
 does not repair these protocol limitations. Model/routing metadata, traffic
 sizes, and timing remain visible.
+
+**Teeport never retries inference.** Stock OpenCode may automatically reexecute
+requests or continuations and incur duplicate cost or repeated activity.
+Response hints cannot eliminate this residual risk; there is no end-to-end
+exactly-once or deduplication guarantee, and no OpenCode modification is required.
 
 ## Documentation
 

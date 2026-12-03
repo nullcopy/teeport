@@ -2,8 +2,10 @@
 
 This is the normative implementation contract for the Teeport MVP. MUST and
 MUST NOT identify mandatory release requirements. All requirements below are
-mandatory unless explicitly designated future work. Their presence is not
-evidence that an implementation exists or passes verification.
+mandatory for full qualification unless explicitly designated future work.
+[Decision 0006](decisions/0006-limited-assurance-operating-contract.md) defines
+profile-dependent admission and separate delivery/qualification statuses.
+Their presence is not evidence that an implementation exists or passes verification.
 
 Requirement IDs remain stable. A change in meaning requires an explicit
 specification change and updated acceptance evidence, not an implementation's
@@ -19,6 +21,14 @@ specific commit, dependency set, policy, platform, and OpenCode version.
 | SCOPE-03 | Protocol, evidence verification, admission policy, conversation translation, and client API handling MUST have separate ownership and interfaces. |
 | SCOPE-04 | The MVP MUST support text-based Chat Completions and emulated tools. Unsupported modalities, protocols, and request forms MUST be rejected according to the documented field matrix. |
 
+`legacy-confidential-v1` is the strict assurance profile.
+`legacy-operator-trusted-route-v1` is a separately selected limited-assurance
+profile, not a strict-profile success or downgrade. Only authenticated CPU–GPU
+attachment/protected channel and complete confidential serving-route evidence
+may be unknown under explicit operator trust. Workload approval/provenance and
+CPU/GPU authenticity, security-state, binding, time and revocation checks are
+not waived. Known adverse evidence is not a permitted unknown.
+
 The MVP does not promise exact model-weight provenance, remote hardware without
 vendor trust, legacy forward secrecy, native encrypted tools, or authenticated
 legacy stream ordering/finality. Multimodal input, a Responses API, additional
@@ -33,9 +43,9 @@ providers, and an operational v2.1 adapter are future work.
 | ATT-03 | Workload measurements and configuration MUST satisfy a versioned, explicitly approved policy with independently established provenance. Catalog discovery or an endpoint's self-published measurement MUST NOT approve a workload. |
 | ATT-04 | Every required admission check MUST pass before any inference request is sent. Missing, malformed, expired, unsupported, or unverifiable required evidence MUST deny admission. Diagnostic results MUST NOT authorize inference. |
 | ATT-05 | Cached evidence and admission MUST be bounded by freshness, collateral expiry, policy version, model/route identity, key identity, and credential scope where applicable. Key or policy changes MUST invalidate affected admission. |
-| ATT-06 | Required NVIDIA evidence MUST be authenticated, including the verifier's signed results when used, freshness and nonce binding, and required device state. A required CPU/GPU relationship MUST be established by the evidence; separate valid reports alone MUST NOT satisfy it. |
-| ATT-07 | Each candidate route MUST enumerate required, established, and unknown serving properties. Reports MUST distinguish gateway, worker, GPU, boot-time, and per-request scope. Unknown required properties MUST block admission; permitted unknown properties MUST remain visible. |
-| ATT-08 | The shipped configuration MUST approve only explicitly reviewed routes. A release MUST demonstrate at least one admitted route; an empty or universally denying policy alone MUST NOT count as a functional MVP. |
+| ATT-06 | Required NVIDIA evidence MUST be authenticated, including the verifier's signed results when used, freshness and nonce binding, and required device state, in both profiles. Strict requires an evidenced CPU/GPU relationship; separate valid reports MUST NOT satisfy it. Limited MUST report attachment/channel unknown under operator trust, never infer a relationship or skip GPU appraisal. |
+| ATT-07 | Each candidate route MUST name its profile and enumerate required, established, and unknown properties, distinguishing gateway, worker, GPU, boot-time and per-request scope. Unknown required properties MUST deny. Only the limited profile MAY additionally permit unknown `cpu_gpu_relationship` and `confidential_serving_path`; these and the operator assumption MUST remain visible and MUST NOT be reported verified. |
+| ATT-08 | The shipped configuration MUST select only explicitly reviewed routes. Functional/live qualification MUST demonstrate at least one genuinely admitted route under its selected profile. An empty or universally denying policy MUST NOT count as functional qualification; missing live evidence MUST NOT prohibit independently executable daemon/client/package/VM work or offline delivery. |
 
 ## Content protection and conversation translation
 
@@ -75,7 +85,7 @@ providers, and an operational v2.1 adapter are future work.
 | API-01 | The local API MUST provide the documented Chat Completions and approved-model contracts, including stable errors, usage behavior, finish reasons, and buffered SSE framing. |
 | API-02 | Local HTTP access MUST validate listener binding, host/origin rules, authorization, and content type. Browser cross-origin access MUST NOT be broadly enabled. |
 | API-03 | Request/response size, concurrent requests, queueing, schema complexity, cache size, and execution time MUST have finite validated limits. Limit exhaustion MUST fail predictably. |
-| API-04 | Cancellation and shutdown MUST release local resources and close upstream work promptly. Retry rules MUST avoid automatic reexecution after an ambiguously accepted inference request. Remote cancellation or billing guarantees MUST NOT be invented. |
+| API-04 | Cancellation and shutdown MUST release local resources and close upstream work promptly. Teeport MUST NOT automatically retry inference, including ambiguous sends. Stock OpenCode automatic reexecution/continuation and duplicate-cost risk MUST be disclosed and tested separately; no client patch, end-to-end exactly-once, remote cancellation or billing-reversal guarantee is required or claimed. |
 | CRED-01 | The active caller's Venice API key MUST be used for that request. The daemon MUST start without a stored Venice key and MUST NOT persist caller credentials. |
 | CRED-02 | Credential-dependent state MUST be isolated under concurrent calls and account switching. Cache identifiers MUST NOT expose credentials; unscoped credential-bearing client state is forbidden. |
 | CRED-03 | Missing or malformed local credentials and upstream authentication failures MUST have sanitized, distinguishable behavior. Authorization MUST NOT be forwarded to collateral/verifier destinations. |
@@ -87,7 +97,7 @@ providers, and an operational v2.1 adapter are future work.
 | OC-01 | A shipped OpenCode V2 custom-provider configuration MUST support `/connect`, explicit approved models, and request credential propagation without a plugin or manual database edits. |
 | OC-02 | Integration checks MUST cover account addition/switching and missing/invalid credentials using an isolated OpenCode instance. |
 | OC-03 | The documented setup MUST route supported conversation-bearing compaction and auxiliary model requests through Teeport, and document the limits of project-wide routing configuration. |
-| OC-04 | Real OpenCode workflows MUST exercise multi-round tools, buffered SSE, cancellation, context handling, and timeout/retry interactions. |
+| OC-04 | Unmodified pinned OpenCode workflows MUST exercise multi-round tools, buffered SSE, cancellation, context handling and timeout/retry interactions. Automatic client reexecution and duplicate cost MUST remain explicit residual risks, not a prerequisite to modify OpenCode; model compliance still requires admitted live tests. |
 
 ## Packaging and operation
 
@@ -106,20 +116,24 @@ providers, and an operational v2.1 adapter are future work.
 | --- | --- |
 | QUAL-01 | Offline tests MUST include independent crypto vectors, malformed quote/collateral/CRL cases, binding failures, required GPU failures, stream/parser attacks, and zero-inference-on-denial checks. |
 | QUAL-02 | Live tests MUST use synthetic data, predefined workflows, and explicit aggregate request/token/cost limits. Ambiguous calls count against the budget; costs, retries, and failure outcomes MUST be retained as sanitized evidence. |
-| QUAL-03 | Every release requirement MUST map to a test or review procedure and evidence for the exact candidate revision. Blocked, skipped, or unrun required checks MUST NOT be graded as passing. |
-| QUAL-04 | A reviewer separate from the implementation assignment MUST grade the release. All mandatory requirements MUST pass; aggregate scores cannot compensate for a failed gate. |
+| QUAL-03 | Every requirement MUST map to a procedure and exact-candidate evidence. Deployable limited-assurance delivery, offline qualification, live model/tool compliance and actual deployment MUST be reported separately. Blocked, skipped or unrun checks MUST NOT pass or prevent independent implementation work. |
+| QUAL-04 | A reviewer separate from the implementation assignment MUST grade each claimed qualification level. Full qualification requires all mandatory requirements for the named profile to pass; aggregate scores cannot compensate for failure. Offline delivery MUST NOT be labeled full/live qualification or deployed. |
 | DOC-01 | README, deployment examples, diagnostics, and design MUST agree on current capabilities and legacy's trust assumptions. Design acceptance and implementation verification MUST be distinguished. |
 | DOC-02 | Design changes MUST preserve traceability through decision records and updated tests. Acceptance criteria MUST NOT be weakened merely to match a failing implementation. |
 | DOC-03 | Documentation and configuration examples MUST be validated in CI without credentials or live inference. Dependencies and actions used in checks MUST be pinned. |
 
 ## Release sequence
 
-1. Repository, README/banner, reviewed design, dependency choices, and acceptance matrix.
-2. Independently admitted legacy route and three useful encrypted tool workflows.
-3. Local daemon and complete supported OpenCode integration.
-4. Nix package, VM deployment, and reproducibility evidence.
-5. Independent qualification against the frozen acceptance matrix.
+1. Reviewed contract, dependency choices and traceable acceptance matrix.
+2. Offline crypto/verifier/codec and production-admission engineering.
+3. Complete independently executable daemon, stock OpenCode and package/module
+   work, with controlled transport/VM tests and reproducibility checks.
+4. Separately authorized route admission and three-/twenty-workflow live
+   qualification; unrun results stay unrun.
+5. Independent full qualification for the selected profile; actual host
+   deployment requires a separate authorization and observed result.
 
-A phase may expose an upstream blocker. Such a blocker is recorded precisely;
-it does not authorize skipping a required admission check or mislabeling a
-nonfunctional fail-closed implementation as a usable release.
+Items 2–3 proceed without unavailable complete serving-route evidence or a
+client modification. Independent workload approval and CPU/GPU appraisal still
+gate real inference. A package can be installable while no route is approved;
+that is not a functional admitted-route result.

@@ -2,10 +2,12 @@
 
 This guide applies to human and automated contributors.
 
-Teeport has offline-tested components, not a deployable service.
+Teeport tracks production delivery, offline qualification, live model/tool
+compliance and actual deployment separately in
+[qualification](docs/qualification/phase2.md).
 Read the [design index](docs/design/README.md)
 and [requirements](docs/design/requirements.md) before an implementation task.
-Normative specifications describe the target, not currently verified software.
+Normative specifications are contracts, not evidence of implemented behavior.
 
 See the [implementation roadmap](docs/design/execution.md) for dependencies and
 the [acceptance rubric](docs/design/acceptance.md) for grading.
@@ -21,7 +23,8 @@ the [acceptance rubric](docs/design/acceptance.md) for grading.
   and documentation with the behavior they describe.
 - Run the applicable offline checks below and the affected component's tests.
   Report exact commands, outcomes, skipped checks, and blockers. Passing
-  component tests is not runtime acceptance or permission to claim deployability.
+  component tests is not full runtime qualification or evidence of deployment.
+  Report installability/offline qualification independently of unrun live checks.
 - Do not use credentials, real conversations, or live inference for routine
   development. Live evaluation needs a separately authorized scope and budget.
 
@@ -91,6 +94,20 @@ Required attestation and admission checks fail closed before inference. No
 diagnostic result can authorize inference, and no protocol failure may trigger
 a plaintext fallback.
 Legacy Venice E2EE assumes Venice does not actively tamper with traffic.
+
+Read [decision 0006](docs/design/decisions/0006-limited-assurance-operating-contract.md)
+before changing assurance or sequencing. Keep `legacy-confidential-v1` strict.
+Only the explicit `legacy-operator-trusted-route-v1` profile accepts unknown
+attachment/complete serving route under operator trust. Neither profile waives
+independent workload provenance, CPU/GPU authenticity/state, challenge/exact-key
+binding, time or revocation. Keep strict negative tests and add profile-difference
+tests; do not delete failures to manufacture a green contract.
+
+Complete independently executable daemon, stock-client, deployment-package and
+offline/VM work without waiting for live route evidence. Do not modify OpenCode:
+automatic client reexecution/continuation and duplicate cost are documented
+residual risks. Teeport itself must never retry inference. Do not introduce
+deduplication or exactly-once claims without a separate implemented contract.
 
 Live evaluation is separately budgeted and uses predefined synthetic workflows.
 Routine CI is offline and credential-free.

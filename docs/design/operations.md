@@ -1,14 +1,41 @@
 # Packaging and operations contract
 
-This specifies a target Rust/NixOS implementation. Commands, options and flake
-outputs below are required interfaces, not claims that binaries or modules
-already exist. Maps OPS-01–06, API-03–04, CRED-01–02, CONF-04, ATT-04–05,
+This specifies the Rust/NixOS operating contract. Commands, options and flake
+outputs below require implementation evidence in
+[qualification](../qualification/phase2.md); examples are not deployment results.
+Maps OPS-01–06, API-03–04, CRED-01–02, CONF-04, ATT-04–05,
 QUAL-02–04 and DOC-01–03 to operational verification.
 
 Teeport and the colocated OpenCode **server** share trusted plaintext memory.
 Do not place Teeport beside only a remote OpenCode UI. Legacy Venice encryption
 assumes Venice does not actively tamper; no plaintext, TEE-only or alternate
 provider fallback is an acceptable recovery action.
+
+## Assurance selection and delivery status
+
+The production policy, not a request header or Nix escape hatch, selects
+`legacy-confidential-v1` or `legacy-operator-trusted-route-v1`.
+The latter explicitly trusts the remote operator for CPU–GPU attachment,
+protected transport and actual complete gateway/worker routing; those claims
+are unknown, not verified. Both require independent CPU authentication and
+fresh exact-key/challenge binding, independently approved workload/custody
+provenance, authentic fresh GPU appraisal/state and valid collateral/time.
+Unknown GPU security-state mapping and incomplete revocation coverage still
+deny inference. See [decision 0006](decisions/0006-limited-assurance-operating-contract.md).
+
+Before installation, independently validate the public policy, approval records,
+helper/trust inputs and selected profile; do not manufacture sample approvals.
+Startup, diagnostics and qualification identify that profile and the permitted
+unknowns without secrets. An operator-trusted route cannot be labeled a verified
+complete serving path. Profile changes require a reviewed policy epoch and
+restart; verification errors cannot select a weaker profile automatically.
+
+Package builds, controlled VM tests and stock-client setup do not need complete
+serving-route proof or live inference. Report installable limited-assurance
+delivery, offline qualification, live compliance and actual deployment
+separately. An installable daemon with no approved usable route cannot satisfy
+ATT-08; it is not a functional route qualification. This contract authorizes
+neither live calls nor deployment on an existing host.
 
 ## CLI
 
@@ -51,6 +78,9 @@ a universal `verified:true`. JSON diagnostics have `schema_version:1`,
 `inference_admission:"not_evaluated"` and a `findings` array of fixed `check`,
 `status` (`pass|fail|not_checked`) and `code` enums. No raw quote, URL query,
 certificate dump, credential identifier or underlying error strings.
+Reports also identify the selected `assurance_profile` and fixed
+required/established/unknown property names. A diagnostic pass is never an
+attachment, serving-route or inference-admission success by implication.
 
 ## Public configuration
 
@@ -83,8 +113,10 @@ binding and revocation generation. Configuration cannot override these checks.
 An unknown policy route or estimator makes config invalid. A valid empty route
 set is ready but cannot infer, and is not a functional release.
 
-No shipped policy route is admitted until its separate provenance and live
-gate pass. Policy field details and cache invalidation authority belong to the
+No policy route is admitted without its independently approved provenance and
+fresh profile-required evidence. Live qualification is a separate observed
+result, not a prerequisite for package/daemon implementation or a fabricated
+admission claim. Policy field details and cache invalidation authority belong to the
 security/policy contract, not this module's arbitrary settings. Implementations
 must not introduce a permissive `extraConfig`, raw upstream headers, arbitrary
 URL override or `skipVerification` escape hatch.
@@ -268,6 +300,15 @@ verification indicator.
 | Ambiguous send/timeout/cancel | Inform operator that generation/spend may have occurred; consult aggregate billing outside logs before intentional retry. |
 | Crash/OOM | Mark unready, bounded restart, inspect content-free resource metrics; no core dump. Lost in-memory caches require fresh verification. |
 
+Teeport never retries inference. Stock pinned OpenCode can automatically submit
+a separate request after lost headers/timeouts, replay loss or continuation.
+Retry hints cannot prevent all such requests; duplicate charges and repeated
+client/tool activity are accepted residual risks. Each new request requires
+fresh admission. Do not promise exactly-once execution, infer deduplication
+from matching bodies, or modify OpenCode to meet this operating contract.
+Use aggregate account/budget limits and explicit synthetic attempt ledgers
+for authorized testing; do not retry automatically from recovery scripts.
+
 Configuration/policy updates use validate-then-restart, not partial hot reload.
 Validate candidate public config offline, stop admissions, cancel active work,
 replace policy/config atomically and restart. Every policy generation/key
@@ -303,7 +344,7 @@ permission errors, interrupted replacement, same-epoch substitution and rollback
 
 ## Build, development and verification
 
-Run from the repository root once implementation outputs exist:
+Run from the repository root; record missing outputs as blocked:
 
 ```sh
 nix develop
@@ -336,7 +377,8 @@ results separately from independent rebuild comparison. Dependency updates
 require the same tests and separate crypto/attestation review.
 
 Release evidence must identify candidate commit, lockfiles/toolchain, policy,
-platform, exact OpenCode pin, route qualification and sanitized test summaries.
+assurance profile, platform, exact stock OpenCode pin, route qualification,
+operator-trusted unknowns and sanitized test summaries.
 A separate reviewer grades all mandatory requirements; skipped/unrun/blocked
 checks are not passes. Live synthetic testing requires explicit aggregate
 request/token/cost budgets including ambiguous sends and OpenCode retries.

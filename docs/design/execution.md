@@ -4,8 +4,8 @@ This plan sequences implementation of the frozen [requirements](requirements.md)
 under the [architecture](architecture.md). [Acceptance](acceptance.md) governs
 independent grading; [verification](verification.md) specifies tests and
 evidence. [Phase 2 qualification](../qualification/phase2.md) records implemented
-components, test results and blocked gates. No production route or runnable
-inference service is qualified. The milestones below define deliverables and
+components, test results and blocked gates. No live route is qualified by this
+roadmap. The milestones below define deliverables and
 dependencies, not completed capabilities.
 
 ## Implementation constraints
@@ -22,6 +22,12 @@ Each milestone requires evidence tied to a candidate revision and independent
 review under the [acceptance rubric](acceptance.md). Failed or blocked checks
 identify the affected requirement IDs; self-reported scores are insufficient.
 
+[Decision 0006](decisions/0006-limited-assurance-operating-contract.md) separates
+offline production delivery from live qualification. Complete all independently
+implementable work without waiting for authenticated attachment/complete route
+evidence or a stock OpenCode retry change. This is not permission to waive
+independent workload approval, GPU appraisal or any other required predicate.
+
 ## Phase 1 — Complete reviewed design
 
 Goal: a public repository whose banner/README state actual capability, complete
@@ -30,7 +36,7 @@ implementation, deployment, credential access or inference is needed.
 
 | Task | Dependencies | Component and paths | Deliverable and acceptance |
 | --- | --- | --- | --- |
-| P1-01 | None | Repository, README, CONTRIBUTING, design index, requirements, architecture | Repository/banner truthfully state no runtime; stable normative IDs and architecture interfaces; independent consistency review |
+| P1-01 | None | Repository, README, CONTRIBUTING, design index, requirements, architecture | Repository/banner truthfully state current runtime/qualification status; stable normative IDs and architecture interfaces; independent consistency review |
 | P1-02 | P1-01 frozen contract | `docs/design/threat-model.md`, `attestation-policy.md`, `dependencies.md` | Trust/legacy exclusions, route scope register, measurement provenance/approval rules, exact unmodified dependency choices, revocation/GPU/binding procedures; SEC review |
 | P1-03 | P1-01; policy interface from P1-02 | `docs/design/venice-legacy.md`, `conversation-codec.md` | Exact wire construction/key lifecycle; complete field dispositions/transcript/tool/schema semantics and bounded parser contracts; CRYPTO/CODEC review |
 | P1-04 | P1-01; field/interface contracts from P1-03 | `docs/design/local-api.md`, `opencode.md`, `operations.md` | Local auth/errors/limits/SSE, isolated V2 setup and auxiliary routing limits, Nix hardening/recovery contracts; API/OC/NIX review |
@@ -72,43 +78,52 @@ verification works attempt fresh admission, then the bounded live slice.
 Independent review is required for P2-02 and P2-03.
 No live test can use mocked required verification. If fresh admission is
 impossible, P2-07 reports exact missing properties, affected IDs and required
-upstream evidence; stop at **BLOCKED**. Do not spend inference budget to bypass
+inputs; that live task is **BLOCKED**, not independent daemon/package work.
+Do not spend inference budget to bypass
 admission. A route allowlist does not create a valid CPU/GPU relationship or
 measurement provenance.
 
-**G2 exit:** independently reviewed reusable crypto/verifier/codec slice, passing
-relevant offline security tests, fresh admitted legacy route, and three
-preregistered useful workflows meeting TOOL-04. A safe always-deny library is
-not this functional milestone. No broad daemon or deployment effort should
-substitute for resolving this gate.
+**G2-O:** reviewed reusable crypto/verifier/codec slice, controlled positive
+dispatch and zero-send negative cases, production proof/admission assembly and
+explicit authentic-fixture gaps. This work enables daemon/package integration;
+unavailable live evidence does not halt independently executable work.
+
+**G2-L:** fresh admitted named-profile route and three preregistered useful
+workflows meeting TOOL-04. A safe always-deny library does not satisfy this
+functional milestone. Strict requires attachment/complete serving-path proof;
+limited explicitly retains those two unknowns, not fake proof. Both retain
+workload provenance and all independent CPU/GPU/state requirements.
 
 ## Phase 3 — Local HTTP daemon and OpenCode compatibility
 
 | Task | Dependencies | Component and paths | Deliverable and acceptance |
 | --- | --- | --- | --- |
-| P3-01 | G2 | `src/runtime/`, `tests/runtime/` | Bounded cache/queue/lifecycle, request-local secrets, cancellation/shutdown/retry rules; V10/V11 concurrency, panic/error leak and ambiguous-send tests; API/SEC review |
-| P3-02 | G2; P3-01 lifecycle interface | `src/api/`, `tests/api/` | Loopback chat/models API, auth/Host/Origin/content type, stable errors, buffered JSON/SSE; V07/V09–V11 contract and limits; API/SEC review |
+| P3-01 | P2 component interfaces; no G2-L dependency | Runtime crate and runtime tests | Bounded cache/queue/lifecycle, request-local secrets, cancellation/shutdown/no inference retry; V10/V11 concurrency, panic/error leak and ambiguous-send tests; API/SEC review |
+| P3-02 | P3-01 lifecycle interface; no G2-L dependency | API/service crates and HTTP tests | Loopback chat/models API, auth/Host/Origin/content type, stable errors, buffered JSON/SSE; V07/V09–V11 contract and limits; API/SEC review |
 | P3-03 | P3-01/P3-02 contracts | `src/diagnostics/`, `tests/diagnostics/` | Content-free CLI verification/policy findings and useful exit codes; V12 recovery tests and no admission conversion; SEC review |
 | P3-04 | P3-01–P3-03 | Binary entry point and shared wiring | Real daemon, validated credential-free configuration, end-to-end typed boundary and no diagnostic bypass; independent source/call-path review plus offline integration tests |
 | P3-05 | P3-04; pinned OpenCode and integration budget | Provider examples and `tests/opencode/` | Real isolated V2 `/connect`, accounts/credentials, supported auxiliary/compaction routing, context/cancel/timeout/SSE; V14 evidence with synthetic projects and no hidden fallback; OC/SEC review |
 
 P3-05 supplies fixtures and run recipes usable by final qualification. It does
 not reuse credentials or unrelated user repositories. Development compatibility
-mocks may run offline, but cannot satisfy real OpenCode requirements. If extra
+mocks may run offline and qualify real stock-client transport/tool compatibility,
+but cannot satisfy admitted model compliance. If extra
 live development calls are needed beyond the approved slice, request a separate
 capped budget before use; the proposed final budget is reserved for frozen
 candidate evaluation, not open-ended development.
 
 **G3 exit:** documented supported HTTP/OpenCode contracts independently tested,
 account-switch isolation and all supported content-bearing model requests stay
-on Teeport, finite limits and no ambiguous automatic reexecution. Unsupported
+on Teeport, finite limits and no automatic inference reexecution by Teeport.
+Stock-client retries/continuations and duplicate-cost risk are accepted and
+measured, not “fixed” by modifying OpenCode. Unsupported
 forms fail predictably; no plaintext auxiliary provider is silently selected.
 
 ## Phase 4 — Nix packaging, hardening and reproducibility
 
 | Task | Dependencies | Component and paths | Deliverable and acceptance |
 | --- | --- | --- | --- |
-| P4-01 | G3 | `nix/package.nix`, `nix/devshell.nix`, flake/locks | Pinned x86_64-linux package/dev shell and clean build; reviewer reproduces V15 and verifies actual source/dependency closure |
+| P4-01 | P3 public binary/config contracts; no live-gate dependency | `nix/package.nix`, `nix/devshell.nix`, flake/locks | Pinned x86_64-linux package/dev shell and clean build; reviewer reproduces V15 and verifies actual source/dependency closure |
 | P4-02 | P4-01; operations contract | `nix/module.nix`, `tests/nixos/` | `nixosModules.default` / `services.teeport` hardening and credential-free examples; V15 VM bind/identity/sandbox/core/resource/connectivity and secret scans; independent NIX/SEC review |
 | P4-03 | P4-01/P4-02 frozen inputs | Rebuild evidence | Second clean x86_64-linux builder compares recursive output hashes/bytes, records exact versions/settings, investigates differences; NIX reviewer approves equality, not just matching locks |
 | P4-04 | P4-02; P3-03 | Operations verification | Isolated VM runbook walkthrough for startup/rotation/expiry/outage/shutdown; V12/V15 fail-closed recovery and secrets checks |
@@ -131,7 +146,13 @@ comparison succeeds. Lockfiles alone do not prove reproducibility.
 | P5-03 | P5-02 security/admission pass and final budget | Sanitized final ledger/oracle summaries | Fresh real admission; V13/V14 twenty frozen workflows with ≥3 rounds, ≥19 correct first attempts, zero malformed call release; compaction/auxiliary/cancel/context/retry subchecks; preserve failures/retries/costs |
 | P5-04 | P5-02/P5-03 | Independent grading artifact | Exact per-ID scores/evidence, reviewer identities and all-mandatory-2 decision; V16 independent consistency/coverage check |
 
-**G5 exit:** `ACCEPT` only if every mandatory requirement has score 2. Failed,
+**G5-O:** report separately whether the limited-assurance daemon, stock-client
+setup and package/module are installable and offline-reviewed, with required
+public policy inputs and all offline/VM/rebuild results named. This is not
+G2-L, model compliance or authorization to deploy.
+
+**G5-L exit:** full `ACCEPT` only if every mandatory requirement for the named
+profile has score 2. Failed,
 blocked, skipped, insufficient or unrun evidence prevents release regardless of
 aggregate score. No implementation assignment can be its sole evaluator.
 Fixes create a new candidate, retain failure history, and rerun impacted
