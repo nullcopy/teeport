@@ -148,7 +148,25 @@ artificial CPU quota. Codec replay does not run. This is not a complete VM
 pass and is not counted in the nominal five-boot campaign. The audit deadline
 and all nominal service restrictions remain unchanged.
 
-## Fixed five-boot campaign
+## Native-activation five-boot campaign
+
+**Result: failed; exit statuses 0/1/0/1/0.** All five boots reach a ready
+catalog. This set is retained as `activation-five.json`, not counted as five
+consecutive complete passes.
+
+Run two passes source/SDK/oracles in 43,567/79,512/1,079 ms, then fails the
+separate cold native-audit command's ten-second limit. Run four passes source
+verification in 47,414 ms but SDK execution exits one after 137,812 ms. Its
+first workflow's read and edit complete; the shell receives interruption
+30,062 ms after the original user message. All nine recorded HTTP responses
+are successful fixture responses. The first case has no collected title or
+file snapshot, and the second completes. The original tool timeout is five
+seconds; the interrupted shell ran for about 100 ms, not five seconds.
+
+The harness's per-session `wait` signal expires at 30 seconds, and its failure
+cleanup explicitly interrupts the session. This is a second premature harness
+deadline, not a shell verifier failure, catalog failure, rejected body or
+180-second SDK timeout. Both actual failures remain failures.
 
 The fixed source above builds the nominal driver with:
 
@@ -177,3 +195,32 @@ without normalization. A separate metadata correction preserves the original
 diagnostic command's incorrectly supplied revision string alongside its actual
 immutable source identity. The corrected invoker validates Git references
 before starting a boot.
+
+## Shared SDK allocation and warm native audit
+
+The SDK stage keeps its original absolute 180-second allocation. Session-idle
+and committed-title barriers take the *remaining* portion of that allocation
+instead of starting unrelated 30-second timers. The title assertion and every
+workflow success criterion remain mandatory. Fixed case checkpoints latch an
+aborted wait before interruption/cleanup, without retaining error text.
+
+The native audit uses the exact same pinned native `bodyFields` decoder and
+all original bytes and contracts. It executes after `sdk.close()` in the same
+bounded process, reusing already-loaded modules instead of starting a second
+cold Bun process under an unrelated ten-second command. Global fetch is
+disabled before auditing. No new SDK session or HTTP send is made. All ten
+original bodies must decode and all original traffic/artifact contracts must
+pass before the SDK stage can succeed. A digest-bound `native-audit.json`
+records its closed counters and elapsed time.
+
+The mandatory independent Python/Bash artifact oracles remain a separate
+ten-second subprocess. Codec, immutable schema-worker and crypto replay remain
+in their separate restricted service. No isolation setting, original schema,
+body disposition, artifact oracle, tool timeout, source/SDK/oracle stage bound,
+aggregate service budget or worker ceiling is relaxed.
+
+Deterministic regressions require decreasing remaining time across startup,
+a workflow longer than 30 seconds, and title collection; expiry of the original
+180-second budget still fails. The native-audit regression requires every
+complete original body to reach its decoder and rejects dropped, rewritten or
+unknown-field bodies. A new source-frozen five-boot set is required.

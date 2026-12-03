@@ -29,6 +29,8 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-5/setup.test.ts
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/setup.test.ts
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/activation.test.ts
+  ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/budget.test.ts
+  ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/audit.test.ts
   python3 ${src}/tests/opencode/coding-profile/candidate-6/source.test.py
   python3 ${src}/tests/opencode/coding-profile/candidate-6/fresh.test.py
   timeout 120 python3 -I ${src}/tests/opencode/transport/source.py --verify-tree ${transport.runtime}

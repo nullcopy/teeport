@@ -57,7 +57,7 @@ pkgs.testers.runNixOSTest {
         Type = "oneshot";
         ExecStartPre = "${pkgs.python3}/bin/python3 ${scratchProbe}";
         ExecStart = "${coding.runner}/bin/teeport-opencode-coding-profile --candidate-${toString candidate} --output /var/lib/teeport-opencode-coding/capture";
-        ExecStartPost = "${pkgs.coreutils}/bin/timeout 10 ${coding.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-5/verify-capture.ts /var/lib/teeport-opencode-coding/capture";
+        ExecStartPost = pkgs.lib.mkIf (candidate != 6) "${pkgs.coreutils}/bin/timeout 10 ${coding.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-5/verify-capture.ts /var/lib/teeport-opencode-coding/capture";
         User = "teeport-opencode-test";
         Group = "teeport-opencode-test";
         NoNewPrivileges = true;
@@ -158,6 +158,11 @@ pkgs.testers.runNixOSTest {
     assert any(report.get("status") == "oracle_pass" for report in reports)
     assert summary["status"] == "completed" and summary["requests"] == 10
     assert summary["setup"]["checkpoint"] == "ready" and summary["setup"]["failure"] is None
+  '' + pkgs.lib.optionalString (freshCapture && candidate == 6) ''
+    audit = json.loads(machine.succeed("cat /var/lib/teeport-opencode-coding/capture/native-audit.json"))
+    assert audit["status"] == "pass" and audit["native_original_bodies"] == 10
+    assert audit["completed_tool_rounds"] == 6 and audit["sdk_sessions"] == 0 and audit["http_sends"] == 0
+  '' + pkgs.lib.optionalString freshCapture ''
     assert machine.succeed("systemctl show opencode-coding.service -p MainPID --value").strip() == "0"
   '' + ''
     machine.succeed("systemctl start opencode-coding-codec.service", timeout=95)

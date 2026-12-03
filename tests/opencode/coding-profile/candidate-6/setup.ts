@@ -7,7 +7,7 @@ export function setupDiagnostic() {
   let catalogCalls = 0, catalogCompleted = 0, catalogModels = 0
   let catalogLastStarted = 0, catalogLastCompleted = 0, catalogSignalAborted = false
   return {
-    at(value: "sdk-create" | "catalog-list" | "catalog-check" | "credential-create" | "prompt-activation" | "ready" | "close") {
+    at(value: "sdk-create" | "catalog-list" | "catalog-check" | "credential-create" | "prompt-activation" | "native-audit" | "ready" | "close") {
       checkpoint = value
       const elapsed = Math.round(performance.now() - started)
       timings[value] ??= elapsed

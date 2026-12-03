@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import subprocess
+import sys
 from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location("fresh", Path(__file__).with_name("fresh.py"))
@@ -36,6 +38,19 @@ class Fresh(unittest.TestCase):
             with self.assertRaises(FileExistsError), patch.object(fresh.subprocess, "Popen") as popen:
                 fresh.run_boot(Path("/synthetic-driver"), Path(root))
             popen.assert_not_called()
+
+    def test_invalid_git_identity_stops_before_creating_an_attempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "new-attempt"
+            argv = ["fresh.py", "--driver", "/synthetic-driver", "--output", str(output),
+                    "--source-revision", "invalid", "--source-diff-sha256", "0" * 64]
+            with patch.object(sys, "argv", argv), \
+                    patch.object(fresh.subprocess, "run", side_effect=subprocess.CalledProcessError(128, "git")), \
+                    patch.object(fresh.subprocess, "Popen") as popen:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    fresh.main()
+                popen.assert_not_called()
+            self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":

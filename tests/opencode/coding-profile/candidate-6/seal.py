@@ -31,9 +31,11 @@ def main():
         coding + "candidate-5/profile.json", coding + "candidate-5/verify-capture.ts",
         "tests/opencode/schemas.json", "tests/opencode/transport/provenance.json",
     ]
-    activation = source / (coding + "candidate-6/activation.ts")
-    if args.candidate == "6" and activation.exists():
-        paths.append(coding + "candidate-6/activation.ts")
+    if args.candidate == "6":
+        for name in ("activation.ts", "budget.ts", "audit.ts"):
+            relative = coding + "candidate-6/" + name
+            if (source / relative).exists():
+                paths.append(relative)
     for relative in paths:
         target = harness / relative
         target.parent.mkdir(parents=True, exist_ok=True)

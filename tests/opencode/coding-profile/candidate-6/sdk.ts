@@ -4,8 +4,11 @@ import { config, plan } from "../candidate-3/config"
 import { caseContract, ensure, httpContract, load, trafficContract } from "../candidate-4/contract"
 import { setupDiagnostic } from "./setup"
 import { promptWithCatalogCheck } from "./activation"
+import { executionBudget } from "./budget"
+import { nativeAudit } from "./audit"
 
 const profile = load("../candidate-5/profile.json")
+const budget = executionBudget(profile.budgets_seconds.sdk * 1000)
 const output = process.env.OPENCODE_TEST_OUTPUT!, project = process.env.OPENCODE_TEST_PROJECT!
 const requests: any[] = [], responses: any[] = []
 const cases: Record<string, any> = {}
@@ -78,7 +81,7 @@ async function main() {
       return response
     },
   })
-  let sdk: any
+  let sdk: any, closed = false
   try {
     diagnostic.at("sdk-create")
     sdk = await OpenCode.create({
@@ -109,36 +112,59 @@ async function main() {
       phase = item.id
       const session = await sdk.sessions.create({ location: { directory: project } })
       cases[item.id] = { sessionID: session.id, status: "running" }
+      const timings: Record<string, number> = {}
+      let checkpoint = "prompt", activeSignal: AbortSignal | undefined
+      const at = (value: string) => { checkpoint = value; timings[value] ??= budget.elapsed() }
       try {
+        at("prompt")
         const prompt = { sessionID: session.id, text: item.prompt }
-        if (item === plan.cases[0]) await promptWithCatalogCheck(sdk, prompt, project, diagnostic)
-        else await sdk.sessions.prompt(prompt)
-        await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
-        const deadline = performance.now() + 30000
+        if (item === plan.cases[0]) await promptWithCatalogCheck(sdk, prompt, project, diagnostic, budget)
+        else await sdk.sessions.prompt(prompt, { signal: budget.signal() })
+        at("session-wait")
+        activeSignal = budget.signal()
+        await sdk.experimental.session.wait({ sessionID: session.id }, { signal: activeSignal })
+        at("title")
         while (true) {
-          const remaining = Math.ceil(deadline - performance.now())
-          ensure(remaining > 0)
-          const current = await sdk.sessions.get({ sessionID: session.id }, { signal: AbortSignal.timeout(remaining) })
+          activeSignal = budget.signal()
+          const current = await sdk.sessions.get({ sessionID: session.id }, { signal: activeSignal })
           if (current.title === item.title) { cases[item.id].title = current.title; break }
-          await Bun.sleep(Math.min(10, remaining))
+          await Bun.sleep(Math.min(10, budget.remaining()))
         }
+        at("context")
         const current = cases[item.id]
-        current.messages = await sdk.sessions.context({ sessionID: session.id })
+        current.messages = await sdk.sessions.context({ sessionID: session.id }, { signal: budget.signal() })
+        at("files")
         current.files = {}
         for (const path of Object.keys({ ...item.initial_files, ...item.expected_files }))
           current.files[path] = readFileSync(project + "/" + path, "utf8")
+        at("contract")
         caseContract(item, current)
         ensure(requests.filter((r) => r.phase === phase).length === 5)
         current.status = "completed"
       } catch {
         cases[item.id].status = "failed"
+        cases[item.id].failure = { checkpoint, signal_aborted: activeSignal?.aborted ?? false,
+          elapsed_ms: budget.elapsed() }
         await sdk.sessions.interrupt({ sessionID: session.id }, { signal: AbortSignal.timeout(3000) }).catch(() => {})
-        cases[item.id].messages = await sdk.sessions.context({ sessionID: session.id }).catch(() => [])
+        cases[item.id].messages = await sdk.sessions.context({ sessionID: session.id },
+          { signal: AbortSignal.timeout(3000) }).catch(() => [])
       }
+      cases[item.id].timings = timings
       persist()
     }
     ensure(plan.cases.every((item: any) => cases[item.id].status === "completed"))
     trafficContract(requests, plan)
+    await sdk.close()
+    closed = true
+    globalThis.fetch = async () => { throw Error("offline-no-http") }
+    diagnostic.at("native-audit")
+    budget.remaining()
+    const auditStarted = budget.elapsed()
+    const audit = await nativeAudit(process.env.OPENCODE_TEST_SOURCE!, requests, cases)
+    budget.remaining()
+    writeFileSync(output + "/native-audit.json", JSON.stringify({ ...audit,
+      elapsed_ms: budget.elapsed() - auditStarted }, null, 2) + "\n")
+    diagnostic.at("ready")
     status = "completed"
   } catch (error) {
     diagnostic.failed(error)
@@ -146,7 +172,7 @@ async function main() {
   } finally {
     persist()
     diagnostic.at("close")
-    try { if (sdk) await sdk.close() } finally { server.stop(true) }
+    try { if (sdk && !closed) await sdk.close() } finally { server.stop(true) }
   }
 }
 main().catch(() => { status = "failed"; persist(); console.log("TEEPORT_CODING:sdk-failed"); process.exitCode = 1 })
