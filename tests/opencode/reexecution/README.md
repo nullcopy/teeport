@@ -1,9 +1,12 @@
 # OpenCode no-reexecution proposal and SDK regression
 
-**Release gate: BLOCKED.** This directory contains an upstream change proposal,
-not a patched Teeport runtime or supported production configuration. Teeport's
+**Historical scoped experiment.** This directory contains an upstream change
+proposal, not a patched Teeport runtime or supported production configuration. Teeport's
 OpenCode pin remains V2 2.4.3 at
-`81e5d488bcc24575cf27c8fd5754b70f598ff27b`. API-04 and OC-04 are not cleared.
+`81e5d488bcc24575cf27c8fd5754b70f598ff27b`. Stock-client ambiguous reexecution
+risk is accepted and documented in `docs/design/opencode.md`; the proposal is
+not required for the stock integration and must not be applied to it.
+Teeport itself never retries inference and encryption is required on every request.
 
 ## Upstream source review
 
@@ -155,11 +158,13 @@ upstream regression suite, external provider packages and a release build are
 **not qualified**. The retained development-failure record is not passing
 qualification evidence.
 
-## Remaining upstream action
+## Optional upstream proposal qualification
 
-Upstream must review and accept a supported policy, finish lifecycle and
+Using the proposal would require upstream to review and accept a supported policy, finish lifecycle and
 provider coverage, update affected service-layer test fixtures, run its full
 typecheck/regression/release pipeline, and publish an unmodified release.
-Teeport must then pin and hash that release and rerun the actual SDK matrix
-and independent release gates. No upstream repository is pushed to or filed
+Such a future integration would pin and hash that release and rerun the actual
+SDK matrix and independent release gates. It is not required for the current
+unmodified stock integration with its documented residual risk.
+No upstream repository is pushed to or filed
 against by this fixture. No claim of production no-reexecution is made.

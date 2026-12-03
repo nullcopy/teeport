@@ -18,12 +18,20 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   # Synthetic compatibility and retained-failure checks are not deployment qualification.
   export PATH=${pkgs.lib.makeBinPath [ pkgs.bash ]}:$PATH
   python3 ${src}/tests/opencode/coding-profile/test_profile.py
+  python3 ${src}/tests/opencode/coding-profile/candidate-6/test_repeat.py
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-3 --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-4
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-5
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-5/setup.test.ts
+  ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/setup.test.ts
+  ${transport.bun}/bin/bun test ${src}/tests/opencode/daemon/fetch.test.ts
+  ${transport.bun}/bin/bun test ${src}/tests/opencode/daemon/startup.test.ts
+  ${transport.bun}/bin/bun build --target=bun --external '*' --outdir "$TMPDIR/daemon-client-syntax" \
+    ${src}/tests/opencode/daemon/sdk.ts ${src}/tests/opencode/daemon/denial.ts
+  OPENCODE_TEST_SOURCE=${transport.runtime} \
+    timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/stock/check.ts
   timeout 120 python3 -I ${src}/tests/opencode/transport/source.py --verify-tree ${transport.runtime}
   OPENCODE_TEST_SOURCE=${transport.runtime} \
     timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-3/dry-policy.ts > policy-report.json

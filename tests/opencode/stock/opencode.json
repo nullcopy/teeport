@@ -1,0 +1,69 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "teeport/coder",
+  "warming": false,
+  "plugins": [
+    "-opencode.tool.*",
+    "-opencode.tools",
+    "opencode.tool.read",
+    "opencode.tool.edit",
+    "opencode.tool.write",
+    "opencode.tool.shell"
+  ],
+  "policies": [
+    {"action": "provider.use", "resource": "*", "effect": "deny"},
+    {"action": "provider.use", "resource": "teeport", "effect": "allow"}
+  ],
+  "agents": {
+    "build": {"model": "teeport/coder"},
+    "plan": {"model": "teeport/coder"},
+    "general": {"model": "teeport/coder"},
+    "explore": {"model": "teeport/coder"},
+    "compaction": {"model": "teeport/coder"},
+    "title": {"model": "teeport/coder"},
+    "summary": {"model": "teeport/coder"}
+  },
+  "compaction": {
+    "auto": true,
+    "background": false,
+    "keep": {"tokens": 2048},
+    "buffer": "25%"
+  },
+  "providers": {
+    "teeport": {
+      "name": "Teeport — Venice E2EE",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/v1",
+        "encoding": "none",
+        "headerTimeout": 240000,
+        "chunkTimeout": 30000,
+        "timeout": 270000,
+        "compaction": {"type": "summary"}
+      },
+      "compatibility": {
+        "maxTokensField": "max_tokens",
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false,
+        "streamUsage": true,
+        "requireFinishReason": true,
+        "supportsPromptCacheKey": false
+      },
+      "body": {"parallel_tool_calls": false},
+      "models": {
+        "coder": {
+          "name": "Encrypted coding route",
+          "modelID": "coder",
+          "capabilities": {
+            "tools": true,
+            "reasoning": {"supported": false},
+            "freeform": [],
+            "input": ["text"],
+            "output": ["text"]
+          },
+          "limit": {"context": 16384, "input": 12288, "output": 4096}
+        }
+      }
+    }
+  }
+}
