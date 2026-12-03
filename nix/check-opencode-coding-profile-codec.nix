@@ -121,6 +121,7 @@ pkgs.testers.runNixOSTest {
     };
   };
   testScript = pkgs.lib.optionalString freshCapture ''
+    import hashlib
     import json
     import os
   '' + ''
@@ -140,6 +141,13 @@ pkgs.testers.runNixOSTest {
     }))
     machine.succeed("test ! -e /tmp/shared/capture/capture")
     machine.copy_from_machine("/var/lib/teeport-opencode-coding/capture", "capture")
+    copied_summary = os.path.join(os.environ["out"], "capture", "capture", "summary.json")
+    with open(copied_summary) as handle:
+        assert json.load(handle) == summary
+    request_path = "/var/lib/teeport-opencode-coding/capture/requests.json"
+    request_digest = machine.succeed("sha256sum " + request_path).split()[0]
+    with open(os.path.join(os.environ["out"], "capture", "capture", "requests.json"), "rb") as handle:
+        assert hashlib.sha256(handle.read()).hexdigest() == request_digest
     with open(os.path.join(os.environ["out"], "stages.json"), "w") as handle:
         json.dump(stages, handle, indent=2)
     with open(os.path.join(os.environ["out"], "boot.json"), "w") as handle:

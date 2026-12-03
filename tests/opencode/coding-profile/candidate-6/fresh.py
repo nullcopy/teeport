@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import time
@@ -54,13 +55,19 @@ def main():
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--source-diff-sha256", required=True)
     args = parser.parse_args()
+    revision = subprocess.run(
+        ["git", "rev-parse", "--verify", args.source_revision + "^{commit}"],
+        check=True, capture_output=True, text=True, timeout=10,
+    ).stdout.strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", args.source_diff_sha256):
+        parser.error("--source-diff-sha256 must be a SHA-256 digest")
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     driver = args.driver.resolve()
     nar = subprocess.run(["nix", "hash", "path", str(driver)], check=True,
                          capture_output=True, text=True, timeout=30).stdout.strip()
     manifest = {
-        "source_revision": args.source_revision, "source_diff_sha256": args.source_diff_sha256,
+        "source_revision": revision, "source_diff_sha256": args.source_diff_sha256,
         "driver": str(driver), "driver_nar_hash": nar, "planned_runs": args.runs,
         "retry_policy": "none; execute every preregistered boot exactly once",
         "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

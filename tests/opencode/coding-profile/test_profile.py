@@ -191,6 +191,14 @@ print(tempfile.gettempdir())
         self.assertLess(wiring.index('machine.copy_from_machine('),
                         wiring.index("assert capture_status == 0"))
 
+    def test_vm_export_rejects_stale_shared_capture_and_checks_guest_identity(self):
+        wiring = (HERE.parents[2] / "nix/check-opencode-coding-profile-codec.nix").read_text()
+        self.assertLess(wiring.index('machine.succeed("test ! -e /tmp/shared/capture/capture")'),
+                        wiring.index('machine.copy_from_machine('))
+        self.assertIn("assert json.load(handle) == summary", wiring)
+        self.assertIn("assert hashlib.sha256(handle.read()).hexdigest() == request_digest", wiring)
+        self.assertIn('"cat /proc/sys/kernel/random/boot_id"', wiring)
+
 
 if __name__ == "__main__":
     result = unittest.TestResult()
