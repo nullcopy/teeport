@@ -19,6 +19,9 @@ def main():
     parser.add_argument("--base", type=Path, required=True)
     parser.add_argument("--source", type=Path, required=True)
     args = parser.parse_args()
+    records = source_records(args.base)
+    upstream = json.loads((ROOT / "tests/opencode/transport/provenance.json").read_text())
+    assert tree_digest(records) == upstream["source_tree_sha256"], "exact upstream base required"
     paths = set(json.loads(PROPOSAL.read_text())["changes"]) | {
         "packages/core/src/session/execution/restart.ts",
         "packages/core/test/generate.test.ts",
@@ -46,7 +49,6 @@ def main():
     (HERE / "maintained.patch").write_bytes(data)
     manifest = json.loads((HERE / "manifest.json").read_text())
     manifest.update(patch_sha256=hashlib.sha256(data).hexdigest(), changes=changes)
-    records = source_records(args.base)
     manifest["base_source_tree_sha256"] = tree_digest(records)
     for name, change in changes.items():
         assert records.get(name) == change["before"], "base file mismatch"

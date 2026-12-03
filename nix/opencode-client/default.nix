@@ -113,6 +113,8 @@ let
         test/session-title.test.ts test/generate.test.ts test/session-execution.test.ts)
       (cd packages/ai && bun run test)
       bun ${src}/tests/opencode/reexecution/verify-config.ts "$PWD" ${./teeport.json}
+      python3 ${src}/tests/opencode/reexecution/test_qualification.py
+      python3 ${src}/tests/opencode/reexecution/test_packaged.py
     '';
     installPhase = ''touch "$out"'';
   };

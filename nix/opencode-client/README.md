@@ -96,6 +96,11 @@ requests exercise it. Media status polling is not Chat Completions dispatch.
 Third-party provider packages, arbitrary plugins, explicitly retrying scripts
 and direct HTTP tools are outside this supported profile.
 
+The retained SDK checks also add/switch synthetic accounts, verify independent
+in-flight A/B requests around a switch, and test missing/invalid credentials.
+They call the credential API used by `/connect`; they do not claim an interactive
+TUI walkthrough. Credential bytes remain in the isolated fixture's memory/tmpfs.
+
 Title tasks emit one fixed, content-free `title generation settled` signal only
 after the entire task, including fallback decisions and durable settlement.
 The SDK fixture waits for that terminal barrier: `session.wait` is not a title
