@@ -4612,6 +4612,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "teeport"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "socket2",
+ "teeport-acquisition",
+ "teeport-api",
+ "teeport-attestation",
+ "teeport-codec",
+ "teeport-crypto",
+ "teeport-foundation",
+ "teeport-policy",
+ "teeport-provider",
+ "teeport-runtime",
+ "teeport-schema",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
 name = "teeport-acquisition"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,25 @@
+[package]
+name = "teeport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+teeport-foundation = { path = "../teeport-foundation" }
+teeport-api = { path = "../teeport-api" }
+teeport-codec = { path = "../teeport-codec" }
+teeport-policy = { path = "../teeport-policy" }
+teeport-attestation = { path = "../teeport-attestation", features = ["measured-boot"] }
+teeport-acquisition = { path = "../teeport-acquisition" }
+teeport-provider = { path = "../teeport-provider" }
+teeport-runtime = { path = "../teeport-runtime" }
+teeport-schema = { path = "../teeport-schema" }
+teeport-crypto = { path = "../teeport-crypto" }
+tokio = { version = "=1.53.3", default-features = false, features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time", "io-util"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+zeroize.workspace = true
+socket2 = "=0.6.5"
