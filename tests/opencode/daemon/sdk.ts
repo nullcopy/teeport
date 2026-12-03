@@ -44,7 +44,7 @@ async function main() {
       persist()
       ensure(requests.length <= 10)
       // Preserve the native request and actual daemon response byte streams.
-      return fetchToOrigin(input, init, address, () => { deniedOrigins++ })
+      return fetchToOrigin(request, undefined, address, () => { deniedOrigins++ })
     },
   })
   try {

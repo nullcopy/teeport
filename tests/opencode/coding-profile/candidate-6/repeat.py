@@ -6,6 +6,42 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import signal
+
+
+def driver_environment(root):
+    runtime = root / "runtime"
+    runtime.mkdir(mode=0o700)
+    return dict(os.environ, out=str(root), XDG_RUNTIME_DIR=str(runtime), TMPDIR=str(runtime))
+
+
+def bounded_driver(driver, root, timeout=600):
+    timed_out = False
+    environment = driver_environment(root)
+    with (root / "driver.log").open("wb") as log:
+        process = subprocess.Popen([str(driver), "-o", str(root)], cwd=root,
+                                   env=environment, stdout=log, stderr=subprocess.STDOUT,
+                                   start_new_session=True)
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+    return process.returncode, timed_out
+
+
+def validate(result):
+    assert not result["driver_timed_out"] and result["driver_exit"] == 0
+    assert result["status"] == "completed"
+    assert result["requests"] == 10 and result["completed_tool_rounds"] == 6
+    assert result["deniedSensitiveRequests"] == 0
+    assert result["setup"]["checkpoint"] == "ready" and result["setup"]["failure"] is None
+    assert result["oracle"]["tests"] == 10 and result["oracle"]["failed_methods"] == []
+    assert result["codec"] == {
+        "status": "pass", "prepared": 10, "synthetic_calls": 6, "synthetic_texts": 4, "isolated": True}
+    assert [stage["stage"] for stage in result["stages"]] == ["source-verification", "sdk", "oracle"]
+    assert all(stage["exit_code"] == 0 and not stage["timed_out"] for stage in result["stages"])
 
 
 def report(root):
@@ -40,30 +76,19 @@ def main():
     for number in range(1, 6):
         root = (args.output / str(number)).resolve()
         root.mkdir()
-        runtime = root / "runtime"
-        runtime.mkdir(mode=0o700)
-        environment = dict(os.environ, out=str(root), XDG_RUNTIME_DIR=str(runtime), TMPDIR=str(runtime))
         # No -K: each driver owns an empty VM state directory and fresh disk.
-        with (root / "driver.log").open("wb") as log:
-            process = subprocess.run([str(driver), "-o", str(root)], cwd=root,
-                                     env=environment, stdout=log, stderr=subprocess.STDOUT, timeout=600)
+        exit_code, timed_out = bounded_driver(driver, root)
         try:
             result = report(root)
         except (OSError, ValueError, KeyError):
             result = {"status": "incomplete"}
-        result.update(attempt=number, driver_exit=process.returncode)
+        result.update(attempt=number, driver_exit=exit_code, driver_timed_out=timed_out)
         results.append(result)
         (args.output / "results.json").write_text(json.dumps({
             "driver": str(driver), "fresh_disks": True, "cache_result_substitution": False,
             "results": results,
         }, indent=2) + "\n")
-        assert process.returncode == 0 and result["status"] == "completed"
-        assert result["requests"] == 10 and result["completed_tool_rounds"] == 6
-        assert result["deniedSensitiveRequests"] == 0
-        assert result["oracle"]["tests"] == 10 and result["oracle"]["failed_methods"] == []
-        assert result["codec"] == {
-            "status": "pass", "prepared": 10, "synthetic_calls": 6, "synthetic_texts": 4, "isolated": True}
-        assert all(stage["exit_code"] == 0 and not stage["timed_out"] for stage in result["stages"])
+        validate(result)
         print(json.dumps({"attempt": number, "status": "pass", "requests": 10, "rounds": 6}), flush=True)
 
 
