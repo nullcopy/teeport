@@ -43,6 +43,35 @@ retained from the nested directory and match the summary printed directly
 from each guest. This collection defect does not explain the historical SDK
 exit-one failures.
 
+## Maintained-runtime handoff
+
+`nix/check-opencode-coding-profile.nix` accepts `maintainedRuntime` and
+`qualifiedManifest` together, or neither. Historical fixture checks still use
+their original unmodified pin. Actual capture, post-capture native body audit
+and runtime identity use the explicitly selected maintained runtime.
+
+The manifest is an immutable JSON file with exactly these fields:
+
+```json
+{
+  "schema": "teeport.opencode.qualified-runtime.v1",
+  "base_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "revision": "0000000000000000000000000000000000000000",
+  "source_file_count": 1,
+  "source_tree_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "bun_lock_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "runtime_nar_hash": "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+}
+```
+
+The zero values above describe the shape, not a qualified artifact. The
+bounded verifier checks every source entry, exact tree digest, original lock
+bytes and Bun package-manager pin. It records the selected identity in the
+capture's `execution.json` instead of attributing modified code to the original
+runtime. Runtime derivation provenance and qualified-manifest NAR identity
+remain the supplying package's obligation. No maintained runtime is claimed
+tested by the original-pin investigation.
+
 The historical frozen catalog/credential failure and committed-code repeat
 remain unexplained until classified equivalent failure evidence identifies
 the actual cause. Successful repeats alone are not a causal explanation.

@@ -62,6 +62,7 @@ def bounded(command, *, timeout, stage, **kwargs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--qualified-manifest", type=Path)
     parser.add_argument("--bun", type=Path, required=True)
     parser.add_argument("--bash", type=Path, required=True)
     parser.add_argument("--tools-path", required=True)
@@ -74,11 +75,15 @@ def main():
     candidates.add_argument("--candidate-6", action="store_true")
     args = parser.parse_args()
     try:
-        verification, _ = bounded(
-            [sys.executable, "-I", str(HERE / "verify_tree.py"), "--source", str(args.source.resolve())],
+        verify_command = [sys.executable, "-I", str(HERE / "verify_tree.py"), "--source", str(args.source.resolve())]
+        if args.qualified_manifest:
+            verify_command.extend(["--qualified-manifest", str(args.qualified_manifest.resolve())])
+        verification, identity_bytes = bounded(
+            verify_command,
             timeout=SOURCE_VERIFICATION_TIMEOUT_SECONDS, stage="source-verification", cwd="/")
         if verification["exit_code"] != 0:
             return 1
+        identity = json.loads(identity_bytes)
         if args.candidate_4 or args.candidate_5 or args.candidate_6:
             from check_contract_evidence import verify
             verify()
@@ -127,7 +132,8 @@ exec "$@"
     command = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--propagation", "private",
                "sh", "-c", setup, "opencode-coding", str(args.bun.resolve()), str(harness / "sdk.ts")]
     result, _ = bounded(command, cwd="/", env=environment, timeout=SDK_TIMEOUT_SECONDS, stage="sdk")
-    result.update(source_file_count=15759, source_verification_elapsed_ms=verification["elapsed_ms"],
+    result.update(source_file_count=identity["source_file_count"], source_identity=identity,
+                  source_verification_elapsed_ms=verification["elapsed_ms"],
                   candidate=candidate)
     (args.output / "execution.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, sort_keys=True))
