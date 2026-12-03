@@ -4,7 +4,7 @@ This normative contract implements ATT-01–ATT-08 in
 [requirements.md](requirements.md). It specifies required behavior.
 The [policy loader](../../crates/teeport-policy/README.md) validates closed
 provenance records; it does not authorize inference. Authenticated proof assembly,
-runtime admission and production routes remain unqualified; see
+runtime admission and production routes require candidate-specific evidence; see
 [qualification](../qualification/phase2.md).
 [Threat boundaries](threat-model.md) and
 [decision 0001](decisions/0001-evidence-admission.md) apply.
@@ -38,6 +38,39 @@ requires a separately reviewed profile identifying fabric topology, authenticate
 NVSwitch locked state, GPU/switch set and the unencrypted NVLink trust boundary.
 It is not automatically equivalent to CC-on. CPU-only or missing-GPU routes do
 not satisfy this GPU-required profile.
+
+## Limited-assurance profile: `legacy-operator-trusted-route-v1`
+
+[Decision 0006](decisions/0006-limited-assurance-operating-contract.md) defines
+this separate, explicit operator-trust contract. It does not change the strict
+profile above. Both profiles require independently authenticated CPU evidence,
+fresh challenge/exact-key binding, independent workload/configuration/custody
+approval and authentic fresh GPU appraisal with every required security state.
+Neither permits stale collateral, missing revocation coverage, untrusted time,
+unknown CC/DevTools mapping, self-approved workloads or optional GPU evidence.
+
+Only `cpu_gpu_relationship` and `confidential_serving_path` become additional
+permitted unknowns. The operator is trusted to attach the appraised devices to
+the authenticated CPU, protect CPU–GPU transport and honor declared protected
+gateway/worker routing. No authenticated attachment or complete serving-route
+proof is claimed. The original four permitted unknowns remain unchanged.
+Known contradictory/failed evidence is not a permitted unknown.
+
+Measured workload verification still runs. Every declared plaintext workload
+needs independent provenance-backed approval; the missing proof that actual
+dispatch follows that declaration is the route concession. A gateway quote
+does not authenticate an undeclared worker, and route uncertainty cannot be
+used to bypass approval of a known decryptor.
+
+Policy selects the profile explicitly; runtime errors never switch profiles.
+The limited profile uses `minimum_relationship_scope="operator_trusted"`,
+requires `cpu`, `key_nonce`, `workload`, `gpu_state`, and explicitly lists both
+additional unknowns in every route. `legacy-confidential-v1` still requires all
+six properties and `minimum_relationship_scope="boot_bound"`. Both retain the
+measured-boot verifier and all workload approval fields. Changing profile
+requires a reviewed new epoch. Fixed diagnostics identify profile, unknown
+properties and operator trust, never `cpu_gpu_scope=boot_bound` or “verified
+complete route” for the limited profile.
 
 ## Evidence acquisition and Intel verification
 
@@ -161,7 +194,7 @@ Remote helper services additionally require mutually authenticated transport or
 a signed result verified under administrator-pinned keys with the same context.
 No caller credential or conversation is sent to the helper/NVIDIA service.
 
-Relationship mechanisms must be explicit per route:
+For `legacy-confidential-v1`, relationship mechanisms must be explicit per route:
 
 - **Accepted minimum scope:** quoted/replayed approved OS boot measurements bind
   the GPU evidence digest and device set before the OS's `system-ready` boundary.
@@ -181,6 +214,9 @@ because a hash matches. Its OS/workload review must justify the trusted
 attachment/channel enforcement for the admitted lifetime. Diagnostics must state
 `cpu_gpu_scope=boot_bound`, `runtime_serving_proof=unknown`. If this justification
 or the underlying identity link is unavailable, deny `binding_missing`.
+For the limited profile that missing link is explicitly unknown under operator
+trust, not a successful relationship appraisal. All GPU authenticity/state
+checks above still run and failures deny.
 
 ## Policy provenance, time and revocation
 
@@ -314,12 +350,12 @@ validation are required before implementation qualification:
 | Root | Exact `schema`, `profile`; positive u64 `epoch`; `serve` requires epoch and exact-byte digest to match the deployment floor record, while the offline updater permits only increasing epochs or an identical epoch/digest; `purpose` is `production` or `design-fixture`; `not_before` and `expires_at` are UTC RFC3339 whole-second timestamps, ordered with lifetime ≤31 days and valid under trusted time; provenance/limits/intel/gpu as above; `network_profiles`, `verifier_profiles`, `workloads`, `routes` are unique-ID arrays |
 | Provenance | `approval_sha256`: lowercase 64-hex, nonzero in production; nonempty unique `reviewers`: bounded printable identifiers; approval artifact is independently reviewed, not an endpoint URL |
 | Limits | Positive bounded integers; no floats/coercions; challenge/admission ≤60 s, execution ≤180 s, collateral cache ≤3600 s, uncertainty ≤30 s; evidence/collateral object ≤8 MiB; evidence entries ≤64, collateral entries ≤256, per fetch ≤20 s, total verification ≤30 s, aggregate fetch attempts ≤16, `safe_fetch_attempts` ≤2 including the first send; reductions allowed, infinity/overflow rejected |
-| Intel/GPU | Exact minimum values above; broader statuses, debug true, GPU optional or weaker relationship are schema errors for this profile |
+| Intel/GPU | Exact minimum values above; broader statuses, debug true or GPU optional are errors in both profiles; relationship scope is exactly `boot_bound` for strict, `operator_trusted` for limited |
 | Network | `id`, `role` (`venice`, `collateral`, `nvidia`, `worker`), `origin` (exact HTTPS host/port 443), `paths` (nonempty exact paths/templates with typed bounded substitutions), `trust_bundle_sha256`; no URL credentials/fragment/query wildcards, no role mixing |
 | Verifier | `id`, `kind` (`intel-local`, `measured-boot-helper`, `nvidia-helper`), `artifact_sha256`, `format_version`, `trust_bundle_sha256`, `claim_mapping_sha256`, `network_ids`; helpers additionally `executable` (absolute immutable store path), `ipc_version`; measured-boot helper has no runtime network IDs; all digests nonzero; paths are trusted local config, never evidence-controlled |
 | Workload | `id`, `approval_sha256`, `source_revision`, `os_image_sha256`, `compose_sha256`, nonempty `container_image_sha256s`, `measurement_profile_sha256`, `key_custody_profile_sha256`, `serving_path_profile_sha256`; measurement profile fixes quote fields, OS/event replay, expected GPU count/identity-binding method and allowed KMS roots; no mutable tags or wildcard measurements |
 | Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; referenced IDs must exist and match roles; no empty workload list |
-| Route properties | `required_properties` must include `cpu`, `key_nonce`, `workload`, `gpu_state`, `cpu_gpu_relationship`, `confidential_serving_path`; only permitted unknowns are `exact_weights`, `per_request_gpu_execution`, `post_observation_runtime_continuity`, `legacy_authenticated_exchange`; required and unknown sets must not overlap |
+| Route properties | Strict requires `cpu`, `key_nonce`, `workload`, `gpu_state`, `cpu_gpu_relationship`, `confidential_serving_path`; its only permitted unknowns are `exact_weights`, `per_request_gpu_execution`, `post_observation_runtime_continuity`, `legacy_authenticated_exchange`. Limited requires the first four properties and explicitly permits unknown `cpu_gpu_relationship` and `confidential_serving_path` in addition to those original four; no other concessions or overlapping sets |
 
 All identifiers are 1–128 ASCII letters/digits/`._-`, except local paths and
 origins; model IDs are 1–256 under the same alphabet. Each array has at most
@@ -327,7 +363,7 @@ origins; model IDs are 1–256 under the same alphabet. Each array has at most
 profiles are immutable digest-addressed reviewed data inside the same trusted
 closure, never arbitrary network references. Production requires nonempty roots,
 verifiers, networks, workloads and routes, no fixture purpose/sentinels, and at
-least one separately qualified route. A self-published quote cannot fill these
+least one explicitly reviewed route record. A self-published quote cannot fill these
 records. A structurally valid production policy is still not acceptance evidence.
 
 ## Cache, credentials and dispatch state machine
@@ -427,8 +463,10 @@ At most two total attempts (one retry) are allowed only for safe evidence/collat
 failures or transient availability responses within the same 30-second
 verification deadline; authenticity, binding or policy failures are not retried
 into success. Non-idempotent verifier operations require their own explicit
-idempotency contract and have no automatic retry. Inference is never retried
-after ambiguous acceptance. Overflow, timeout,
+idempotency contract and have no automatic retry. Teeport never retries
+inference, including after ambiguous acceptance. Stock OpenCode can send a new
+request automatically; it requires separate admission and can incur duplicate
+cost, not an idempotency guarantee. Overflow, timeout,
 redirect, unexpected content type or size violation denies. A helper with its
 own HTTP stack must enforce the same controls or run behind a constrained
 fetch broker. No Venice Authorization goes to Intel/NVIDIA/collateral destinations.
@@ -463,21 +501,26 @@ initial dispatch or establish remote cancellation.
 | SEC-05 | Canonical keyset match cannot mask legacy mismatch; canonical binding mismatch alone does not relabel a genuine hardware quote invalid | ATT-02, ATT-07, DOC-01 |
 | SEC-06 | Unreviewed compose/OS/image/KMS, mutable image, event-log mismatch and provider self-enrollment reject | ATT-03 |
 | SEC-07 | Bad GPU/NRAS signature, unknown issuer/kid, `none`/algorithm confusion, fixed-secret wrapper, expired/future token and missing nonce/state rejects | ATT-06 |
-| SEC-08 | Separate valid CPU/GPU, shared nonce without attachment, wrong/missing/surplus/duplicate device, mismatched boot digest/set, post-ready fake boot event rejects | ATT-06, ATT-07 |
-| SEC-09 | Boot-bound valid fixture reports boot scope and unknown runtime proof; required relationship unknown rejects, exact weights/per-request proof unknown does not by itself reject | ATT-07 |
+| SEC-08 | Strict rejects separate valid CPU/GPU or shared nonce without attachment; limited marks only attachment/route unknown without manufacturing a link. Both reject wrong/missing/surplus/duplicate required devices, authenticated measurement mismatch and fake boot events used as workload proof | ATT-06, ATT-07 |
+| SEC-09 | Boot-bound strict fixture reports boot scope and unknown runtime proof; strict required-relationship unknown rejects. Limited requires explicit profile/unknowns and operator trust, no false boot/serving claim. Both reject omitted workload/GPU/state checks, unknown profiles and cross-profile schema confusion; original permitted unknowns do not by themselves reject | ATT-07, DOC-01 |
 | SEC-10 | Unsigned/incorrect policy provenance, decreased epoch, zero fixture digests and fixture-only production policy reject; genuine rotation invalidates queued handles | ATT-03, ATT-05, ATT-08, OPS-05 |
 | SEC-11 | Clock rollback, unhealthy sync, uncertainty crossing expiry, collateral expiry during queueing, inadequate full-lease coverage, suspend and stale-on-error reject; a valid 180-second generation does not fail solely when the 60-second dispatch window ends; expiry/revocation before release suppresses all output | ATT-01, ATT-05, PROTO-04 |
 | SEC-12 | Key/model/policy/credential switch and repeated handle consumption reject; concurrent credentials never exchange state | ATT-04, ATT-05, CRED-01, CRED-02 |
 | SEC-13 | Redirect, DNS rebinding, private/mapped IP, hostile AIA/JWKS URL, proxy env and header leakage blocked; bounded helper failure never admits | PROTO-05, CRED-03, API-03 |
 | SEC-14 | Duplicate JSON fields, unsupported algorithms/versions, oversized/deep evidence, helper protocol confusion and truncated responses fail with fixed codes only | ATT-04, CONF-04, API-03, OPS-04 |
 | SEC-15 | Diagnostic partial successes cannot construct handles or access production inference; expired cache cannot satisfy a fresh challenge | ATT-04, ATT-05, OPS-04 |
-| SEC-16 | One explicitly approved live route establishes every required scope/property with synthetic data under separate authorization; absent/unrun evidence blocks release, not a “functional deny-all MVP” | ATT-08, TOOL-04, QUAL-02, QUAL-03 |
+| SEC-16 | One explicitly approved live route establishes every property required by its named profile under separate authorization; limited retains its two additional unknowns. Absent/unrun live evidence prevents functional/live qualification, not independent daemon/package work; deny-all cannot pass ATT-08 | ATT-08, TOOL-04, QUAL-02, QUAL-03 |
 
 ## Current validation gate
 
-Before enrolling any production route: select its exact legacy format; obtain
-independent workload/custody/serving-path approval; verify current CPU and all
-required GPU claims/bindings; settle supported NVIDIA packaging and signed claim
-mapping; pass offline regression tests and the authorized live acceptance gate.
-Until then there are **no approved production routes**, and ATT-08 remains
-blocked rather than waived.
+Before enabling any production route: select its explicit profile and exact
+legacy format; obtain independent workload/custody approval; verify current CPU,
+key/challenge and all required GPU claims; settle authoritative GPU state
+mapping, revocation and whole-lease validity. Strict also requires authenticated
+attachment and confidential serving-path enforcement. Limited records those
+two properties as unknown with the explicit operator assumption.
+
+Offline regression and production-wiring qualification can proceed without a
+live route. Authorized live results are separately required for ATT-08 and
+TOOL-04/05 functional qualification. No production route is approved merely by
+this contract, a structurally valid policy, or a package build.
