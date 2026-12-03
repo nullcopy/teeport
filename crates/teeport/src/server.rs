@@ -156,11 +156,16 @@ impl Service {
             writer.shutdown().await.map_err(|_| Error::InternalError)
         };
         // The resource permit and fixed policy lease remain owned for all writes.
-        permit
+        let result = permit
             .run_phase(teeport_runtime::Phase::Release, release)
             .await
             .map_err(|_| Error::InternalError)?
-            .map_err(|_| Error::InternalError)
+            .map_err(|_| Error::InternalError);
+        #[cfg(test)]
+        if result.is_ok() {
+            if let Backend::Fixture(fixture) = &self.backend { fixture.released(); }
+        }
+        result
     }
 }
 

@@ -81,3 +81,19 @@ cargo test --locked -p teeport-acquisition
 Actual schema/tool tests require immutable launcher/worker artifacts and a
 qualified Linux sandbox. Private test authorization is absent from production
 builds and is not authentic hardware evidence.
+
+### SDK socket fixture
+
+The ignored library test `socket_fixture::sdk_server` starts the actual local
+service parser/runtime on `127.0.0.1:8787` and an independent encrypted HTTP
+upstream fixture. It is compiled only into the test executable. Supply
+`TEEPORT_TEST_SCHEMA_LAUNCHER`, `TEEPORT_TEST_SCHEMA_WORKER` and
+`TEEPORT_SDK_PLAN_PATH`. The closed plan has `schema_version:1`, `aliases`, and
+`generations`. Each generation has `alias`, `tool_round` (number of historical
+tool-role messages), optional `request_contains`, and `output` (the actual
+serial codec text/call object). Each request must select exactly one generation,
+and every generation is single-use. The test counts evidence GETs separately
+from encrypted inference POSTs and completed local replays. The optional
+`TEEPORT_SDK_RESULT_PATH` receives sanitized counts only. The fixture completes
+after all planned releases, within 180 seconds. This tests runtime plumbing,
+not authentic CPU/GPU admission.
