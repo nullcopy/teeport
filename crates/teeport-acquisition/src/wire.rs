@@ -21,6 +21,7 @@ pub(crate) struct Bounded<'a, T> {
     remaining: u64,
     context: &'a Context,
     aggregate: u64,
+    venice_errors: bool,
 }
 impl<'a, T> Bounded<'a, T> {
     pub(crate) fn new(
@@ -45,7 +46,12 @@ impl<'a, T> Bounded<'a, T> {
             remaining,
             context,
             aggregate,
+            venice_errors: false,
         }
+    }
+    pub(crate) fn with_venice_errors(mut self) -> Self {
+        self.venice_errors = true;
+        self
     }
 }
 fn denied() -> io::Error {
@@ -230,9 +236,17 @@ impl<T: AsyncRead + Unpin> AsyncRead for Bounded<'_, T> {
                     this.header_seen += 1;
                     if this.header_seen <= 13 {
                         this.status[this.header_seen - 1] = b;
+                        let allowed_error = this.venice_errors
+                            && [b"401", b"403", b"429"]
+                                .iter()
+                                .any(|code| &this.status[9..12] == *code)
+                            && (&this.status[..9] == b"HTTP/1.1 "
+                                || &this.status[..9] == b"HTTP/1.0 ")
+                            && this.status[12] == b' ';
                         if this.header_seen == 13
                             && this.status != *b"HTTP/1.1 200 "
                             && this.status != *b"HTTP/1.0 200 "
+                            && !allowed_error
                         {
                             return Poll::Ready(Err(io::Error::other("verifier_unavailable")));
                         }

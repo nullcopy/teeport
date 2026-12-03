@@ -4615,6 +4615,7 @@ dependencies = [
 name = "teeport-acquisition"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "http",
  "http-body-util",
  "httparse",
@@ -4624,7 +4625,17 @@ dependencies = [
  "rcgen",
  "reqwest 0.12.24",
  "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "teeport-api",
+ "teeport-attestation",
+ "teeport-codec",
+ "teeport-crypto",
  "teeport-foundation",
+ "teeport-policy",
+ "teeport-provider",
+ "teeport-runtime",
  "thiserror 2.0.17",
  "time",
  "tokio",

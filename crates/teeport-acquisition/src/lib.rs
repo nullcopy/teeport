@@ -1,4 +1,5 @@
-//! Bounded acquisition of untrusted bytes. This crate cannot admit or dispatch inference.
+//! Bounded acquisition of untrusted bytes and single-use policy-gated inference.
+//! Acquired bytes alone cannot authorize inference.
 //!
 //! Reqwest builds the closed request. Its public HTTP/1 client builder does not
 //! expose parser buffer/header limits. The request is therefore sent over the
@@ -6,8 +7,10 @@
 //! plaintext IO wrapper, over manually rooted Rustls. There is no connection pool,
 //! proxy, redirect, decompressor, cookie store or implicit retry layer.
 
+mod inference;
 mod resolver;
 mod wire;
+pub use inference::{roots as tls_roots, InferenceError};
 
 use http_body_util::BodyExt;
 use hyper::body::Body as _;
@@ -48,6 +51,10 @@ pub enum Error {
     Cancelled,
     #[error("admission_expired")]
     Deadline,
+    #[error("upstream_authentication_failed")]
+    Authentication,
+    #[error("upstream_rate_limited")]
+    RateLimited,
 }
 
 /// Non-formatting, non-serializing request credential; never stored in a client.
@@ -366,8 +373,26 @@ pub struct Context {
     cancelled: AtomicBool,
     notify: Notify,
     credential: Option<Credential>,
+    admission: Option<teeport_policy::Acquisition>,
+    target: Option<teeport_policy::RouteTarget>,
 }
 impl Context {
+    /// The acquisition cannot be extracted/rebound to another credential. Only
+    /// actual CPU/replay objects are handed to its policy owner for admission.
+    pub fn admit(
+        &mut self,
+        authority: &teeport_policy::AdmissionAuthority,
+        permit: &teeport_runtime::RequestPermit,
+        selection: (&str, &teeport_codec::ProtectedTranscript),
+        cpu: &teeport_attestation::VerifiedCpu,
+        measurements: &teeport_attestation::boot::MeasurementFindings,
+        key: teeport_crypto::CanonicalPublicKey,
+    ) -> Result<teeport_policy::AdmittedRoute, Error> {
+        let acquisition = self.admission.take().ok_or(Error::PolicyInvalid)?;
+        authority
+            .admit(acquisition, permit, selection, cpu, measurements, key)
+            .map_err(|_| Error::PolicyInvalid)
+    }
     pub fn nonce(&self) -> &[u8; 32] {
         &self.nonce
     }
@@ -478,6 +503,18 @@ impl Transport {
     pub fn start_with_credential(&self, credential: Credential) -> Result<Context, Error> {
         self.start_inner(Some(credential))
     }
+    pub fn start_for_admission(
+        &self,
+        credential: Credential,
+        acquisition: teeport_policy::Acquisition,
+    ) -> Result<Context, Error> {
+        let mut context = self.start_inner(Some(credential))?;
+        context.nonce = acquisition.challenge().0;
+        context.identity = *acquisition.identity();
+        context.target = Some(acquisition.target().clone());
+        context.admission = Some(acquisition);
+        Ok(context)
+    }
     fn start_inner(&self, credential: Option<Credential>) -> Result<Context, Error> {
         let mut nonce = [0; 32];
         let mut identity = [0; 32];
@@ -496,6 +533,8 @@ impl Transport {
             cancelled: AtomicBool::new(false),
             notify: Notify::new(),
             credential,
+            admission: None,
+            target: None,
         })
     }
     pub async fn venice(
@@ -504,6 +543,15 @@ impl Transport {
         endpoint: &VeniceEndpoint,
         model: &Segment,
     ) -> Result<Acquired, Error> {
+        if let Some(target) = &context.target {
+            let expected = Url::parse(&target.origin).map_err(|_| Error::PolicyInvalid)?;
+            if endpoint.origin.base.origin() != expected.origin()
+                || endpoint.path.0 != target.evidence_path
+                || model.0 != target.model
+            {
+                return Err(Error::NetworkForbidden);
+            }
+        }
         let mut url = endpoint.origin.base.clone();
         url.set_path(&endpoint.path.0);
         // These keys are fixed protocol fields, not arbitrary caller query data.
@@ -693,6 +741,11 @@ impl Transport {
                 context,
                 self.limits.verification_bytes,
             );
+            let io = if credential.is_some() {
+                io.with_venice_errors()
+            } else {
+                io
+            };
             let mut parser = hyper::client::conn::http1::Builder::new();
             parser
                 .max_headers(self.limits.header_count as usize)
@@ -714,6 +767,12 @@ impl Transport {
                     .await
                     .map_err(|_| Error::Deadline)?
                     .map_err(|_| Error::Unavailable)?;
+                if credential.is_some() && matches!(response.status().as_u16(), 401 | 403) {
+                    return Err(Error::Authentication);
+                }
+                if credential.is_some() && response.status().as_u16() == 429 {
+                    return Err(Error::RateLimited);
+                }
                 if response.status() != http::StatusCode::OK {
                     return Err(Error::Unavailable);
                 }

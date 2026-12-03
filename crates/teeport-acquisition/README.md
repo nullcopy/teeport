@@ -1,8 +1,22 @@
 # Bounded acquisition
 
-This crate fetches **untrusted bytes**, not authenticated claims or admitted
-routes. It has no inference operation and no dependency on an admission handle.
-No live route or NVIDIA verifier qualification follows from its tests.
+Evidence operations fetch **untrusted bytes**, not authenticated claims or
+admitted routes. `Transport::infer` separately requires and consumes the real
+policy handle and retains its fixed execution lease. No live route or NVIDIA
+verifier qualification follows from its tests.
+
+Inference uses the same bounded pinned-address TLS/HTTP mechanism, without the
+evidence GET attempt allowance or retries. Its first actual HTTP plaintext write
+consumes/rechecks admission after TLS establishment; subsequent writes and
+flushes recheck the lease. The public operation accepts only a policy route,
+request-owned credential context and inseparable encrypted provider pair, not a
+generic URL, request body or authorization boolean. Full buffered response
+parsing still precedes decryption/codec validation and policy-gated local release.
+
+`start_for_admission` consumes a policy-generated fresh acquisition. Its
+credential context cannot export that acquisition for rebinding. `Context::admit`
+passes actual CPU/replay objects back to policy once, retaining immutable
+credential/challenge identity for dispatch.
 
 ## Integration API
 

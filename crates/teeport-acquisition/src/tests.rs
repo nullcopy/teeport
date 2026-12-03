@@ -12,24 +12,28 @@ fn fixture_transport(address: SocketAddr, limits: Limits) -> Transport {
     t
 }
 
-struct Fixture {
+pub(super) struct Fixture {
     address: SocketAddr,
-    root: Vec<u8>,
-    requests: Arc<Mutex<Vec<Vec<u8>>>>,
+    pub(super) root: Vec<u8>,
+    pub(super) requests: Arc<Mutex<Vec<Vec<u8>>>>,
     connections: Arc<AtomicUsize>,
     task: tokio::task::JoinHandle<()>,
 }
+type Responder = Arc<dyn Fn(&[u8]) -> Vec<u8> + Send + Sync>;
 impl Drop for Fixture {
     fn drop(&mut self) {
         self.task.abort();
     }
 }
 impl Fixture {
-    async fn new(response: Vec<u8>, stall: bool) -> Self {
+    pub(super) async fn new(response: Vec<u8>, stall: bool) -> Self {
         let fragment = response.len().max(1);
         Self::fragmented(response, stall, fragment).await
     }
-    async fn fragmented(response: Vec<u8>, stall: bool, fragment: usize) -> Self {
+    pub(super) async fn fragmented(response: Vec<u8>, stall: bool, fragment: usize) -> Self {
+        Self::responding(Arc::new(move |_| response.clone()), stall, fragment).await
+    }
+    pub(super) async fn responding(response: Responder, stall: bool, fragment: usize) -> Self {
         let ca_key = KeyPair::generate().unwrap();
         let mut ca_params = CertificateParams::new(vec![]).unwrap();
         ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
@@ -89,6 +93,7 @@ impl Fixture {
                         break;
                     }
                 }
+                let response = response(&request);
                 captured.lock().unwrap().push(request);
                 for bytes in response.chunks(fragment) {
                     if tls.write_all(bytes).await.is_err() {
@@ -140,7 +145,7 @@ impl Fixture {
             ExactPath::from_admin("/v3/attest/gpu").unwrap(),
         )
     }
-    fn transport(&self) -> Transport {
+    pub(super) fn transport(&self) -> Transport {
         fixture_transport(self.address, Limits::default())
     }
 }
@@ -152,6 +157,30 @@ fn response(headers: &str, body: &[u8]) -> Vec<u8> {
 }
 fn small() -> Vec<u8> {
     response("Content-Length: 2\r\n", b"{}")
+}
+
+#[tokio::test]
+async fn venice_evidence_authentication_failures_are_distinct_and_body_free() {
+    for (status, expected) in [
+        (401, Error::Authentication),
+        (403, Error::Authentication),
+        (429, Error::RateLimited),
+    ] {
+        let wire = format!("HTTP/1.1 {status} Error\r\nContent-Type: application/json\r\nContent-Length: 13\r\n\r\nerror_canary!");
+        let fixture = Fixture::new(wire.into_bytes(), false).await;
+        let transport = fixture.transport();
+        let context = transport
+            .start_with_credential(Credential::new("ephemeral".into()).unwrap())
+            .unwrap();
+        let error = transport
+            .venice(&context, &fixture.venice(), &segment())
+            .await
+            .err()
+            .unwrap();
+        assert_eq!(error, expected);
+        assert!(!error.to_string().contains("canary"));
+        assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+    }
 }
 fn segment() -> Segment {
     Segment::new("fixture-model").unwrap()
