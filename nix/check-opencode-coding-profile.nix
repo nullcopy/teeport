@@ -28,6 +28,8 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/setup.test.ts
   ${transport.bun}/bin/bun test ${src}/tests/opencode/daemon/fetch.test.ts
   ${transport.bun}/bin/bun test ${src}/tests/opencode/daemon/startup.test.ts
+  ${transport.bun}/bin/bun build --target=bun --external '*' --outdir "$TMPDIR/daemon-client-syntax" \
+    ${src}/tests/opencode/daemon/sdk.ts ${src}/tests/opencode/daemon/denial.ts
   OPENCODE_TEST_SOURCE=${transport.runtime} \
     timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/stock/check.ts
   timeout 120 python3 -I ${src}/tests/opencode/transport/source.py --verify-tree ${transport.runtime}

@@ -43,3 +43,13 @@ service/fixture launch interface must be supplied by the service implementation.
 No authentic hardware serving-path proof or live model compliance is claimed by
 synthetic admission. Legacy's active-intermediary compromise remains explicit;
 encryption is mandatory and Teeport never retries inference.
+
+`denial.ts` is the companion SDK client for an external fixture that sends
+plaintext in an encrypted field, malformed ciphertext, or an encrypted invalid
+protected assistant object. Run each scenario with fresh SDK/profile state and
+the actual daemon. It requires terminal SDK failure and zero released assistant
+text/tools, retaining only fixed counters. An explicit session title suppresses
+unrelated title inference. The fixture orchestrator must separately count
+inference sends and prove Teeport performs no retry per request; the client
+retains up to four stock SDK sends rather than claiming at-most-once client
+behavior. The client alone does not prove that a hostile scenario was injected.
