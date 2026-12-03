@@ -20,6 +20,11 @@ Policy data and diagnostic success cannot authorize inference.
 - `InstalledPolicy::match_cpu_binding` and `match_cpu_policy` return bounded,
   match-only CPU findings from actual authenticated verifier objects. They do
   not return a route handle, recheck live clock/floor state, or authorize inference.
+- `timing` evaluates acquisition/dispatch windows and fixed execution/release
+  deadlines using foundation clock assessment. Its inputs are supplied
+  observations and validity bounds, not authenticated artifacts. These necessary
+  checks cannot authorize dispatch/release or replace current floor, revocation,
+  context and cancellation checks.
 
 Policy files must be root-owned regular files with no write bits. Ancestors must
 be root-owned and not group/other writable, except the exact ordinary root-owned
@@ -79,6 +84,8 @@ framework is test-only scaffolding compiled exclusively under `cfg(test)`.
 Distinct synthetic CPU, key/nonce, workload, GPU-state, CPU–GPU-relationship and
 confidential-serving-path markers exercise invariants, not actual authentication.
 No lifecycle handles or proof witnesses exist in production builds.
+The framework delegates temporal enforcement to the production `timing` module;
+that module contains no route, evidence, credential or authorization constructor.
 
 The test-only framework consumes handles and leases once. Dispatch and release
 check context, account/request partition, key, challenge, evidence/verifier

@@ -25,6 +25,7 @@ mod lifecycle;
 mod profiles;
 mod schema;
 mod timestamp;
+pub mod timing;
 #[cfg(test)]
 mod vm_fixture;
 

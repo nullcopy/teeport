@@ -1,6 +1,10 @@
 //! Test-only lifecycle scaffolding, not a production admission implementation.
 //! Synthetic proof markers exercise context, expiry and single-use invariants.
 
+use crate::timing::{
+    AcquisitionTiming, DispatchTiming, ExecutionTiming, TimingLimits as AdmissionLimits,
+    ValidityWindow,
+};
 use crate::{Error, PolicyDigest};
 use std::time::Duration;
 use teeport_crypto::CanonicalPublicKey;
@@ -49,13 +53,6 @@ struct VerifiedEvidence {
     relationship: Authenticated<Relationship>,
     serving: Authenticated<ConfidentialServingPath>,
 }
-struct AdmissionLimits {
-    challenge: Duration,
-    dispatch: Duration,
-    acquisition: Duration,
-    execution: Duration,
-    uncertainty: Duration,
-}
 struct AppraisalWindow {
     acquisition_start: Duration,
     acquisition_sample: ClockSample,
@@ -65,20 +62,11 @@ struct AppraisalWindow {
 }
 struct AdmittedRoute {
     context: Context,
-    sample: ClockSample,
-    dispatch_deadline: Duration,
-    artifact_not_before: Duration,
-    artifact_expiry: Duration,
-    outer_deadline: Duration,
-    limits: AdmissionLimits,
+    timing: DispatchTiming,
 }
 struct InFlightLease {
     context: Context,
-    sample: ClockSample,
-    deadline: Duration,
-    artifact_not_before: Duration,
-    artifact_expiry: Duration,
-    uncertainty: Duration,
+    timing: ExecutionTiming,
 }
 struct Boundary<'a> {
     context: &'a Context,
@@ -94,12 +82,7 @@ enum Cancellation {
 }
 
 impl Boundary<'_> {
-    fn check(
-        &self,
-        context: &Context,
-        previous: &ClockSample,
-        uncertainty: Duration,
-    ) -> Result<teeport_foundation::clock::ClockHealth, Error> {
+    fn check(&self, context: &Context) -> Result<(), Error> {
         match self.cancellation {
             Cancellation::Active => {}
             Cancellation::Cancelled | Cancellation::Revoked => return Err(Error::Cancelled),
@@ -108,14 +91,7 @@ impl Boundary<'_> {
             return Err(Error::ContextMismatch);
         }
         self.floor.check_matches(context.epoch, context.policy)?;
-        let health = self
-            .sample
-            .assess(Some(previous))
-            .map_err(|_| Error::TimeUntrusted)?;
-        if health.uncertainty() > uncertainty {
-            return Err(Error::TimeUntrusted);
-        }
-        Ok(health)
+        Ok(())
     }
 }
 
@@ -134,28 +110,7 @@ impl VerifiedEvidence {
             policy_not_before,
             policy_expiry,
         } = window;
-        if limits.challenge.is_zero()
-            || limits.challenge > Duration::from_secs(60)
-            || limits.dispatch.is_zero()
-            || limits.dispatch > Duration::from_secs(60)
-            || limits.acquisition.is_zero()
-            || limits.acquisition > Duration::from_secs(30)
-            || limits.execution.is_zero()
-            || limits.execution > Duration::from_secs(180)
-            || limits.uncertainty.is_zero()
-            || limits.uncertainty > Duration::from_secs(30)
-        {
-            return Err(Error::Invalid);
-        }
-        let health = boundary.check(&expected, &acquisition_sample, limits.uncertainty)?;
-        let now = boundary.sample.elapsed.monotonic_after;
-        if now
-            .checked_sub(acquisition_start)
-            .ok_or(Error::TimeUntrusted)?
-            > limits.acquisition
-        {
-            return Err(Error::Expired);
-        }
+        boundary.check(&expected)?;
         let proofs = [
             (&self.cpu.context, self.cpu.not_before, self.cpu.expires),
             (
@@ -188,30 +143,21 @@ impl VerifiedEvidence {
             not_before = not_before.max(start);
             expiry = expiry.min(end);
         }
-        if !health.fits_validity(not_before, expiry) {
-            return Err(Error::Expired);
-        }
-        let challenge_end = acquisition_start
-            .checked_add(limits.challenge)
-            .ok_or(Error::Expired)?;
-        let admission_end = now.checked_add(limits.dispatch).ok_or(Error::Expired)?;
-        // Latest UTC already includes uncertainty; the resulting monotonic
-        // deadline cannot extend beyond any required artifact's validity.
-        let validity_remaining = expiry
-            .checked_sub(health.latest_utc())
-            .ok_or(Error::Expired)?;
-        let validity_end = now.checked_add(validity_remaining).ok_or(Error::Expired)?;
         Ok(AdmittedRoute {
             context: expected,
-            sample: boundary.sample,
-            dispatch_deadline: challenge_end
-                .min(admission_end)
-                .min(validity_end)
-                .min(outer_deadline),
-            artifact_not_before: not_before,
-            artifact_expiry: expiry,
-            outer_deadline,
-            limits,
+            timing: DispatchTiming::evaluate(
+                AcquisitionTiming {
+                    started: acquisition_start,
+                    sample: acquisition_sample,
+                    outer_deadline,
+                },
+                boundary.sample,
+                ValidityWindow {
+                    not_before,
+                    expires: expiry,
+                },
+                limits,
+            )?,
         })
     }
 }
@@ -224,38 +170,10 @@ impl AdmittedRoute {
         boundary: &Boundary<'_>,
         requested_execution: Duration,
     ) -> Result<InFlightLease, Error> {
-        let health = boundary.check(&self.context, &self.sample, self.limits.uncertainty)?;
-        let now = boundary.sample.elapsed.monotonic_after;
-        if now >= self.dispatch_deadline
-            || requested_execution.is_zero()
-            || requested_execution > self.limits.execution
-        {
-            return Err(Error::Expired);
-        }
-        let remaining = self.outer_deadline.checked_sub(now).ok_or(Error::Expired)?;
-        // Queue/verification consume the outer request budget. This is distinct
-        // from silently shortening execution to fit expiring evidence.
-        let allowance = requested_execution.min(remaining);
-        if allowance.is_zero() {
-            return Err(Error::Expired);
-        }
-        let release_latest = health
-            .latest_utc()
-            .checked_add(allowance)
-            .ok_or(Error::Expired)?;
-        if health.earliest_utc() < self.artifact_not_before
-            || release_latest >= self.artifact_expiry
-        {
-            return Err(Error::Expired);
-        }
-        let deadline = now.checked_add(allowance).ok_or(Error::Expired)?;
+        boundary.check(&self.context)?;
         Ok(InFlightLease {
             context: self.context,
-            sample: boundary.sample,
-            deadline,
-            artifact_not_before: self.artifact_not_before,
-            artifact_expiry: self.artifact_expiry,
-            uncertainty: self.limits.uncertainty,
+            timing: self.timing.start(boundary.sample, requested_execution)?,
         })
     }
 }
@@ -263,13 +181,8 @@ impl InFlightLease {
     /// Single-use release check. It authorizes no partial output, and a failed
     /// check consumes the lease. Initial challenge/dispatch TTL is not rechecked.
     fn release(self, boundary: &Boundary<'_>) -> Result<(), Error> {
-        let health = boundary.check(&self.context, &self.sample, self.uncertainty)?;
-        if boundary.sample.elapsed.monotonic_after >= self.deadline
-            || !health.fits_validity(self.artifact_not_before, self.artifact_expiry)
-        {
-            return Err(Error::Expired);
-        }
-        Ok(())
+        boundary.check(&self.context)?;
+        self.timing.finish(boundary.sample)
     }
 }
 
@@ -372,7 +285,7 @@ mod tests {
         let lease = admit(&c, 1400, 180)
             .dispatch(&boundary(&c, &f, 20), seconds(180))
             .unwrap();
-        assert_eq!(lease.deadline, seconds(180));
+        assert_eq!(lease.timing.deadline(), seconds(180));
         assert_eq!(lease.release(&boundary(&c, &f, 179)), Ok(()));
     }
     #[test]
