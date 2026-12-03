@@ -1,0 +1,60 @@
+{
+  "release_qualified": false,
+  "passing_evidence": false,
+  "failure_kind": "fixture-client-method-not-present",
+  "report": {
+    "schema": "teeport.opencode.reexecution.v1",
+    "candidate": true,
+    "release_qualified": false,
+    "completed": false,
+    "title_observation_ms": 5000,
+    "denied_destinations": 3,
+    "rows": [
+      {
+        "path": "session",
+        "fault": "header-timeout",
+        "dispatches": 1,
+        "failed": true
+      },
+      {
+        "path": "session",
+        "fault": "body-timeout",
+        "dispatches": 1,
+        "failed": true
+      },
+      {
+        "path": "session",
+        "fault": "disconnect",
+        "dispatches": 1,
+        "failed": true
+      },
+      {
+        "path": "session",
+        "fault": "incomplete-stream",
+        "dispatches": 1,
+        "failed": true
+      },
+      {
+        "path": "session",
+        "fault": "replay-failure",
+        "dispatches": 1,
+        "failed": true
+      },
+      {
+        "path": "buffered",
+        "fault": "header-timeout",
+        "dispatches": 0,
+        "failed": true
+      }
+    ],
+    "intentional": []
+  },
+  "upstream_test_root_invocation": "rejected-by-upstream-bun-root-guard; zero-tests-executed",
+  "corrected_package_unit_tests": {
+    "passed": 5,
+    "failed": 0,
+    "assertions": 21
+  },
+  "full_upstream_typecheck": "not-run",
+  "full_upstream_regression_suite": "not-run"
+}

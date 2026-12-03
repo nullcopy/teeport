@@ -1,0 +1,262 @@
+--- a/packages/core/src/config/normalize.ts
++++ b/packages/core/src/config/normalize.ts
+@@ -67,0 +68,5 @@
++  if (own(input, "model_reexecution")) {
++    const value = decodeEncoded(Info.fields.model_reexecution, input.model_reexecution, ["model_reexecution"], diagnostics)
++    // An invalid safety control must not disappear and enable the default retry policy.
++    encoded.model_reexecution = value ?? "never"
++  }
+--- a/packages/core/src/generate.ts
++++ b/packages/core/src/generate.ts
+@@ -29,0 +30,2 @@
++import { Config } from "./config.js"
++import { ModelReexecution } from "./model-reexecution.js"
+@@ -140,0 +143 @@
++    const config = yield* Config.Service
+@@ -145,0 +149 @@
++      const reexecution = yield* ModelReexecution.allowed(config)
+@@ -162 +166 @@
+-          ModelRetry.retryOneShot,
++          (effect) => ModelRetry.retryOneShot(effect, reexecution),
+@@ -187,0 +192 @@
++      const reexecution = yield* ModelReexecution.allowed(config)
+@@ -204 +209 @@
+-          ModelRetry.retryOneShot,
++          (effect) => ModelRetry.retryOneShot(effect, reexecution),
+@@ -228,0 +234 @@
++      const reexecution = yield* ModelReexecution.allowed(config)
+@@ -245 +251 @@
+-          ModelRetry.retryOneShot,
++          (effect) => ModelRetry.retryOneShot(effect, reexecution),
+@@ -389 +395 @@
+-  deps: [ModelResolver.node, Model.node, aiClient, requestExecutor],
++  deps: [ModelResolver.node, Model.node, aiClient, requestExecutor, Config.node],
+--- /dev/null
++++ b/packages/core/src/model-reexecution.ts
+@@ -0,0 +1,8 @@
++export * as ModelReexecution from "./model-reexecution.js"
++
++import { Effect } from "effect"
++import { Config } from "./config.js"
++
++/** Read once per logical operation; a reload must not enable a failed operation's retry. */
++export const allowed = (config: Config.Interface) =>
++  config.entries().pipe(Effect.map((entries) => Config.latest(entries, "model_reexecution") !== "never"))
+--- a/packages/core/src/model-retry.ts
++++ b/packages/core/src/model-retry.ts
+@@ -8,0 +9 @@
++  readonly reexecution?: boolean
+@@ -73,0 +75 @@
++      if (input.reexecution === false) return undefined
+@@ -92 +94 @@
+-export const retry = <A, R>(effect: Effect.Effect<A, AIError, R>) =>
++export const retry = <A, R>(effect: Effect.Effect<A, AIError, R>, reexecution = true) =>
+@@ -98 +100 @@
+-      const decision = yield* decide({ cause: result.failure, retry: isRetryable(result.failure) })
++      const decision = yield* decide({ cause: result.failure, retry: isRetryable(result.failure), reexecution })
+@@ -121 +123 @@
+-export const retryOneShot = <A, R>(effect: Effect.Effect<A, AIError, R>) =>
++export const retryOneShot = <A, R>(effect: Effect.Effect<A, AIError, R>, reexecution = true) =>
+@@ -128 +130 @@
+-      const decision = yield* decide({ cause: result.failure, retry: notRun(result.failure) })
++      const decision = yield* decide({ cause: result.failure, retry: notRun(result.failure), reexecution })
+--- a/packages/core/src/session/compaction.ts
++++ b/packages/core/src/session/compaction.ts
+@@ -1,0 +2,2 @@
++import { Config } from "../config.js"
++import { ModelReexecution } from "../model-reexecution.js"
+@@ -258,0 +261 @@
++    const config = yield* Config.Service
+@@ -666 +669,2 @@
+-      const policy = yield* SessionRunnerRetry.policy(context.session.id)
++      const reexecution = yield* ModelReexecution.allowed(config)
++      const policy = yield* SessionRunnerRetry.policy(context.session.id, reexecution)
+@@ -704,0 +709 @@
++        if (!reexecution) return yield* Effect.fail<Failure>({ error })
+@@ -1003,0 +1009 @@
++    Config.node,
+--- a/packages/core/src/session/generate.ts
++++ b/packages/core/src/session/generate.ts
+@@ -23,0 +24,2 @@
++import { Config } from "../config.js"
++import { ModelReexecution } from "../model-reexecution.js"
+@@ -64,0 +67 @@
++    const reexecution = yield* ModelReexecution.allowed(yield* Config.Service)
+@@ -125 +128 @@
+-    const send = llm.generate(prepared.prepared.request, prepared.prepared.options).pipe(ModelRetry.retry)
++    const send = ModelRetry.retry(llm.generate(prepared.prepared.request, prepared.prepared.options), reexecution)
+@@ -128 +131 @@
+-    const response = yield* input.output === undefined
++    const response = yield* input.output === undefined || !reexecution
+@@ -144 +147 @@
+-              .pipe(ModelRetry.retry),
++              .pipe((effect) => ModelRetry.retry(effect, reexecution)),
+--- a/packages/core/src/session/runner/llm.ts
++++ b/packages/core/src/session/runner/llm.ts
+@@ -41,0 +42,2 @@
++import { Config } from "../../config.js"
++import { ModelReexecution } from "../../model-reexecution.js"
+@@ -51,0 +54 @@
++    const config = yield* Config.Service
+@@ -246 +249,2 @@
+-      const retry = yield* SessionRunnerRetry.make(bus, sessionID)
++      const reexecution = yield* ModelReexecution.allowed(config)
++      const retry = yield* SessionRunnerRetry.make(bus, sessionID, reexecution)
+@@ -248,2 +252,2 @@
+-      let recoverOverflow = true
+-      let recoverContinuation = true
++      let recoverOverflow = reexecution
++      let recoverContinuation = reexecution
+@@ -357,0 +362,4 @@
++            if (!reexecution)
++              return yield* new StepFailedError({
++                error: { type: "output-limit", message: "Response truncated; automatic reexecution is disabled" },
++              })
+@@ -483,0 +492 @@
++    Config.node,
+--- a/packages/core/src/session/runner/retry.ts
++++ b/packages/core/src/session/runner/retry.ts
+@@ -32 +32 @@
+-export const policy = (sessionID: SessionSchema.ID) =>
++export const policy = (sessionID: SessionSchema.ID, reexecution = true) =>
+@@ -36,0 +37 @@
++        if (!reexecution) return { retry: false as const }
+@@ -57 +58 @@
+-export const make = (bus: Bus.Interface, sessionID: SessionSchema.ID) =>
++export const make = (bus: Bus.Interface, sessionID: SessionSchema.ID, reexecution = true) =>
+@@ -59 +60 @@
+-    const decide = yield* policy(sessionID)
++    const decide = yield* policy(sessionID, reexecution)
+--- a/packages/core/src/session/title.ts
++++ b/packages/core/src/session/title.ts
+@@ -19,0 +20,2 @@
++import { Config } from "../config.js"
++import { ModelReexecution } from "../model-reexecution.js"
+@@ -54,0 +57 @@
++    const config = yield* Config.Service
+@@ -121,0 +125 @@
++      const reexecution = yield* ModelReexecution.allowed(config)
+@@ -154 +158 @@
+-        (selection.primary && !isDeepStrictEqual(selection.selected.ref, selection.primary.ref)
++        (reexecution && selection.primary && !isDeepStrictEqual(selection.selected.ref, selection.primary.ref)
+@@ -179 +183 @@
+-  deps: [Bus.node, aiClient, SessionContext.node, SessionStore.node, Database.node],
++  deps: [Bus.node, aiClient, SessionContext.node, SessionStore.node, Database.node, Config.node],
+--- /dev/null
++++ b/packages/core/test/model-reexecution.test.ts
+@@ -0,0 +1,78 @@
++import { expect, test } from "bun:test"
++import { AIError, HttpContext, ProviderInternalError, TransportError } from "@opencode/ai/effect"
++import { Effect, Option, Schema } from "effect"
++import { Info } from "@opencode/schema/config"
++import { Config } from "../src/config.js"
++import { ModelReexecution } from "../src/model-reexecution.js"
++import { ModelRetry } from "../src/model-retry.js"
++import { SessionRunnerRetry } from "../src/session/runner/retry.js"
++import { SessionSchema } from "../src/session/schema.js"
++import { toSessionError } from "../src/session/to-session-error.js"
++import { Agent } from "@opencode/schema/agent"
++import { Model } from "@opencode/schema/model"
++import { Provider } from "@opencode/schema/provider"
++
++test("model reexecution has a typed enum and invalid normalization denies reexecution", () => {
++  for (const value of [false, 0, "Never", null]) {
++    expect(Schema.decodeUnknownOption(Info)({ model_reexecution: value })._tag).toBe("None")
++    const parsed = Config.parseInline(JSON.stringify({ model_reexecution: value }))
++    expect(Option.getOrThrow(parsed).info.model_reexecution).toBe("never")
++  }
++  expect(Option.getOrThrow(Config.parseInline('{"model_reexecution":"never"}')).info.model_reexecution).toBe("never")
++})
++
++test("policy is resolved per operation and later config changes cannot revive its retry", async () => {
++  let entries = [Option.getOrThrow(Config.parseInline('{"model_reexecution":"never"}'))]
++  const config = { entries: () => Effect.succeed(entries) } as Config.Interface
++  const allowed = await Effect.runPromise(ModelReexecution.allowed(config))
++  expect(allowed).toBe(false)
++  entries = [Option.getOrThrow(Config.parseInline('{"model_reexecution":"automatic"}'))]
++  expect(await Effect.runPromise(ModelReexecution.allowed(config))).toBe(true)
++  expect(allowed).toBe(false)
++})
++
++const failures = [
++  new AIError({ reason: new TransportError({ message: "synthetic", transport: "http",
++    operation: "request", code: "Timeout" }) }),
++  new AIError({ reason: new TransportError({ message: "synthetic", transport: "http",
++    operation: "read", code: "ECONNRESET" }) }),
++  new AIError({ reason: new ProviderInternalError({ message: "synthetic",
++    http: new HttpContext({ url: "http://127.0.0.1", status: 503, headers: { "x-should-retry": "true" } }) }) }),
++]
++
++test("never dominates retry hints and both buffered retry wrappers without consuming a delay", async () => {
++  for (const failure of failures) {
++    for (const retry of [ModelRetry.retry, ModelRetry.retryOneShot]) {
++      let calls = 0
++      await Effect.runPromise(retry(Effect.suspend(() => {
++        calls++
++        return Effect.fail(failure)
++      }), false).pipe(Effect.flip))
++      expect(calls).toBe(1)
++    }
++  }
++})
++
++test("a session retry hook cannot override never", async () => {
++  let hooks = 0
++  const failure = failures[0]
++  const decision = await Effect.runPromise(Effect.gen(function* () {
++    const decide = yield* SessionRunnerRetry.policy(SessionSchema.ID.make("ses_synthetic"), false)
++    return yield* decide({
++      cause: failure, error: toSessionError(failure), retry: true,
++      agent: Agent.ID.make("build"),
++      model: Model.Ref.make({ providerID: Provider.ID.make("synthetic"), id: Model.ID.make("synthetic") }),
++      hook: (event) => Effect.sync(() => { hooks++; event.decision = { retry: true, delay: 0 } }),
++    })
++  }))
++  expect(decision.retry).toBe(false)
++  expect(hooks).toBe(0)
++})
++
++test("default retry behavior remains enabled", async () => {
++  const decision = await Effect.runPromise(Effect.gen(function* () {
++    const decide = yield* ModelRetry.policy
++    return yield* decide({ cause: failures[0], retry: true })
++  }))
++  expect(decision?.retry).toBe(true)
++})
+--- a/packages/schema/src/config.ts
++++ b/packages/schema/src/config.ts
+@@ -118,0 +119,4 @@
++  model_reexecution: Schema.Literals(["automatic", "never"]).pipe(optional).annotate({
++    description:
++      "Whether OpenCode may automatically repeat a model operation after failure, including retries and model or request fallbacks (default: automatic). Never does not deduplicate new requests or guarantee remote cancellation.",
++  }),
+--- a/services/site/src/docs/content/config.mdx
++++ b/services/site/src/docs/content/config.mdx
+@@ -416,0 +417,27 @@
++
++### Model reexecution
++
++`model_reexecution` controls automatic retries and fallbacks for model operations.
++The default is `"automatic"`. Set `"never"` when repeating an ambiguously
++accepted request is unsafe or could incur unwanted generation costs:
++
++```json
++{
++  "$schema": "https://opencode.ai/config.json",
++  "model_reexecution": "never"
++}
++```
++
++`"never"` suppresses session retries, full-request recovery, output-limit
++continuations, buffered-generation retries and tool-choice fallback, compaction
++retries and shrinking fallbacks, title-model fallback, and one-shot generation
++retries. Manual, automatic and background compaction share the same control.
++Retry hooks cannot override `"never"`. The value is captured for each logical
++operation, so a configuration reload cannot enable that operation's retries.
++Invalid values produce a configuration diagnostic and normalize to `"never"`.
++
++Ordinary tool-result continuations and intentional new calls remain distinct
++operations. This setting does not deduplicate identical requests, prevent a
++caller from resubmitting a request, or promise remote cancellation or billing
++behavior. It governs OpenCode's retry and fallback decisions, not retries
++implemented inside an external provider package or plugin.

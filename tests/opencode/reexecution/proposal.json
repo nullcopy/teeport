@@ -1,0 +1,59 @@
+{
+  "base_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "dependency_tree_sha256": "b8b0647507c7e96aa18a0effc5696b9f4ca9bf727148cf36e4c1a5fe5e2bc7f8",
+  "baseline_runtime_nar_hash": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "proposal_runtime_nar_hash": "sha256-2G6OwLBNRcX7Be3HvBpyuavrb5XT9glEDH3UhebAehQ=",
+  "base_tree_sha256": "bfd105a47e46b68f8f209eced61d5ea810c81e8a9f883fc981b11395ee173546",
+  "proposal_tree_sha256": "05b965ec55e044865aa5870460fc4af33aebff758ee3c6ca65c5ec0f3375d1e6",
+  "patch_sha256": "c22f35e5e0d5e046112a43ed79c493f0d3c068444daf93d34a9817cdb31a18a2",
+  "changes": {
+    "packages/core/src/config/normalize.ts": {
+      "before": "0ff62f69879217d5d194708c0733f4292e46756b31d023b889de3908f88d9bcc",
+      "after": "2fe1fb81a43ed57e685d9162bceb27a97219a922aca51ff154d6ea8a05d0517e"
+    },
+    "packages/core/src/generate.ts": {
+      "before": "33dc2b1ffb0f431bef53732a9491b90fe9bf1f248c7db8de2b1284bed2e1f999",
+      "after": "0cfca532dfa2b67219bf3616888107db206c7eb9bfbbf7fb923ea4186593cf4e"
+    },
+    "packages/core/src/model-reexecution.ts": {
+      "before": null,
+      "after": "380e1875fbc18073aa89a841a5bb639b8f9ed0a3df31848ae18b10be943db23c"
+    },
+    "packages/core/src/model-retry.ts": {
+      "before": "d0a21e28a02dc7db8ec13a2519a4aebdd5b7003688ffa7cd4fd25f56fc8ebd3c",
+      "after": "54129e2945f6c9d6392957298dd6f6f0ca1503286af91036a84611aff029d905"
+    },
+    "packages/core/src/session/compaction.ts": {
+      "before": "e8f9e293d13f225203faeff4df8a633eb80b8397446bcee85b60b116dc16fe23",
+      "after": "e57042bd1446565ef5859e6bdfdcd8b861a38c08d4b0664bf7ba079978a6bf14"
+    },
+    "packages/core/src/session/generate.ts": {
+      "before": "c26f4f79e9014a102f6f08ad2e5764bca9388d0e4c1388e8644bc2bfaa741e51",
+      "after": "a7e466ff4922bca247956e96f23327d80134573137d52842af035e09bb97eedd"
+    },
+    "packages/core/src/session/runner/llm.ts": {
+      "before": "ef82a4f89cdd55ad44a53ab857bc055823daa03b93d0c9bc8ccbd48457c2102c",
+      "after": "1c0b10ced472770859d9bd94dca61185a6dadd47e98518dfffb65871f473418e"
+    },
+    "packages/core/src/session/runner/retry.ts": {
+      "before": "7d810092f26a00672b41b6279227a81ab58785dec0d5d031b4de5d68532f8df6",
+      "after": "9dd32330ffd74451707cb270b956b2dfb5d8e968f18367a07f4234d0251762e4"
+    },
+    "packages/core/src/session/title.ts": {
+      "before": "c76edacb05b71e6bebd474cbf8d650c4e10b3617df16cf0ca6bf14baeaa03c80",
+      "after": "6d5af374cef4853ff3bb1a18006834ae2a10f758f3d11be6b3c3d80297aaaa97"
+    },
+    "packages/core/test/model-reexecution.test.ts": {
+      "before": null,
+      "after": "c12e4f24ad40c41e8c064f12759fe60521734b1f53e4968be7ae4202bc7d6442"
+    },
+    "packages/schema/src/config.ts": {
+      "before": "39e49268e4107fffec8c12949b7b2a9445f006206ae5a29f8aa1a7ca73ee0558",
+      "after": "a0f08a217861c90eab3021c5085154218cc73ccfdf24d799cf6e34aaa3e56178"
+    },
+    "services/site/src/docs/content/config.mdx": {
+      "before": "f4a80a454ce0c9035976144a1e1514c354b285979bec3b3d8a25f62b5ff733ee",
+      "after": "435ea804515653ccd31584db2e70a64655c18c556952d144a4bec0958021702f"
+    }
+  }
+}

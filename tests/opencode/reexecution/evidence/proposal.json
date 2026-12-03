@@ -1,0 +1,201 @@
+{
+  "schema": "teeport.opencode.reexecution.v1",
+  "candidate": true,
+  "release_qualified": false,
+  "completed": true,
+  "title_observation_ms": 5000,
+  "denied_destinations": 6,
+  "rows": [
+    {
+      "path": "session",
+      "fault": "header-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "session",
+      "fault": "body-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "session",
+      "fault": "disconnect",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "session",
+      "fault": "incomplete-stream",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "session",
+      "fault": "replay-failure",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "buffered",
+      "fault": "header-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "buffered",
+      "fault": "body-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "buffered",
+      "fault": "disconnect",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "buffered",
+      "fault": "incomplete-stream",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "buffered",
+      "fault": "replay-failure",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "manual",
+      "fault": "header-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "manual",
+      "fault": "body-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "manual",
+      "fault": "disconnect",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "manual",
+      "fault": "incomplete-stream",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "manual",
+      "fault": "replay-failure",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "automatic",
+      "fault": "header-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "automatic",
+      "fault": "body-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "automatic",
+      "fault": "disconnect",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "automatic",
+      "fault": "incomplete-stream",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "automatic",
+      "fault": "replay-failure",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "background",
+      "fault": "header-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "background",
+      "fault": "body-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "background",
+      "fault": "disconnect",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "background",
+      "fault": "incomplete-stream",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "background",
+      "fault": "replay-failure",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "title",
+      "fault": "header-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "title",
+      "fault": "body-timeout",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "title",
+      "fault": "disconnect",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "title",
+      "fault": "incomplete-stream",
+      "dispatches": 1,
+      "failed": true
+    },
+    {
+      "path": "title",
+      "fault": "replay-failure",
+      "dispatches": 1,
+      "failed": true
+    }
+  ],
+  "intentional": [
+    {
+      "dispatches": 1,
+      "identical_body": true
+    },
+    {
+      "dispatches": 1,
+      "identical_body": true
+    }
+  ],
+  "failure": null
+}

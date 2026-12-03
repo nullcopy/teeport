@@ -1,0 +1,18 @@
+{
+  "logical_fault_cases": 30,
+  "fault_dispatches": 30,
+  "intentional_new_operations": 2,
+  "intentional_dispatches": 2,
+  "source_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "modified_proposal": true,
+  "source_tree_sha256": "05b965ec55e044865aa5870460fc4af33aebff758ee3c6ca65c5ec0f3375d1e6",
+  "dependency_tree_sha256": "b8b0647507c7e96aa18a0effc5696b9f4ca9bf727148cf36e4c1a5fe5e2bc7f8",
+  "sdk_fixture_sha256": "9622cd731a7c8ab7a6174098d20792b6a82174de49102ec7ff2af9bbc448e0b2",
+  "runner_sha256": "7f2b513cc48e0634d1cd6a78257c44fed297be46ca52282b4d6d522abf593e21",
+  "oracle_sha256": "d7a1a5b08796feeb17f820ba821fec74b7c312b5ba784a1fce1b308ebb724dbe",
+  "report_sha256": "60003adcc0a1c05f3ca36147386f7c4e7aa0db516cd7e3723c7b189ccaf0b4e8",
+  "release_qualified": false,
+  "exit_code": 0,
+  "stdout_bytes": 0,
+  "stderr_bytes": 4640
+}
