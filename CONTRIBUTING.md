@@ -1,5 +1,7 @@
 # Contributing
 
+This guide applies to human and automated contributors.
+
 Teeport has offline-tested components, not a deployable service.
 Read the [design index](docs/design/README.md)
 and [requirements](docs/design/requirements.md) before an implementation task.
@@ -8,32 +10,75 @@ Normative specifications describe the target, not currently verified software.
 See the [implementation roadmap](docs/design/execution.md) for dependencies and
 the [acceptance rubric](docs/design/acceptance.md) for grading.
 
+## Working on a change
+
+- Read the relevant design specifications and component README before editing.
+  Keep protocol handling, attestation verification, policy, and conversation
+  translation separate.
+- Inspect the working tree before making changes. Preserve unrelated work and
+  keep edits within the assigned scope.
+- Keep changes in atomic, logically coherent commits. Include relevant tests
+  and documentation with the behavior they describe.
+- Run the applicable offline checks below and the affected component's tests.
+  Report exact commands, outcomes, skipped checks, and blockers. Passing
+  component tests is not runtime acceptance or permission to claim deployability.
+- Do not use credentials, real conversations, or live inference for routine
+  development. Live evaluation needs a separately authorized scope and budget.
+
 ## Documentation checks
 
-Python 3.11 or newer is sufficient; no third-party packages are required:
+Run these from the repository root. Python 3.11 or newer is sufficient;
+no third-party packages are required:
 
 ```sh
 python3 scripts/check_docs.py
+python3 scripts/check_dependencies.py
+python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s tests/licenses -p 'test_*.py'
 git diff --check
 ```
 
-With Nix, a pinned environment can supply Python:
+On `x86_64-linux`, the pinned Nix development environment supplies Python
+and the Rust toolchain. Prefix any Python command above as follows:
 
 ```sh
-nix shell github:NixOS/nixpkgs/1ec21f6ee4970c41e0824c539c52a50e91fab898#python3 \
+nix develop --offline --no-update-lock-file \
   --command python3 scripts/check_docs.py
 ```
 
-The checker validates required documents, local Markdown links/anchors,
+Offline Nix commands require the pinned inputs and build dependencies to be
+available locally. Missing inputs are a check blocker, not a reason to update
+lockfiles or silently use different dependencies.
+
+The documentation checker validates required documents, local Markdown links/anchors,
 JSON/JSONC/TOML examples, root TOML syntax, and exact requirement-to-rubric
 coverage. It does not validate runtime behavior, OpenCode schema compatibility,
 Nix evaluation, remote links, or the security of a design. Those need the
 specified independent reviews and implementation tests.
 
+The dependency checker validates direct Cargo pins and lock source/checksum
+identities. It does not establish toolchain compatibility, advisory clearance,
+or verifier correctness. Dependency changes must follow the
+[dependency manifest](docs/design/dependencies.md) and retain reviewed pins.
+
 Use valid complete configuration examples in `json`, `jsonc`, and `toml`
 fences. Use `text` for deliberately incomplete grammar or pseudocode.
 Requirement and acceptance tables use one first-column row per stable ID.
+
+## Component checks
+
+Use the affected component's README and the
+[verification specification](docs/design/verification.md) to select tests.
+The flake's named `checks.x86_64-linux` outputs define pinned offline checks,
+including component, sandbox, fixture, and dependency checks. For example:
+
+```sh
+nix build --offline --no-update-lock-file .#checks.x86_64-linux.documentation
+```
+
+Run additional affected checks for implementation changes. A documentation or
+pin check does not substitute for behavioral, containment, or independent
+acceptance evidence.
 
 ## Implementation constraints
 
@@ -42,8 +87,9 @@ persist or log credentials, conversation content, decrypted outputs, or
 upstream error bodies. Fixtures and public evidence use synthetic data and
 sanitized summaries.
 
-Required admission checks fail before inference. No diagnostic result can
-authorize inference, and no protocol failure may trigger a plaintext fallback.
+Required attestation and admission checks fail closed before inference. No
+diagnostic result can authorize inference, and no protocol failure may trigger
+a plaintext fallback.
 Legacy Venice E2EE assumes Venice does not actively tamper with traffic.
 
 Live evaluation is separately budgeted and uses predefined synthetic workflows.
