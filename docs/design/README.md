@@ -4,6 +4,9 @@
 qualification are separate.** See [qualification](../qualification/phase2.md)
 for observed results and [acceptance](acceptance.md) for status criteria.
 The limited-assurance operating contract does not approve a live route.
+An initial daemon/CLI and test-only encrypted socket backend exist; their
+compile/unit evidence is separate from pending production and SDK integration
+qualification.
 
 ## Read in this order
 

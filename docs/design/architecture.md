@@ -3,6 +3,10 @@
 This document specifies the architecture contract.
 [Requirements](requirements.md) define mandatory behavior;
 [qualification](../qualification/phase2.md) records implementation evidence.
+The initial daemon/CLI and test-only encrypted socket backend exist at the
+canonical service checkpoint. Production deployability, verifier isolation,
+real-route admission and completed SDK-to-daemon encrypted integration are not
+approved by the initial compile/unit-test evidence.
 
 ## Trust boundary and data flow
 

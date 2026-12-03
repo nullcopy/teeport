@@ -70,6 +70,12 @@ including the daemon implementation at
 This records an interface, not a passing package, VM, live-admission or deployment
 result:
 
+The initial daemon/CLI has compile and unit-test evidence and an actual
+test-only encrypted socket backend. Its existence is not a production
+deployability or isolation approval. Actual SDK-to-daemon encrypted integration
+has not been executed at this checkpoint; the initial service record does not
+certify a usable route.
+
 - Inline `[runtime]` contains `schema_version`, `artifacts`, `schema_launcher`,
   `schema_worker`, `images`; each public artifact has exact path/hash pins.
 - CPU/boot/signed-GPU verification is in-process, bound to the immutable running
@@ -85,6 +91,20 @@ result:
 
 Candidate-specific packaging, containment, provider-shape compatibility and
 usable real approval inputs must be reconciled before any ready-for-use verdict.
+
+### SDK integration execution status
+
+| Check | Recorded result | Qualification boundary |
+| --- | --- | --- |
+| Initial three VM checks | PASS, scoped component executions | Not a completed actual SDK-to-daemon encrypted integration |
+| Fourth native-decoder audit | FAIL: cold import exceeds the unchanged ten-second audit bound | Retain the failure; no downstream success is inferred |
+| Bundled exact native-decoder equivalence | Corpus covers 71 original bodies and 284 mutations | Corpus/equivalence work does not establish a passing new integrated execution |
+| New five-stage sequence | PENDING | No passing sequence or SDK-to-daemon claim until candidate-specific stages and artifacts complete |
+
+The decoder is bundled under the same ten-second budget, not given a longer
+deadline to hide the failed cold import. Prior scoped passes and the timeout
+remain separate from the pending sequence. No SDK compatibility result is
+live model/tool compliance or authenticated route qualification.
 
 ## Offline lifetime and slice boundary
 
