@@ -169,6 +169,9 @@ pub struct Config {
     pub policy_sha256: PolicyDigest,
     #[serde(default = "default_floor_path")]
     pub policy_epoch_floor_file: PathBuf,
+    /// Optional, exact-byte pinned public runtime artifact inventory.
+    #[serde(default)]
+    pub runtime: Option<RuntimeReference>,
     #[serde(default)]
     pub clock_health: ClockHealthSource,
     #[serde(default)]
@@ -179,6 +182,13 @@ pub struct Config {
     pub memory_budget_bytes: u64,
     #[serde(default = "default_headroom")]
     pub memory_headroom_bytes: u64,
+}
+
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimeReference {
+    pub file: PathBuf,
+    pub sha256: PolicyDigest,
 }
 
 impl fmt::Debug for Config {
@@ -260,6 +270,9 @@ impl Config {
         self.listeners()?;
         validate_path(&self.policy_file)?;
         validate_path(&self.policy_epoch_floor_file)?;
+        if let Some(runtime) = &self.runtime {
+            validate_path(&runtime.file)?;
+        }
         self.limits
             .validate_memory(self.memory_budget_bytes, self.memory_headroom_bytes)?;
         if self.routes.len() > MAX_CONFIG_ROUTES {

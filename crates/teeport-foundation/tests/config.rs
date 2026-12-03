@@ -45,6 +45,28 @@ fn minimal_configuration_has_finite_defaults_and_no_routes() {
 }
 
 #[test]
+fn runtime_inventory_is_optional_exactly_pinned_public_data_not_secret_substitution() {
+    assert!(Config::parse(BASE.as_bytes()).unwrap().runtime.is_none());
+    let valid = format!(
+        "[runtime]\nfile = \"/nix/store/fixture/runtime.json\"\nsha256 = \"{}\"\n",
+        "1".repeat(64)
+    );
+    let config = parse_suffix(&valid).unwrap();
+    assert_eq!(
+        config.runtime.unwrap().file.to_str(),
+        Some("/nix/store/fixture/runtime.json")
+    );
+    for suffix in [
+        "[runtime]\nfile = \"/public\"",
+        "[runtime]\nfile = \"relative\"\nsha256 = \"1111111111111111111111111111111111111111111111111111111111111111\"",
+        "[runtime]\nfile = \"/public\"\nsha256 = \"0000000000000000000000000000000000000000000000000000000000000000\"",
+    ] {
+        assert!(parse_suffix(suffix).is_err());
+    }
+    assert!(parse_suffix(&format!("{valid}key_file = \"/secret\"\n")).is_err());
+}
+
+#[test]
 fn every_documented_limit_matches_its_default_and_rejects_zero_except_queue() {
     let fixture = include_str!("fixtures/default-limits.toml");
     let limits: Limits = toml::from_str(fixture).unwrap();
