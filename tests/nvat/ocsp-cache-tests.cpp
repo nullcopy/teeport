@@ -47,7 +47,9 @@ static Ptr<EVP_PKEY> key(const char* name) {
     require(bool(result)); return result;
 }
 static void extension(X509* cert, int nid, const char* value) {
-    Ptr<X509_EXTENSION> ext(X509V3_EXT_conf_nid(nullptr, nullptr, nid, value));
+    X509V3_CTX context;
+    X509V3_set_ctx(&context, cert, cert, nullptr, nullptr, 0);
+    Ptr<X509_EXTENSION> ext(X509V3_EXT_conf_nid(nullptr, &context, nid, value));
     require(ext && X509_add_ext(cert, ext.get(), -1) == 1);
 }
 static Ptr<X509> certificate(EVP_PKEY* public_key, X509* issuer, EVP_PKEY* signing_key,
@@ -67,6 +69,7 @@ static Ptr<X509> certificate(EVP_PKEY* public_key, X509* issuer, EVP_PKEY* signi
     extension(cert.get(), NID_basic_constraints, ca ? "critical,CA:TRUE" : "critical,CA:FALSE");
     extension(cert.get(), NID_key_usage, ca ? "critical,keyCertSign,cRLSign,digitalSignature" :
         std::string(role) == "badku" ? "critical,keyEncipherment" : "critical,digitalSignature");
+    extension(cert.get(), NID_subject_key_identifier, "hash");
     if (std::string(role) == "responder" || std::string(role) == "badku")
         extension(cert.get(), NID_ext_key_usage, "OCSPSigning");
     if (nocheck && !ca) extension(cert.get(), NID_id_pkix_OCSP_noCheck, "ignored");
@@ -168,8 +171,10 @@ struct Fixture {
             now-1, now+29};
     }
     bool run(const oc::Cache::TestPair& pair, oc::Operation op, const std::vector<std::string>& roots,
-        oc::Failure* reason = nullptr) {
-        auto cache = oc::Cache::for_tests(op, {pair}, roots);
+        oc::Failure* reason = nullptr, const std::string& crl = "") {
+        std::vector<std::pair<std::string, std::string>> proofs;
+        if (!crl.empty()) proofs.emplace_back(digest(der(issuer.get(), i2d_X509)), crl);
+        auto cache = oc::Cache::for_tests(op, {pair}, roots, proofs);
         Ptr<STACK_OF(X509)> intermediates(sk_X509_new_null());
         Ptr<X509_STORE> sdk_store(X509_STORE_new());
         // SDK trust is deliberately attacker-controlled and must not be inherited.
@@ -190,6 +195,40 @@ struct Fixture {
         return true;
     }
     bool run(const oc::Cache::TestPair& p) { return run(p, operation(), {pem(root.get())}); }
+    std::string crl(X509* revoked = nullptr, int start = -10, int end = 1000,
+        X509* signer = nullptr, EVP_PKEY* signing_key = nullptr, bool scoped = false) {
+        if (!signer) signer = issuer.get();
+        if (!signing_key) signing_key = issuer_key.get();
+        std::unique_ptr<X509_CRL, decltype(&X509_CRL_free)> result(X509_CRL_new(), X509_CRL_free);
+        std::unique_ptr<ASN1_TIME, decltype(&ASN1_TIME_free)> from(
+            ASN1_TIME_set(nullptr, now+start), ASN1_TIME_free);
+        std::unique_ptr<ASN1_TIME, decltype(&ASN1_TIME_free)> until(
+            ASN1_TIME_set(nullptr, now+end), ASN1_TIME_free);
+        require(result && from && until && X509_CRL_set_version(result.get(), 1) == 1 &&
+            X509_CRL_set_issuer_name(result.get(), X509_get_subject_name(signer)) == 1 &&
+            X509_CRL_set1_lastUpdate(result.get(), from.get()) == 1 &&
+            X509_CRL_set1_nextUpdate(result.get(), until.get()) == 1);
+        X509V3_CTX context;
+        X509V3_set_ctx(&context, signer, nullptr, nullptr, result.get(), 0);
+        Ptr<X509_EXTENSION> authority(X509V3_EXT_conf_nid(nullptr, &context,
+            NID_authority_key_identifier, "keyid:always"));
+        require(authority && X509_CRL_add_ext(result.get(), authority.get(), -1) == 1);
+        if (scoped) {
+            Ptr<X509_EXTENSION> scope(X509V3_EXT_conf_nid(nullptr, &context,
+                NID_issuing_distribution_point, "critical,onlyuser:TRUE"));
+            require(scope && X509_CRL_add_ext(result.get(), scope.get(), -1) == 1);
+        }
+        if (revoked) {
+            auto* entry = X509_REVOKED_new();
+            require(entry &&
+                X509_REVOKED_set_serialNumber(entry, X509_get_serialNumber(revoked)) == 1 &&
+                X509_REVOKED_set_revocationDate(entry, from.get()) == 1 &&
+                X509_CRL_add0_revoked(result.get(), entry) == 1);
+        }
+        require(X509_CRL_sort(result.get()) == 1 &&
+            X509_CRL_sign(result.get(), signing_key, EVP_sha384()) > 0);
+        return der(result.get(), i2d_X509_CRL);
+    }
 };
 int main(int argc, char** argv) {
     try {
@@ -276,6 +315,21 @@ int main(int argc, char** argv) {
         check(!f.run(f.pair({}, badku.get(), f.leaf_key.get())), "missing digitalSignature");
         auto nonocheck = certificate(f.leaf_key.get(), f.issuer.get(), f.issuer_key.get(), 12, "responder", f.now-1000, f.now+1000, false);
         check(!f.run(f.pair({}, nonocheck.get(), f.leaf_key.get())), "missing responder nocheck");
+        const auto delegated = f.pair({}, nonocheck.get(), f.leaf_key.get());
+        const auto crl = f.crl();
+        auto with_crl = [&](const std::string& proof) {
+            return f.run(delegated, f.operation(), {pem(f.root.get())}, nullptr, proof);
+        };
+        check(with_crl(crl), "delegated responder applicable signed complete CRL");
+        check(!with_crl(f.crl(nonocheck.get())), "revoked responder CRL");
+        check(!with_crl(f.crl(nullptr, -10, 180)), "CRL whole-lease equality");
+        check(!with_crl(f.crl(nullptr, 31, 1000)), "CRL uncertainty notBefore");
+        check(!with_crl(f.crl(nullptr, -3601, 1000)), "stale CRL");
+        check(!with_crl(f.crl(nullptr, -10, 1000, f.root.get(), f.root_key.get())), "CRL wrong issuer");
+        check(!with_crl(f.crl(nullptr, -10, 1000, nullptr, f.root_key.get())), "CRL wrong signing key");
+        check(!with_crl(f.crl(nullptr, -10, 1000, nullptr, nullptr, true)), "unsupported scoped CRL");
+        check(!with_crl(crl + '\0'), "CRL trailing bytes");
+        check(!with_crl(crl.substr(0, crl.size()/2)), "truncated CRL");
         auto expired = certificate(f.leaf_key.get(), f.issuer.get(), f.issuer_key.get(), 13, "responder", f.now-1000, f.now+180);
         check(!f.run(f.pair({}, expired.get(), f.leaf_key.get())), "responder lease boundary");
         auto future = certificate(f.leaf_key.get(), f.issuer.get(), f.issuer_key.get(), 14, "responder", f.now+31, f.now+1000);

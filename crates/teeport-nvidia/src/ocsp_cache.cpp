@@ -240,12 +240,13 @@ Certs verify_path(X509* leaf, STACK_OF(X509)* untrusted, X509_STORE* roots,
     }
     return path;
 }
-void delegated_no_check(X509* signer) {
+bool delegated_no_check(X509* signer) {
     need((X509_get_extended_key_usage(signer) & XKU_OCSP_SIGN) &&
          (X509_get_extension_flags(signer) & EXFLAG_KUSAGE) &&
          (X509_get_key_usage(signer) & KU_DIGITAL_SIGNATURE), Failure::responder);
     const int position = X509_get_ext_by_NID(signer, NID_id_pkix_OCSP_noCheck, -1);
-    need(position >= 0 && X509_get_ext_by_NID(signer, NID_id_pkix_OCSP_noCheck, position) < 0,
+    if (position < 0) return false;
+    need(X509_get_ext_by_NID(signer, NID_id_pkix_OCSP_noCheck, position) < 0,
          Failure::responder);
     auto* extension = X509_get_ext(signer, position);
     need(extension && !X509_EXTENSION_get_critical(extension), Failure::responder);
@@ -257,12 +258,77 @@ void delegated_no_check(X509* signer) {
     need(decoded && cursor == begin + ASN1_STRING_length(data) &&
          encode(decoded.get(), i2d_ASN1_NULL) ==
              std::string(reinterpret_cast<const char*>(begin), ASN1_STRING_length(data)),
-         Failure::responder);
+          Failure::responder);
+    return true;
+}
+// Only a complete, directly issued, unscoped CRL is supported. Delta,
+// indirect and distribution-point-scoped CRLs require a separate appraisal.
+void responder_crl(const std::string& bytes, X509* signer, X509* issuer,
+                   const Operation& operation, int64_t& expires) {
+    const auto* begin = reinterpret_cast<const unsigned char*>(bytes.data());
+    const auto* cursor = begin;
+    Owned<X509_CRL, X509_CRL_free> crl(
+        d2i_X509_CRL(nullptr, &cursor, long(bytes.size())), X509_CRL_free);
+    need(crl && cursor == begin + bytes.size() &&
+         i2d_re_X509_CRL_tbs(crl.get(), nullptr) > 0 &&
+         encode(crl.get(), i2d_X509_CRL) == bytes, Failure::encoding);
+    need(X509_CRL_get_version(crl.get()) == 1 &&
+         X509_NAME_cmp(X509_CRL_get_issuer(crl.get()), X509_get_subject_name(issuer)) == 0 &&
+         X509_check_ca(issuer) > 0 &&
+         (X509_get_extension_flags(issuer) & EXFLAG_KUSAGE) &&
+         (X509_get_key_usage(issuer) & KU_CRL_SIGN), Failure::responder);
+    std::set<int> extensions;
+    for (int i = 0; i < X509_CRL_get_ext_count(crl.get()); ++i) {
+        auto* ext = X509_CRL_get_ext(crl.get(), i);
+        const int nid = OBJ_obj2nid(X509_EXTENSION_get_object(ext));
+        need(extensions.insert(nid).second &&
+             (nid == NID_authority_key_identifier || nid == NID_crl_number) &&
+             !X509_EXTENSION_get_critical(ext), Failure::responder);
+    }
+    int critical = -1;
+    Owned<AUTHORITY_KEYID, AUTHORITY_KEYID_free> authority(
+        static_cast<AUTHORITY_KEYID*>(X509_CRL_get_ext_d2i(
+            crl.get(), NID_authority_key_identifier, &critical, nullptr)),
+        AUTHORITY_KEYID_free);
+    need(authority && critical == 0 &&
+         X509_check_akid(issuer, authority.get()) == X509_V_OK, Failure::responder);
+    const ASN1_BIT_STRING* signature = nullptr;
+    const X509_ALGOR* algorithm = nullptr;
+    X509_CRL_get0_signature(crl.get(), &signature, &algorithm);
+    need(signature && algorithm &&
+         X509_ALGOR_cmp(algorithm, X509_CRL_get0_tbs_sigalg(crl.get())) == 0,
+         Failure::encoding);
+    Owned<EVP_PKEY, EVP_PKEY_free> key(X509_get_pubkey(issuer), EVP_PKEY_free);
+    // Security level 3 mirrors the certificate paths (no SHA1/weak signing key).
+    int mdnid = NID_undef, pknid = NID_undef;
+    need(OBJ_find_sigid_algs(X509_CRL_get_signature_nid(crl.get()), &mdnid, &pknid) == 1 &&
+         (mdnid == NID_sha256 || mdnid == NID_sha384 || mdnid == NID_sha512) &&
+         key && EVP_PKEY_security_bits(key.get()) >= 128 &&
+         X509_CRL_verify(crl.get(), key.get()) == 1, Failure::signature);
+    const auto start = timestamp(X509_CRL_get0_lastUpdate(crl.get()));
+    const auto end = timestamp(X509_CRL_get0_nextUpdate(crl.get()));
+    covers(operation, start, std::min(end, start + MAX_AGE));
+    expires = std::min({expires, end, start + MAX_AGE});
+    auto* revoked = X509_CRL_get_REVOKED(crl.get());
+    need(!revoked || sk_X509_REVOKED_num(revoked) <= 65536, Failure::resource);
+    for (int i = 0; revoked && i < sk_X509_REVOKED_num(revoked); ++i) {
+        auto* entry = sk_X509_REVOKED_value(revoked, i);
+        for (int j = 0; j < X509_REVOKED_get_ext_count(entry); ++j) {
+            auto* ext = X509_REVOKED_get_ext(entry, j);
+            const int nid = OBJ_obj2nid(X509_EXTENSION_get_object(ext));
+            need(!X509_EXTENSION_get_critical(ext) &&
+                 (nid == NID_crl_reason || nid == NID_invalidity_date), Failure::responder);
+        }
+    }
+    X509_REVOKED* entry = nullptr;
+    // removeFromCRL is not interpreted as good in this complete-CRL profile.
+    need(X509_CRL_get0_by_cert(crl.get(), &entry, signer) == 0 && !entry, Failure::status);
 }
 } // namespace
 
 struct Cache::Artifacts {
     std::map<std::string, Pair> pairs;
+    std::map<std::string, std::string> crls;
     std::string sha;
     size_t bytes = 0;
 };
@@ -271,6 +337,7 @@ struct Cache::Impl {
     std::string fingerprint;
     std::shared_ptr<const Artifacts> artifacts;
     std::map<std::string, Pair> pairs;
+    std::map<std::string, std::string> crls;
     std::vector<std::string> roots;
     mutable std::mutex mutex;
     Failure failure = Failure::none;
@@ -368,7 +435,12 @@ struct Cache::Impl {
              Failure::responder);
         auto signer_path = verify_path(signer, extra.get(), store.get(), operation, expires);
         if (X509_cmp(signer, issuer) != 0) {
-            delegated_no_check(signer);
+            if (!delegated_no_check(signer)) {
+                const auto& crls = artifacts ? artifacts->crls : this->crls;
+                const auto proof = crls.find(cert_hash(issuer));
+                need(proof != crls.end(), Failure::responder);
+                responder_crl(proof->second, signer, issuer, operation, expires);
+            }
             const int target_offset = path_size == 1 ? 0 : 1;
             need(sk_X509_num(signer_path.get()) == path_size - target_offset + 1,
                  Failure::responder);
@@ -438,8 +510,10 @@ std::shared_ptr<const Cache::Artifacts> Cache::prepare(const std::string& path,
         if (event == Json::parse_event_t::object_end) names.pop_back();
         return true;
     });
-    fields(manifest, {"schema", "pairs"});
-    need(manifest.at("schema") == "teeport.nvidia.ocsp-cache.v1" &&
+    const bool with_crls = manifest.at("schema") == "teeport.nvidia.ocsp-cache.v2";
+    if (with_crls) fields(manifest, {"schema", "pairs", "responder_crls"});
+    else fields(manifest, {"schema", "pairs"});
+    need((with_crls || manifest.at("schema") == "teeport.nvidia.ocsp-cache.v1") &&
          manifest.at("pairs").is_array() && manifest.at("pairs").size() <= 16, Failure::configuration);
     auto impl = std::unique_ptr<Impl>(new Impl);
     size_t read_budget = maximum - bytes.size(), pair_budget = read_budget;
@@ -457,10 +531,22 @@ std::shared_ptr<const Cache::Artifacts> Cache::prepare(const std::string& path,
         pair.response = artifact(record.at("response"), read_budget);
         impl->insert(std::move(pair), pair_budget, requests, responses, nonces);
     }
+    if (with_crls) {
+        const auto& crls = manifest.at("responder_crls");
+        need(crls.is_array() && crls.size() <= 16, Failure::configuration);
+        for (const auto& record : crls) {
+            fields(record, {"issuer_sha256", "crl"});
+            const auto issuer = string(record.at("issuer_sha256"), 64);
+            need(hash(issuer) &&
+                 impl->crls.emplace(issuer, artifact(record.at("crl"), read_budget)).second,
+                 Failure::configuration);
+        }
+    }
     auto artifacts = std::make_shared<Artifacts>();
     artifacts->sha = expected_sha;
     artifacts->bytes = maximum - read_budget;
     artifacts->pairs = std::move(impl->pairs);
+    artifacts->crls = std::move(impl->crls);
     return artifacts;
 }
 nv::Error Cache::get_ocsp_response(const nv::nv_unique_ptr<X509>& subject,
@@ -493,7 +579,8 @@ const std::string& Cache::operation_fingerprint() const { return impl_->fingerpr
 
 #ifdef TEEPORT_OCSP_CACHE_TESTING
 std::shared_ptr<Cache> Cache::for_tests(const Operation& operation,
-    const std::vector<TestPair>& pairs, const std::vector<std::string>& roots) {
+    const std::vector<TestPair>& pairs, const std::vector<std::string>& roots,
+    const std::vector<std::pair<std::string, std::string>>& issuer_crls) {
     validate_operation(operation);
     need(!roots.empty() && roots.size() <= 3 && pairs.size() <= 16, Failure::configuration);
     auto impl = std::unique_ptr<Impl>(new Impl);
@@ -508,6 +595,13 @@ std::shared_ptr<Cache> Cache::for_tests(const Operation& operation,
         impl->insert({pair.subject_sha256, pair.issuer_sha256, pair.nonce_sha256,
                       pair.request_der, pair.response_der, pair.acquired_lower, pair.acquired_upper},
                      budget, requests, responses, nonces);
+    }
+    need(issuer_crls.size() <= 16, Failure::resource);
+    for (const auto& record : issuer_crls) {
+        need(hash(record.first) && !record.second.empty() && record.second.size() <= budget &&
+             record.second.size() <= OBJECT_LIMIT &&
+             impl->crls.emplace(record.first, record.second).second, Failure::configuration);
+        budget -= record.second.size();
     }
     return std::shared_ptr<Cache>(new Cache(std::move(impl)));
 }
