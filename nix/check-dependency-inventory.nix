@@ -1,8 +1,31 @@
-{ pkgs, rustPlatform, src }:
+{
+  pkgs,
+  rustPlatform,
+  src,
+}:
 rustPlatform.buildRustPackage {
   pname = "teeport-dependency-inventory";
   version = "0.1.0";
-  inherit src;
+  src = pkgs.lib.cleanSourceWith {
+    inherit src;
+    filter =
+      path: _:
+      let
+        relative = pkgs.lib.removePrefix "${toString src}/" (toString path);
+        top = builtins.head (pkgs.lib.splitString "/" relative);
+      in
+      toString path == toString src
+      || builtins.elem top [
+        "Cargo.toml"
+        "Cargo.lock"
+        "rust-toolchain.toml"
+        ".cargo"
+        "crates"
+        "scripts"
+        "LICENSE"
+        "assets"
+      ];
+  };
   cargoLock = import ./cargo-lock.nix;
   nativeBuildInputs = [ pkgs.python3 ];
   strictDeps = true;

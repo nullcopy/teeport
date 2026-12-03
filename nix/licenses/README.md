@@ -7,9 +7,9 @@ relicensed under Teeport's AGPL-3.0-or-later declaration.
 
 ## Scope and provenance
 
-`manifest.json` pins 504 unique registry archives, the twelve native NVAT source
+`manifest.json` pins 506 unique registry archives, the twelve native NVAT source
 archives, and selected files from dstack commit
-`dad8326f89a76e60e5d4b61c424a3329c92f60e9`. Its 524 package records cover the
+`dad8326f89a76e60e5d4b61c424a3329c92f60e9`. Its 526 package records cover the
 Linux workspace all-feature normal/build/dev graph and the separately locked
 Regorus FFI graph. Features and the resolution fingerprints are retained.
 Local Teeport packages are not third-party packages.
@@ -19,18 +19,28 @@ inventory and records its exact lock digest in `receipt.json`. A standalone
 collector without `--inventory` records no candidate-lock binding.
 
 The root inventory at revision
-`062cca0e8b876aa0dc6852477b13298365a023bb` has 492 packages: 479 third-party
-and 13 local packages, including `teeport-nvidia-broker`. Its lock SHA-256 is
-`b7cdfc61fa238c87ddca01598df17fe6c761767ffd6e4ac6a7b28535e61d1a84`.
+`58eca207b8a15664bc1ab778f1a32a668627e1fb` has 495 packages: 481 third-party
+and 14 local packages, including the `teeport` daemon. Its lock SHA-256 is
+`cc582ed42d6be4c2afaeeb0f9a5736159560cad09fb7d6f343702e2e200676da`.
 The root rustix 1.1.6 feature set is exactly
 `alloc, default, fs, std, stdio`; the native Regorus feature set remains
 `alloc, default, fs, std`. Measured-boot worker output redirection uses
 `rustix::stdio::dup2_stdout` and `dup2_stderr`. In the pinned rustix archive,
 `stdio = []` enables the stdio module without additional dependencies.
-All 479 third-party package identities, archive hashes, license metadata and
-other feature sets match the pinned records. The rustix archive SHA-256 remains
+All 481 third-party package identities, archive hashes, license metadata and
+feature sets match the pinned records. `jsonwebtoken 9.3.1` retains its original
+MIT `LICENSE` (1,084 bytes; SHA-256
+`a8012be84ea176195305bfb4e9109ed6f28860a8e697bc50302e75c2040813f3`)
+from archive `5a87cc7a48537badeae96744432de36f4be2b4a34a05a5ef32e9dd8a1c169dde`,
+VCS revision `87bbe49004de17ac1c64bf25d7751c0e43cff5dc`.
+`simple_asn1 0.6.4` retains its original ISC `LICENSE` (727 bytes; SHA-256
+`f06524678fd27a7e85cb84b77ddb66bf15bdc0b1a11bff33a436fe9443444d62`)
+from archive `0d585997b0ac10be3c5ee635f1bab02d512760d14b7c468801ac8a01d9ae5f1d`,
+VCS revision `7712c7cb4d72e52b6896ba56990ed1095a317de5`.
+Their packaged repository/VCS declarations and original notice bytes are pinned;
+no dependency source is modified. The rustix archive SHA-256 remains
 `e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa`;
-all source and notice pins are unchanged. Inventory acceptance still requires
+its existing source and notice pins are retained. Inventory acceptance requires
 exact feature equality, not arbitrary extra features.
 
 Every source has an exact digest. Each selected notice has its original path,
@@ -132,7 +142,7 @@ git files. Neither private input map is copied into the public bundle.
 The optional inventory is the portable root dependency inventory:
 `target`, `features: "workspace-all-features"`, `lock_sha256`, and `packages`
 with `name`, `version`, `source`, `archive_sha256`, `declared_license`, and
-`features`. Local `teeport-*` packages use `source: "workspace"` or null.
+`features`. Local `teeport` and `teeport-*` packages use `source: "workspace"` or null.
 All external packages and feature sets must match; a new package, changed byte
 identity, missing package or changed feature selection requires manifest review.
 The receipt records the checked inventory's lock fingerprint separately from
@@ -177,11 +187,16 @@ deployment notice inventory, or a legal qualification check.
 
 ## Executed materialization qualification
 
-The 29 offline tests and the standalone Nix build pass, including exact root
-rustix stdio feature acceptance
-and rejection of missing or additional unreviewed features. The current
-492-package inventory passes validation. All 28 snapshot collector tests are
-preserved. Tests include
+The 495-package candidate inventory passes exact source and feature validation.
+Notice materialization is blocked by stale test counts in
+`tests/licenses/test_notices.py`: 506 registry archives, 526 package records,
+and 481 root external packages are required by the manifest.
+The separate inventory tests cover local-name exemptions and reject external
+packages masquerading as local Teeport packages.
+
+The 504-archive snapshot's 29 offline tests and standalone Nix build passed,
+including exact root rustix stdio feature acceptance and rejection of missing
+or additional unreviewed features. Snapshot collector tests include
 same-length source replacements after verification through git, supplemental
 and archive materialization paths, plus mutation, symlink, traversal,
 nonregular-file and size-limit rejection. The full
@@ -190,8 +205,7 @@ that offline run produced identical bytes for all 9,764 notice, declaration and
 header files (11,318,632 bytes). The receipts differ only in whether a separate
 inventory lock fingerprint was supplied.
 
-The source/notice material is unchanged by inventory reconciliation; manifest
-and receipt resolution metadata reflect the root snapshot above.
+The manifest's resolution metadata identifies the root snapshot above.
 It includes 38 exact ring Perl source headers and the complete 18,412-byte
 OpenSSL Text-Template license, rather than only package-level SPDX labels.
 These are reproducible materialization results, not compatibility, advisory,

@@ -4578,6 +4578,26 @@
       "version": "0.64.0"
     },
     {
+      "declared_license": "MIT",
+      "declared_license_file": null,
+      "features_by_scope": {
+        "root-linux-all-features": [
+          "default",
+          "pem",
+          "simple_asn1",
+          "use_pem"
+        ]
+      },
+      "id": "jsonwebtoken@9.3.1",
+      "name": "jsonwebtoken",
+      "scopes": [
+        "root-linux-all-features"
+      ],
+      "source": "crate-jsonwebtoken-9.3.1",
+      "supplements": [],
+      "version": "9.3.1"
+    },
+    {
       "declared_license": "Apache-2.0 OR MIT",
       "declared_license_file": null,
       "features_by_scope": {
@@ -8350,6 +8370,21 @@
       "version": "2.7.0"
     },
     {
+      "declared_license": "ISC",
+      "declared_license_file": null,
+      "features_by_scope": {
+        "root-linux-all-features": []
+      },
+      "id": "simple_asn1@0.6.4",
+      "name": "simple_asn1",
+      "scopes": [
+        "root-linux-all-features"
+      ],
+      "source": "crate-simple_asn1-0.6.4",
+      "supplements": [],
+      "version": "0.6.4"
+    },
+    {
       "declared_license": "MIT OR Apache-2.0",
       "declared_license_file": null,
       "features_by_scope": {
@@ -10464,8 +10499,8 @@
     "native_features": "Regorus FFI Linux graph, including regorus/semver",
     "native_lock_sha256": "d7a659bd4bc06b1dd34b9f12b2d56c088f94f2ca50540af75249767fb362ccd5",
     "root_features": "workspace-all-features; normal/build/dev dependencies",
-    "root_resolution_sha256": "b7cdfc61fa238c87ddca01598df17fe6c761767ffd6e4ac6a7b28535e61d1a84",
-    "root_source_revision": "062cca0e8b876aa0dc6852477b13298365a023bb",
+    "root_resolution_sha256": "cc582ed42d6be4c2afaeeb0f9a5736159560cad09fb7d6f343702e2e200676da",
+    "root_source_revision": "58eca207b8a15664bc1ab778f1a32a668627e1fb",
     "target": "x86_64-unknown-linux-gnu"
   },
   "sources": [
@@ -16657,6 +16692,29 @@
       "version": "0.64.0"
     },
     {
+      "archive_prefix": "jsonwebtoken-9.3.1",
+      "filename": "jsonwebtoken-9.3.1.crate",
+      "id": "crate-jsonwebtoken-9.3.1",
+      "kind": "crate-archive",
+      "name": "jsonwebtoken",
+      "notices": [
+        {
+          "bytes": 1084,
+          "path": "LICENSE",
+          "sha256": "a8012be84ea176195305bfb4e9109ed6f28860a8e697bc50302e75c2040813f3"
+        }
+      ],
+      "sha256": "5a87cc7a48537badeae96744432de36f4be2b4a34a05a5ef32e9dd8a1c169dde",
+      "url": "https://static.crates.io/crates/jsonwebtoken/jsonwebtoken-9.3.1.crate",
+      "vcs": {
+        "commit": "87bbe49004de17ac1c64bf25d7751c0e43cff5dc",
+        "path_in_vcs": "",
+        "repository": "https://github.com/Keats/jsonwebtoken",
+        "vcs_info_sha256": "6b48e5875a6c52d4cc12284a9ad1acf7cd9c24911c86494b0b597426b4ec9374"
+      },
+      "version": "9.3.1"
+    },
+    {
       "archive_prefix": "k256-0.13.4",
       "filename": "k256-0.13.4.crate",
       "id": "crate-k256-0.13.4",
@@ -21389,6 +21447,29 @@
         "vcs_info_sha256": "9e85b352e3afb3496a76e5f5840e8e2d25d6c1495f6fde504fc251608eea43b5"
       },
       "version": "2.7.0"
+    },
+    {
+      "archive_prefix": "simple_asn1-0.6.4",
+      "filename": "simple_asn1-0.6.4.crate",
+      "id": "crate-simple_asn1-0.6.4",
+      "kind": "crate-archive",
+      "name": "simple_asn1",
+      "notices": [
+        {
+          "bytes": 727,
+          "path": "LICENSE",
+          "sha256": "f06524678fd27a7e85cb84b77ddb66bf15bdc0b1a11bff33a436fe9443444d62"
+        }
+      ],
+      "sha256": "0d585997b0ac10be3c5ee635f1bab02d512760d14b7c468801ac8a01d9ae5f1d",
+      "url": "https://static.crates.io/crates/simple_asn1/simple_asn1-0.6.4.crate",
+      "vcs": {
+        "commit": "7712c7cb4d72e52b6896ba56990ed1095a317de5",
+        "path_in_vcs": "",
+        "repository": "https://github.com/acw/simple_asn1",
+        "vcs_info_sha256": "42abd91e3ca15ea4bfae22955808557fbd9cb74399315c4e69371bbbd1243e85"
+      },
+      "version": "0.6.4"
     },
     {
       "archive_prefix": "siphasher-1.0.4",
