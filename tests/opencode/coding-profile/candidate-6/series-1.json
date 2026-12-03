@@ -1,0 +1,49 @@
+{
+  "series": "stock-five-fresh-3aa98a7",
+  "source_revision": "3aa98a7",
+  "driver": "/nix/store/yvymblqhx3pjm8xvcrjzwvxkc17i7fq2-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+  "fresh_disks": true,
+  "cache_result_substitution": false,
+  "planned_attempts": 5,
+  "executed_attempts": 4,
+  "status": "failed",
+  "original_results_sha256": "556c611d3332264f49fbefd51f2872eefa20d0824066d1d2a5767832c6b5c02a",
+  "attempts": [
+    {
+      "attempt": 1, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 27616, "sdk_ms": 51493, "oracle_ms": 896,
+      "requests": 10, "rounds": 6, "oracles": 10,
+      "catalog_ms": 1351, "setup_failure": null,
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "summary_sha256": "c78636cdbece0610ea3b81edecb762a5a591ccddd18592f73f2342e6bca2c888"
+    },
+    {
+      "attempt": 2, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 29238, "sdk_ms": 79953, "oracle_ms": 556,
+      "requests": 10, "rounds": 6, "oracles": 10,
+      "catalog_ms": 4914, "setup_failure": null,
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "summary_sha256": "e59b82048005b4363bee5ccf512bc27b331cae1a6dc2eaff9a06624c00532be7"
+    },
+    {
+      "attempt": 3, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 22450, "sdk_ms": 29866, "oracle_ms": 207,
+      "requests": 10, "rounds": 6, "oracles": 10,
+      "catalog_ms": 876, "setup_failure": null,
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "summary_sha256": "1b2076b1b7e777dc4781aa3091a0abfaf717af8bb49003e6c9326075dc145897"
+    },
+    {
+      "attempt": 4, "driver_exit": 1, "driver_timed_out": false,
+      "source_ms": 43534, "sdk_ms": 85961, "oracle_ms": 1121,
+      "requests": 10, "rounds": 6, "oracles": 10,
+      "catalog_ms": 4634, "setup_failure": null,
+      "native_audit": "timeout-exit-124", "native_audit_bound_ms": 10000,
+      "codec": null,
+      "summary_sha256": "e33d5fa157a5bc49e811a719528e26fe1f20a373d91fd87fdac7eef3e2785d90"
+    }
+  ],
+  "failure_classification": "independent-native-audit-cold-import-timeout",
+  "sdk_failures": 0,
+  "historical_unclassified_failure_cause_proven": false
+}

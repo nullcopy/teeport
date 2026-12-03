@@ -1,6 +1,19 @@
 { pkgs, src, transport }:
 assert pkgs.stdenv.hostPlatform.system == "x86_64-linux";
 let
+  nativeDecoder = pkgs.runCommand "teeport-opencode-native-body-decoder" {
+    nativeBuildInputs = [ transport.bun ];
+  } ''
+    mkdir -p "$out"
+    cat > decoder.ts <<'EOF'
+    import { bodyFields } from "${transport.runtime}/packages/ai/src/protocols/openai-chat.ts"
+    import { Schema, JSONSchema } from "${transport.runtime}/packages/ai/node_modules/effect/dist/index.js"
+    const body = Schema.Struct(bodyFields)
+    export const decode = Schema.decodeUnknownSync(body)
+    export const schema = JSONSchema.make(body)
+    EOF
+    bun build decoder.ts --target=bun --outfile="$out/decoder.mjs"
+  '';
   runner = pkgs.writeShellApplication {
     name = "teeport-opencode-coding-profile";
     runtimeInputs = [ pkgs.python3 pkgs.util-linux pkgs.iproute2 pkgs.gitMinimal pkgs.coreutils ];
@@ -13,7 +26,7 @@ let
   };
 in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   nativeBuildInputs = [ pkgs.python3 ];
-  passthru = { inherit runner; runtime = transport.runtime; bun = transport.bun; };
+  passthru = { inherit runner nativeDecoder; runtime = transport.runtime; bun = transport.bun; };
 } ''
   # Synthetic compatibility and retained-failure checks are not deployment qualification.
   export PATH=${pkgs.lib.makeBinPath [ pkgs.bash ]}:$PATH
@@ -51,5 +64,10 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-4/verify-capture.ts
   OPENCODE_TEST_SOURCE=${transport.runtime} \
     timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-5/verify-capture.ts
+  OPENCODE_TEST_SOURCE=${transport.runtime} OPENCODE_TEST_BODY_DECODER=${nativeDecoder}/decoder.mjs \
+    timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-6/check-decoder.ts
+  OPENCODE_TEST_BODY_DECODER=${nativeDecoder}/decoder.mjs \
+    timeout 10 ${transport.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-6/verify-capture.ts \
+      ${src}/tests/opencode/coding-profile/candidate-5/fixtures
   touch "$out"
 ''

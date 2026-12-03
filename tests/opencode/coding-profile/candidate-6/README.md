@@ -79,3 +79,22 @@ This remains mocked-model SDK compatibility plus codec/crypto replay, **not**
 actual-daemon integration, authentic serving-path evidence, encrypted model
 compliance or a live workflow. The separate `tests/opencode/daemon` client is
 for the actual service boundary.
+
+## Independent native-audit cold start
+
+`series-1.json` retains a failed five-attempt series at `3aa98a7`. Three fresh
+full VM runs pass. Attempt four passes actual SDK execution, ten requests, six
+rounds and ten independent Python oracles, then its independent native audit
+process exits 124 at the unchanged ten-second bound. Codec replay does not run.
+Attempt five is not executed. This is a different observed failure from catalog
+readiness; it is not relabeled as an SDK or codec pass.
+
+The test-only immutable `nativeDecoder` artifact bundles the exact unchanged
+pinned upstream `bodyFields` and Effect decoder. It eliminates the cold native
+module filesystem-import graph in the independent audit process. The audit
+still starts a separate process, checks every original body, calls the same full
+request/artifact contracts and retains the ten-second bound. The source-native
+check compares the entire generated schema, original decode outcomes and
+negative controls against the bundled decoder. No constraint, emitted field,
+schema, response or tool behavior is removed or rewritten. The production
+OpenCode runtime is unchanged.
