@@ -1,10 +1,9 @@
 # OpenCode V2 source-derived offline inventory
 
-This is **P2-01b subset evidence**, not V14, a live workflow, a deployable
-configuration, or an approved route. The design leaves the OpenCode release
-unset. This corpus pins the **2.4.3 source candidate**
+This is **P2-01b subset evidence**, not V14, a live workflow or an approved
+route. The stock integration pins the unmodified **2.4.3 source**
 `anomalyco/opencode@81e5d488bcc24575cf27c8fd5754b70f598ff27b`; it does not
-retroactively qualify that release. `provenance.json` records the immutable
+establish live qualification of that release. `provenance.json` records the immutable
 archive URL/SHA-256 and exact SHA-256 of all 65 copied files.
 
 ## Extraction and reproduction
@@ -13,6 +12,11 @@ archive URL/SHA-256 and exact SHA-256 of all 65 copied files.
 `upstream/LICENSE`. No service, credential database, or private conversation
 is read. No OpenCode application, plugin, tool executor or transport is started.
 `history.py` creates synthetic common-LLM input, not observed user traffic.
+These statements describe the source-extraction harness only. The separate
+[transport](transport/README.md), [coding](coding-profile/README.md) and
+[actual-daemon client](daemon/README.md) have their own execution boundaries.
+The [stock configuration](stock/README.md) is decoded by the pinned runtime
+schema and requires no OpenCode patch or custom plugin.
 
 `capture.ts` evaluates exact source line slices from the pinned archive:
 
@@ -107,7 +111,7 @@ Paths below are relative to `upstream/packages/`.
 | Compaction | `core/src/session/compaction.ts:282–320` selects compaction agent model or current model and distinguishes native from summary. Summary route must be selected explicitly; actual kept-tail history boundaries and manual/automatic compaction still need V14 coverage. |
 | Auxiliary paths | `core/src/session/model-request.ts` exposes title and other preparations; `session/title.ts:152–156` may retry using the primary model. `session/runner/model.ts` has catalog fallback. Route all configured hidden agents and fallback catalog entries to Teeport; unavailable selections must not become another provider. Warming source is retained; leave it disabled. |
 | Accounts/auth | `core/src/credential.ts` defines active integration credential selection, while `ai/src/route/auth.ts:43–47` constructs a Bearer header. Source inspection does not establish `/connect`, account switching, request-local credential binding, or header uniqueness. No account data is inspected. |
-| Retries | `core/src/model-retry.ts:22–49` has ten general retries and a separate unreachable-network budget; timeout handling has its own cap. Do not infer a global three-attempt bound from timeout documentation or claim ambiguous-send safety. Actual statuses/sends and aggregate budget control remain blockers. |
+| Retries | `core/src/model-retry.ts:22–49` has ten general retries and a separate unreachable-network budget; timeout handling has its own cap. Do not infer a global three-attempt bound from timeout documentation or claim ambiguous-send safety. The transport harness measures actual sends. Residual stock-client ambiguous reexecution is accepted and documented; Teeport itself never retries inference and encryption remains mandatory. |
 
 ## Actual checks and remaining gates
 
@@ -128,6 +132,9 @@ opencode-schema-probe /immutable/tests/opencode \
 ```
 
 The fixtures directory must match this source candidate. Host isolated-worker
-execution is not a VM or independent-builder report. Complete HTTP/SSE,
-credentials, code execution, compaction/auxiliary routing, retry/cancel and live
-three/twenty-workflow gates remain unrun and blocked, not weakened by this corpus.
+execution is not a VM or independent-builder report. The separate transport
+harness covers real SDK HTTP/SSE, credential APIs, compaction/auxiliary routing
+and retry/cancel behavior against a synthetic server. The coding harness
+exercises real builtin tool execution. Neither is an actual production-daemon
+encrypted integration or a live three/twenty-workflow result; source-schema
+inventory alone cannot establish those boundaries.

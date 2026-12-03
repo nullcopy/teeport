@@ -158,11 +158,13 @@ upstream regression suite, external provider packages and a release build are
 **not qualified**. The retained development-failure record is not passing
 qualification evidence.
 
-## Remaining upstream action
+## Optional upstream proposal qualification
 
-Upstream must review and accept a supported policy, finish lifecycle and
+Using the proposal would require upstream to review and accept a supported policy, finish lifecycle and
 provider coverage, update affected service-layer test fixtures, run its full
 typecheck/regression/release pipeline, and publish an unmodified release.
-Teeport must then pin and hash that release and rerun the actual SDK matrix
-and independent release gates. No upstream repository is pushed to or filed
+Such a future integration would pin and hash that release and rerun the actual
+SDK matrix and independent release gates. It is not required for the current
+unmodified stock integration with its documented residual risk.
+No upstream repository is pushed to or filed
 against by this fixture. No claim of production no-reexecution is made.

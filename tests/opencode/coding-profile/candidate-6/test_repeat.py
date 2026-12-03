@@ -7,11 +7,20 @@ import unittest
 import sys
 import copy
 import json
+import errno
 from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location("repeat", Path(__file__).with_name("repeat.py"))
 repeat = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(repeat)
+
+def process_state(pid):
+    try:
+        return (Path("/proc") / str(pid) / "stat").read_text().split(") ", 1)[1].split()[0]
+    except OSError as error:
+        if error.errno not in (errno.ENOENT, errno.ESRCH):
+            raise
+        return None
 
 
 class Repetition(unittest.TestCase):
@@ -57,13 +66,25 @@ time.sleep(30)
             self.assertTrue(timed_out)
             self.assertNotEqual(code, 0)
             for pid in (directory / "pids").read_text().split():
-                state = Path("/proc") / pid / "stat"
                 # An orphan may await reaping; it must not remain running.
-                try:
-                    recorded = state.read_text()
-                except FileNotFoundError:
-                    continue
-                self.assertEqual(recorded.split(") ", 1)[1].split()[0], "Z")
+                self.assertIn(process_state(pid), (None, "Z"))
+
+    def test_proc_disappearance_race_accepts_only_expected_absence(self):
+        for code in (errno.ENOENT, errno.ESRCH):
+            with patch.object(Path, "read_text", side_effect=OSError(code, "synthetic")):
+                self.assertIsNone(process_state(123))
+        with patch.object(Path, "read_text", side_effect=PermissionError(errno.EPERM, "synthetic")):
+            with self.assertRaises(PermissionError):
+                process_state(123)
+
+    def test_driver_exit_racing_kill_is_reaped_and_still_recorded_as_timeout(self):
+        process = Mock(pid=123, returncode=0)
+        process.wait.side_effect = [subprocess.TimeoutExpired("synthetic", 600), 0]
+        with tempfile.TemporaryDirectory() as root, \
+                patch.object(repeat.subprocess, "Popen", return_value=process), \
+                patch.object(repeat.os, "killpg", side_effect=ProcessLookupError):
+            self.assertEqual(repeat.bounded_driver(Path("/synthetic-driver"), Path(root)), (0, True))
+            self.assertEqual(process.wait.call_count, 2)
 
     def test_incomplete_capture_does_not_look_successful(self):
         with tempfile.TemporaryDirectory() as root:
