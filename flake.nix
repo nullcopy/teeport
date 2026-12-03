@@ -31,6 +31,10 @@
         inherit rustPlatform;
         src = pkgs.lib.cleanSource self;
       };
+      serviceFixture = import ./nix/service-fixture.nix {
+        inherit pkgs rustPlatform;
+        src = pkgs.lib.cleanSource self;
+      };
       clockProbe = rustPlatform.buildRustPackage {
         pname = "teeport-clock-probe";
         version = "0.1.0";
@@ -129,6 +133,7 @@
       nixosModules.default = import ./nix/module.nix { teeportPackage = teeport; };
       packages.${system} = {
         inherit teeport;
+        socket-fixture-tests = serviceFixture;
         default = teeport;
         nvidia-broker-qualification = import ./nix/check-nvidia-broker.nix {
           inherit pkgs rustPlatform;

@@ -25,6 +25,12 @@ rustPlatform.buildRustPackage {
         "assets"
         "docs"
         "LICENSE"
+      ]
+      || builtins.elem relative [
+        "tests"
+        "tests/opencode"
+        "tests/opencode/stock"
+        "tests/opencode/stock/opencode.json"
       ];
   };
   cargoLock = import ./cargo-lock.nix;
@@ -47,6 +53,8 @@ rustPlatform.buildRustPackage {
     mkdir -p "$out/share/teeport/contracts"
     cp docs/design/{operations,local-api,attestation-policy,venice-legacy}.md \
       "$out/share/teeport/contracts/"
+    install -Dm444 tests/opencode/stock/opencode.json \
+      "$out/share/teeport/examples/opencode.json"
   '';
   meta = {
     description = "Loopback legacy encrypted inference relay";
