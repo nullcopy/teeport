@@ -251,3 +251,24 @@ requests. It does not accept a wider count or extra destinations. Candidates
 1–5 and all historical captures keep their original configuration and
 three-denial oracle. Independent file verifiers and every tool/body/artifact
 success assertion are unchanged.
+
+## Zero-discovery five-boot campaign
+
+The source-frozen candidate under execution is Teeport
+`eb21917e10f7ed87cccd8f8865dc53c5894f3d14`, immutable source
+`/nix/store/l5jr9gsacpraqnyxvghh2nmxfqz7nc67-source`,
+NAR `sha256-cljZcxKVobCtAZ5I0LJaZzL0xGQMFvaEEIIFo2I3Aiw=`.
+It retains the unmodified OpenCode source, Bun and runtime NAR listed above.
+The actual driver command is:
+
+```sh
+/nix/store/lb41b0anx1f98y9y5s9mdv97gjgsq740-python3-3.14.7/bin/python3 \
+  tests/opencode/coding-profile/candidate-6/fresh.py \
+  --driver /nix/store/kgn8p21kc550fvpx2z1aajhq4rvgiw5i-nixos-test-driver-teeport-opencode-coding-sdk-codec \
+  --output /tmp/opencode/sdk-reliability-zero-five --runs 5 \
+  --source-revision eb21917 \
+  --source-diff-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+```
+
+The fixed five-boot set must complete with no failed boot before this boundary
+can be graded. Earlier successful boots do not substitute for this campaign.

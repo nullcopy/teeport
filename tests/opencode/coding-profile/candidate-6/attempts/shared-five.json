@@ -1,0 +1,76 @@
+{
+  "source_revision": "bdc88108e472bca61892cbc30e8c039e13f56c87",
+  "source_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "driver": "/nix/store/kj9d1mh1y1dyffw0q58n35163rbnfazf-nixos-test-driver-teeport-opencode-coding-sdk-codec",
+  "driver_nar_hash": "sha256-GZY3leKIL6f+9zUjbN7w7A2pUUlo9dbmWhhJ7UldDYI=",
+  "planned_runs": 5,
+  "retry_policy": "none; execute every preregistered boot exactly once",
+  "harness_sha256": "7007dd24c0a6c77fd1c810ccb19866f452eca0c833d43b23eff443ac96b6abc9",
+  "runs": [
+    {
+      "command": [
+        "/nix/store/kj9d1mh1y1dyffw0q58n35163rbnfazf-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+        "-o",
+        "/tmp/opencode/sdk-reliability-shared-five/run-1/evidence"
+      ],
+      "exit_code": 1,
+      "timed_out": false,
+      "elapsed_ms": 281226,
+      "isolated_runtime_directory": true,
+      "boot_id": "445ce777-d9a9-4a6d-9b92-514779f87a07",
+      "codec_pass": false
+    },
+    {
+      "command": [
+        "/nix/store/kj9d1mh1y1dyffw0q58n35163rbnfazf-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+        "-o",
+        "/tmp/opencode/sdk-reliability-shared-five/run-2/evidence"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "elapsed_ms": 158798,
+      "isolated_runtime_directory": true,
+      "boot_id": "dbb5b944-6f0e-4d0f-9bbf-27a5efada190",
+      "codec_pass": true
+    },
+    {
+      "command": [
+        "/nix/store/kj9d1mh1y1dyffw0q58n35163rbnfazf-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+        "-o",
+        "/tmp/opencode/sdk-reliability-shared-five/run-3/evidence"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "elapsed_ms": 120958,
+      "isolated_runtime_directory": true,
+      "boot_id": "b5282ca3-b02c-4c35-a554-63d8979b3eef",
+      "codec_pass": true
+    },
+    {
+      "command": [
+        "/nix/store/kj9d1mh1y1dyffw0q58n35163rbnfazf-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+        "-o",
+        "/tmp/opencode/sdk-reliability-shared-five/run-4/evidence"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "elapsed_ms": 122213,
+      "isolated_runtime_directory": true,
+      "boot_id": "f935ec07-c621-4e75-9f27-e7473c869c19",
+      "codec_pass": true
+    },
+    {
+      "command": [
+        "/nix/store/kj9d1mh1y1dyffw0q58n35163rbnfazf-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+        "-o",
+        "/tmp/opencode/sdk-reliability-shared-five/run-5/evidence"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "elapsed_ms": 189866,
+      "isolated_runtime_directory": true,
+      "boot_id": "c2a59639-e10a-44fb-b847-545d9740fdbc",
+      "codec_pass": true
+    }
+  ]
+}

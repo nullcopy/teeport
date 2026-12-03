@@ -1,0 +1,8 @@
+{
+  "candidate": 5,
+  "reuse_plan": "../candidate-3/plan.json",
+  "reuse_configuration": "../candidate-3/config.ts",
+  "reuse_contract": "../candidate-4/contract.ts",
+  "post_cap": 10,
+  "budgets_seconds": {"source_verification": 120, "sdk": 180, "oracle": 10, "parent_outer": 320}
+}

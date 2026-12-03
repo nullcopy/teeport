@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/nix/store/kj9d1mh1y1dyffw0q58n35163rbnfazf-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+    "-o",
+    "/tmp/opencode/sdk-reliability-shared-five/run-1/evidence"
+  ],
+  "exit_code": 1,
+  "timed_out": false,
+  "elapsed_ms": 281226,
+  "isolated_runtime_directory": true,
+  "boot_id": "445ce777-d9a9-4a6d-9b92-514779f87a07",
+  "codec_pass": false
+}

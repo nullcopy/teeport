@@ -1,0 +1,8 @@
+{
+  "tests": 10,
+  "failed_methods": [
+    "test_nonfixture_discovery_denied_before_send_without_sensitive_data"
+  ],
+  "mode": "success_oracles",
+  "status": "fail"
+}
