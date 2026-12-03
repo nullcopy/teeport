@@ -277,8 +277,11 @@ Bounded safe GET evidence/collateral retries may occur before inference within
 `safe_fetch_attempts` and the original deadline. No automatic inference retries,
 including after 401/429/5xx or an ambiguous partial write. Zero requests sent
 before admission; dispatch rechecks handle/policy expiry. Teeport provides no
-inference idempotency or cross-request deduplication. An OpenCode retry is a new
-billable operation: see [integration qualification](opencode.md#qualification).
+inference idempotency or cross-request deduplication. A stock OpenCode retry or
+continuation is a new potentially billable operation requiring fresh admission.
+Its automatic reexecution and duplicate-cost risk is accepted, not a requirement
+to patch the client: see [integration qualification](opencode.md#qualification)
+and [decision 0006](decisions/0006-limited-assurance-operating-contract.md).
 
 Disconnect/cancellation closes associated upstream bodies/connections, cancels
 verification waits, drops reply keys/buffers and releases permits. Queued

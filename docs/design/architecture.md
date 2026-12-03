@@ -1,7 +1,8 @@
 # Architecture
 
-This document specifies the target architecture. No inference implementation is
-present. [Requirements](requirements.md) define its mandatory behavior.
+This document specifies the architecture contract.
+[Requirements](requirements.md) define mandatory behavior;
+[qualification](../qualification/phase2.md) records implementation evidence.
 
 ## Trust boundary and data flow
 
@@ -20,6 +21,10 @@ OpenCode, Teeport, and their local operating environment share the trusted
 plaintext boundary. Venice is assumed not to actively tamper with legacy
 traffic. Approved remote workloads, hardware roots, verifier implementations,
 and the policy's stated serving boundary remain trusted components.
+The explicit limited profile additionally trusts the operator for CPU–GPU
+attachment/protected transport and actual complete routing, rather than claiming
+those two properties are evidenced. Independent CPU/workload/GPU checks remain
+mandatory; see [decision 0006](decisions/0006-limited-assurance-operating-contract.md).
 
 ## Component ownership
 
@@ -50,10 +55,11 @@ The following names define semantic contracts, not frozen Rust signatures:
   freshness bounds, and explicit missing/unsupported findings. It is not an
   admission decision.
 - `AdmissionDecision`: accepted or denied under a named policy revision, with
-  sanitized reason codes.
+  sanitized reason codes, explicit profile and established/unknown scope.
 - `AdmittedRoute`: a non-publicly constructible handle binding the approved
   model/route, protocol, encryption key, policy fingerprint, evidence identity,
-  dispatch deadline, fixed in-flight lease, and required credential scope.
+  dispatch deadline, fixed in-flight lease, required credential scope and the
+  selected profile's assurance limitations.
 - `ValidatedCompletion`: a complete decrypted and semantically validated
   assistant result. Only this type can enter the local response encoder.
 - `DiagnosticReport`: scoped findings without an `AdmittedRoute`; diagnostic
@@ -82,8 +88,11 @@ No failed state transitions to a weaker protocol.
 
 Before `dispatched`, rejection must produce zero inference requests. Once a
 request has been sent, an ambiguous transport failure must not trigger
-automatic inference reexecution. Closing a connection does not prove remote
-generation stopped or charges ceased.
+automatic inference reexecution by Teeport. Teeport never retries inference.
+Stock OpenCode may independently send a new request or continuation; it receives
+fresh admission, not deduplication. Duplicate cost and repeated client activity
+remain possible. Closing a connection does not prove remote generation stopped
+or charges ceased.
 
 No content or tool calls are released before the complete upstream generation
 has passed decryption and codec validation. SSE response headers/keepalive
@@ -127,10 +136,11 @@ a weaker mode after an error.
 
 ## Implementation gates
 
-The first implementation is a thin admitted end-to-end slice, using components
-that can become the daemon. The slice must include encrypted multi-round tool
-history and required evidence checks. Broader HTTP compatibility and deployment
-follow that gate.
+The reusable slice includes encrypted multi-round tool history and required
+evidence checks. Production HTTP/stock-client/package/module work and controlled
+offline/VM qualification proceed without waiting for a live slice or complete
+serving-route proof. Live qualification remains separate. No OpenCode change
+is required; accepted client retry risk does not permit retries inside Teeport.
 
 Dependency selections and evidence formats are reviewed before implementation.
 Crypto and attestation dependencies remain pinned and unmodified; unsupported

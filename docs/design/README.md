@@ -1,9 +1,9 @@
 # Teeport design contract
 
-**Status: [G1 design approved](review.md); implementation pending.**
-The daemon, admitted live model route, OpenCode
-integration, and NixOS package are not implemented or qualified. The
-[acceptance matrix](acceptance.md) is the authority for implementation results.
+**Status: [G1 review](review.md) is revision-scoped; implementation and live
+qualification are separate.** See [qualification](../qualification/phase2.md)
+for observed results and [acceptance](acceptance.md) for status criteria.
+The limited-assurance operating contract does not approve a live route.
 
 ## Read in this order
 
@@ -28,6 +28,7 @@ integration, and NixOS package are not implemented or qualified. The
 - [Buffered local API](decisions/0003-buffered-local-api.md)
 - [Integrated serial profile](decisions/0004-integrated-serial-profile.md)
 - [Bounded schema evaluation](decisions/0005-bounded-schema-evaluation.md)
+- [Limited-assurance operating contract](decisions/0006-limited-assurance-operating-contract.md)
 
 ## Reading a security result
 
@@ -39,6 +40,10 @@ Separate valid CPU/GPU reports are not a complete serving-path proof. Unknown
 required properties deny admission; explicitly permitted unknown properties
 remain visible. The legacy protocol still assumes Venice does not actively
 tamper, even when all required hardware checks pass.
+`legacy-operator-trusted-route-v1` explicitly trusts the operator for attachment
+and complete routing, never presents those properties as verified, and retains
+independent CPU/workload/GPU admission. Stock OpenCode reexecution/duplicate
+cost risk is accepted; Teeport itself never retries inference.
 
 ## Change control
 

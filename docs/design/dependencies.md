@@ -515,7 +515,10 @@ The stock CLI/HTTP deployment is **not approved as-is**:
    Reject missing required detail claims, development/unknown images,
    unsupported event versions, mismatched/reordered/malformed logs or VM shape,
    unverified required ACPI/OS identity, unapproved KMS roots and absent
-   CPU/GPU linkage. Treat known dstack deployment version differences as
+   CPU/GPU linkage where required by the strict profile. The limited profile
+   marks attachment/complete routing unknown under operator trust; it still
+   requires every independent OS/workload/KMS and GPU authenticity/state check.
+   Treat known dstack deployment version differences as
    evidence-format compatibility tests, never automatic enrollment.
 
 DEPS-BOOT acceptance includes stored legacy-format fixtures (including dstack

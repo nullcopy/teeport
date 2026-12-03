@@ -110,6 +110,10 @@ keyset digest in JSON is not that verification. The security design owns
 supported quote formats and precise CPU/GPU relationships; absence of required
 bindings blocks dispatch, not merely a warning. A key-format parse is not a
 cryptographic evidence verifier.
+The [named assurance profile](attestation-policy.md) determines whether
+attachment/complete serving-route evidence is required or explicitly unknown
+under operator trust. CPU authenticity and fresh exact-key/challenge binding
+are required in both profiles; protocol errors never switch profiles.
 
 Model IDs and `supportsE2EE`, `supportsTeeAttestation`,
 `supportsFunctionCalling`, context and price fields are untrusted catalog
@@ -174,7 +178,9 @@ Use a fresh request-local reply scalar `r` and public key `R=rG` for every
 upstream generation, including every successive tool round. Each encrypted
 request field gets an independent fresh `e` and `N`, distinct from `r` and
 the attestation challenge. Never cache client private keys or reuse a
-request's ciphertext on a retry. CSPRNG failure is fatal before dispatch.
+request's ciphertext for a new client attempt. Teeport never retries inference;
+a separate client request gets fresh admission and keys. CSPRNG failure is fatal
+before dispatch.
 For the codec's two upstream messages, seal each independently.
 
 The server chooses its own response ephemeral keys/nonces. Track bounded
@@ -230,7 +236,8 @@ assistant/tool messages, names, IDs, reasoning, schemas, stops, helpers or
 arbitrary extension parameters appear outside ciphertext. Public metadata
 discloses model, approximate encrypted sizes, two outer roles, sampling/output
 settings, timing, counts and billing identity; it does not promise traffic
-analysis resistance. No automatic inference retry after a possibly sent body.
+analysis resistance. Teeport never automatically retries inference, including
+after a possibly sent body; stock-client reexecution is a separate residual risk.
 
 ## Legacy SSE: event ciphertext, not transport ciphertext
 
