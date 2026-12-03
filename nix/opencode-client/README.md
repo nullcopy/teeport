@@ -118,7 +118,11 @@ prerequisite for using this explicitly maintained package.
 2. Apply the patch in a fresh scratch copy. Dependency changes require explicit
    review, an updated lock and new dependency NAR.
 3. Run `update-patch.py --base BASE --source EDITED_SOURCE` to regenerate patch
-   and source identities. Rebuild and update runtime/executable hashes.
+   and source identities. Rebuild and update runtime/executable hashes and the
+   package NAR in `evidence/maintained-build.json`. To calculate a new runtime
+   hash, build `runtime.overrideAttrs (_: { outputHash = pkgs.lib.fakeHash; })`
+   and use the reported hash. A cached fixed-output runtime is not evidence that
+   a new patch was applied; package compilation independently checks its source.
 4. Run `checks`, the actual release builder, an independent rebuild comparison,
    typed config validation and `runner` against that newly packaged build.
    Retain sanitized aggregate evidence with exact identities.

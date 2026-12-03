@@ -59,10 +59,11 @@ let
     pname = "opencode-teeport";
     inherit version;
     src = runtime;
-    nativeBuildInputs = [ bun pkgs.makeWrapper ];
+    nativeBuildInputs = [ bun pkgs.makeWrapper pkgs.python3 ];
     buildPhase = ''
       export HOME="$TMPDIR/home"
       mkdir -p "$HOME"
+      python3 ${./verify-source.py} "$PWD" ${./manifest.json}
       export OPENCODE_CHANNEL=teeport OPENCODE_VERSION=${version}
       cd packages/cli
       bun run script/build.ts --single --skip-install --skip-web-ui

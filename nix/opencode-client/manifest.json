@@ -7,11 +7,15 @@
   "bun_version": "1.4.4",
   "web_ui": false,
   "dependencies_nar_hash": "sha256-lwrRaIs4UxMCPnZQeEAPFnW20FSoPTPCuuVYgXSEzeM=",
-  "runtime_nar_hash": "sha256-7stvclB7YGYq4nEddSoHlfHV7FAIRtqZvklD/DHfnw0=",
+  "runtime_nar_hash": "sha256-Qfq25JOy5XWKdUJduuwdJQPU6DOOhdKYepyXXmdoK8M=",
   "bun_nar_hash": "sha256-9YPxTr1xjCh9iavCjwYmKIMZ1JHvGOLrYruYbQ8egyo=",
   "executable_sha256": "be447e53621894faaf4136b3ac2a63de36d5073a7fa1b02c3860876d15a2cbad",
-  "patch_sha256": "7737b0165286fbea142c6da0a44bf38267ec94d2aa60526f9508066a7814aa11",
+  "patch_sha256": "fae93d27acc096f8d5f544c30a470ab2824739e305a289c9c8310857ef52617c",
   "changes": {
+    "packages/client/src/promise/generated/types.ts": {
+      "before": "f95e94863d86e1e897686cf09f3cefe95483c11044aa4b1459cc0464e9bf2ca2",
+      "after": "e6f3095d9698226ea14544745e362fd30a0c51c4362af3deec251a70d7bb1f38"
+    },
     "packages/core/src/config/normalize.ts": {
       "before": "0ff62f69879217d5d194708c0733f4292e46756b31d023b889de3908f88d9bcc",
       "after": "2fe1fb81a43ed57e685d9162bceb27a97219a922aca51ff154d6ea8a05d0517e"
@@ -78,6 +82,6 @@
     }
   },
   "base_source_tree_sha256": "bfd105a47e46b68f8f209eced61d5ea810c81e8a9f883fc981b11395ee173546",
-  "source_tree_sha256": "c256b07dd97fb2f80c825cf7b258a275eb447b8d30cd1c0f866ced0954a5263a",
+  "source_tree_sha256": "d4696ac1a3f6c3851099d25d820e0c25b3bbdefd422d9d90caa0b0f4b3da2052",
   "bun_lock_sha256": "b2f69cd1430930b5f45aefdf3c0920dfceda5b2076b21c0163dbb9b3e4a9e1c7"
 }

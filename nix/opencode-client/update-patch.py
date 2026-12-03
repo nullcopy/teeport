@@ -27,6 +27,7 @@ def main():
         "packages/core/test/generate.test.ts",
         "packages/core/test/session-generate.test.ts",
         "packages/core/test/session-execution.test.ts",
+        "packages/client/src/promise/generated/types.ts",
     }
     changes = {}
     patch = []

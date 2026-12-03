@@ -1,3 +1,13 @@
+--- a/packages/client/src/promise/generated/types.ts
++++ b/packages/client/src/promise/generated/types.ts
+@@ -2774,6 +2774,7 @@
+         plugins?: Array<string | { package: string; options?: { [x: string]: JsonValue } }>
+         worktree?: ConfigWorktree
+         warming?: boolean | { prompt?: string; interval?: "auto" | (string & {}); duration?: string }
++        model_reexecution?: "automatic" | "never"
+         providers?: {
+           [x: string]: {
+             canonical?: ProviderID
 --- a/packages/core/src/config/normalize.ts
 +++ b/packages/core/src/config/normalize.ts
 @@ -65,6 +65,11 @@
