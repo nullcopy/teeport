@@ -1,9 +1,11 @@
-# Private NVIDIA diagnostic broker
+# Private NVIDIA broker
 
-This crate invokes the real `teeport-helper::Runner` and translates the frozen
-offline NVIDIA helper protocol into **diagnostic findings only**. It has no
-acquisition, credential, network, inference, admission, GPU verifier constructor,
-public raw-reply parser, or synthetic clock interface.
+`Broker::diagnose` invokes the real `teeport-helper::Runner` and translates the
+frozen offline NVIDIA v1 protocol into **diagnostic findings only**.
+The separate `Broker::appraise` uses [authenticated-appraisal v2](APPRAISAL-INTERFACE.md),
+never a diagnostic conversion. No complete CC-On/DevTools-off mapping is enabled.
+Neither interface performs acquisition, handles credentials, grants admission,
+or exposes a public raw-reply parser or synthetic clock interface.
 
 ## Production interface
 

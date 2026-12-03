@@ -1,4 +1,5 @@
-//! Private offline NVIDIA diagnostics. No result is GPU verification or admission.
+//! Private offline NVIDIA diagnostics and separately versioned GPU appraisal.
+//! Diagnostics are never GPU verification. Neither interface admits a route.
 //!
 //! The production entry point always uses the immutable helper Runner and real
 //! kernel-backed clock sampling. There is no public raw-reply parser or clock
@@ -17,7 +18,12 @@ use teeport_crypto::Challenge;
 use teeport_foundation::clock::{sample_clock, ClockHealth};
 use teeport_helper::{Limits, Runner, MAX_REQUEST_BYTES};
 
+mod appraisal;
 mod protocol;
+pub use appraisal::{
+    AppraisalCode, AppraisalFindings, AppraisalValidity, AuthenticatedGpu, DeviceFindings,
+    ReferenceCode, ReferenceFindings,
+};
 pub use protocol::{Check, Code, Mode, Purpose, Status};
 use protocol::{Context, RawFindings, Time};
 
@@ -224,11 +230,56 @@ impl Broker {
         lease: Duration,
         cancelled: &AtomicBool,
     ) -> Result<DiagnosticFindings, Error> {
+        let (reply, context, latest) =
+            self.exchange(evidence, challenge, devices, mode, lease, cancelled, false)?;
+        let findings = parse_reply(&reply, &context, self.pins.purpose)?;
+        if findings.raw.appraised_at_unix_seconds > latest {
+            return Err(Error::Time);
+        }
+        check_cancelled(cancelled)?;
+        Ok(findings)
+    }
+
+    /// Authenticated per-device appraisal, never a diagnostic promotion or admission.
+    /// Missing CC-On/DevTools-off mappings remain mandatory denials.
+    pub fn appraise(
+        &self,
+        evidence: &Evidence,
+        challenge: &Challenge,
+        devices: &ExpectedDevices,
+        mode: Mode,
+        lease: Duration,
+        cancelled: &AtomicBool,
+    ) -> Result<AppraisalFindings, Error> {
+        if mode != Mode::GpuLocalV4 {
+            return Err(Error::Configuration);
+        }
+        let (reply, context, latest) =
+            self.exchange(evidence, challenge, devices, mode, lease, cancelled, true)?;
+        let findings = appraisal::parse(&reply, &context, self.pins.purpose, latest)?;
+        check_cancelled(cancelled)?;
+        Ok(findings)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn exchange(
+        &self,
+        evidence: &Evidence,
+        challenge: &Challenge,
+        devices: &ExpectedDevices,
+        mode: Mode,
+        lease: Duration,
+        cancelled: &AtomicBool,
+        appraisal: bool,
+    ) -> Result<(Vec<u8>, Context, u64), Error> {
         check_cancelled(cancelled)?;
         // Parent worker admission must precede this synchronous call. There is
         // no broker queue. Bound/escape large evidence before starting the clock
         // processing window; only small context sealing and hashing remain.
-        let parts = prepare_parts(&self.pins, evidence, challenge, devices, mode)?;
+        let mut parts = prepare_parts(&self.pins, evidence, challenge, devices, mode)?;
+        if appraisal {
+            parts.fields.schema = "teeport.nvidia.appraisal-request.v2";
+        }
         check_cancelled(cancelled)?;
         let before = sample_clock().map_err(|_| Error::Time)?;
         let health = before.assess(None).map_err(|_| Error::Time)?;
@@ -249,17 +300,25 @@ impl Broker {
                 }
             })?;
         check_cancelled(cancelled)?;
-        let findings = parse_reply(&reply, &prepared.context, self.pins.purpose)?;
+        // Parse inside the processing envelope before accepting the release
+        // clock sample. The public wrappers do not expose raw protocol bytes.
+        if appraisal {
+            appraisal::parse(
+                &reply,
+                &prepared.context,
+                self.pins.purpose,
+                prepared.context.time.upper,
+            )?;
+        } else {
+            parse_reply(&reply, &prepared.context, self.pins.purpose)?;
+        }
         check_cancelled(cancelled)?;
         let after = sample_clock().map_err(|_| Error::Time)?;
         let end = after.assess(Some(&launch)).map_err(|_| Error::Time)?;
         after.assess(Some(&before)).map_err(|_| Error::Time)?;
         check_end_time(&end, &prepared.context.time, lease)?;
-        if findings.raw.appraised_at_unix_seconds > end.latest_utc().as_secs() {
-            return Err(Error::Time);
-        }
         check_cancelled(cancelled)?;
-        Ok(findings)
+        Ok((reply, prepared.context, end.latest_utc().as_secs()))
     }
 }
 

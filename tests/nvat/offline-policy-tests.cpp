@@ -189,6 +189,58 @@ int main() {
         Json evidence_json; evidence_file >> evidence_json;
         std::vector<std::shared_ptr<nv::GpuEvidence>> evidence;
         check(nv::GpuEvidence::collection_from_json(evidence_json.dump(), evidence) == nv::Error::Ok);
+        {
+            nv::GpuEvidence::AttestationReport report;
+            check(evidence[0]->get_parsed_attestation_report(report) == nv::Error::Ok);
+            std::string driver, vbios;
+            check(report.get_driver_rim_id(evidence[0]->get_gpu_architecture(), driver) == nv::Error::Ok &&
+                  report.get_vbios_rim_id(vbios) == nv::Error::Ok);
+            check(driver == "NV_GPU_DRIVER_GH100_590.12" &&
+                  vbios == "NV_GPU_VBIOS_G520_0200_885_9600A50001");
+            Request local_input;
+            local_input.authenticated_appraisal = true;
+            local_input.time = {1773358970, 1773359030, 1773359210};
+            local_input.nonce = evidence_json[0]["nonce"].get<std::string>();
+            local_input.evidence = evidence_json.dump();
+            Findings partial;
+            // An unrelated signed 550 RIM must not stand in for parser-derived 590.
+            try { reference_documents(local_input, cached, evidence, partial); check(false); }
+            catch (const Failure& failure) { check(std::string(failure.code) == "rim_missing"); }
+            check(partial.references.size() == 2 &&
+                  partial.references[0]["id"] == driver &&
+                  partial.references[1]["id"] == vbios &&
+                  partial.references[0]["signature"] == "unknown");
+            std::ifstream vbios_file(root + "/vbios.xml", std::ios::binary);
+#ifdef POLICY_EXPECT_VBIOS
+            check(bool(vbios_file));
+#endif
+            if (vbios_file) {
+                const std::string vbios_bytes((std::istreambuf_iterator<char>(vbios_file)), {});
+                check(digest(vbios_bytes) ==
+                      "f30d5c5d3626ea63ed63721e15dd643b973e74fc697c61d5c5f0b39fece04068");
+                cached.rims.emplace(vbios, vbios_bytes);
+                Findings authenticated_vbios;
+                try { reference_documents(local_input, cached, evidence, authenticated_vbios); check(false); }
+                catch (const Failure& failure) { check(std::string(failure.code) == "rim_missing"); }
+                check(authenticated_vbios.references[0]["code"] == "rim_missing" &&
+                      authenticated_vbios.references[1]["code"] == "verified" &&
+                      authenticated_vbios.references[1]["signature"] == "pass" &&
+                      authenticated_vbios.references[1]["time"] == "pass" &&
+                      authenticated_vbios.whole_end == 1836430969);
+                // Version equality/path success never manufactures a measurement match.
+                check(authenticated_vbios.checks["rim"] == "unknown" &&
+                      authenticated_vbios.checks["cc_on"] == "unknown" &&
+                      authenticated_vbios.checks["devtools_disabled"] == "unknown");
+                local_input.time = {1836430729, 1836430789, 1836430969};
+                Findings expired_vbios;
+                rejects([&] { reference_documents(local_input, cached, evidence, expired_vbios); });
+                check(expired_vbios.references[1]["code"] == "collateral_expired" &&
+                      expired_vbios.references[1]["time"] == "unknown");
+            }
+            // Default SDK output fields and Error::Ok alone are not findings.
+            nv::SerializableGpuClaimsV4 empty_claims;
+            rejects([&] { local_claims(empty_claims, local_input); });
+        }
         nv::X509CertChain gpu_chain;
         check(nv::X509CertChain::create_from_cert_chain_str(
                   nv::CertificateChainType::GPU_DEVICE_IDENTITY, ocsp::production_roots::DEVICE_ROOT_CERT,
