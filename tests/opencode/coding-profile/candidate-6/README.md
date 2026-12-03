@@ -1,0 +1,81 @@
+# Explicit cold-location lifecycle
+
+This harness keeps unmodified OpenCode V2 2.4.3 and the exact candidate-3
+configuration/plan, candidate-4 full request/artifact contract and candidate-5
+independent success oracles. It changes no model, schema, permissions, HTTP
+fields, tool executor, filesystem/network isolation or production resource
+ceiling. All earlier fixtures and harness bytes remain intact.
+
+## Controlled diagnosis
+
+An unchanged production-limits fresh VM passes ten native POSTs, six real rounds,
+ten independent oracles and the contained 10/6/4 codec replay. Its catalog
+observation takes 9,775 ms of the 10,000 ms bound. This does not explain the
+historical failures.
+
+`cold-boot.py` is a controlled experiment against an immutable driver. It applies
+an additional **25% service CPU quota**, not a production configuration change.
+The retained `controlled-failure.json` records actual SDK exit one at catalog
+checking, zero requests/cases and no process timeout. At least 11,633 ms elapse
+between first catalog list and failure. It does not claim to establish the
+cause of an earlier attempt whose checkpoint was never exported.
+
+The matched explicit-Location experiment at 25% passes ten original requests,
+six real rounds and all ten oracles. Its explicit Location call takes 1,484 ms;
+catalog activation then takes 4,418 ms. `controlled-pass.json` retains the
+checkpoints and stage counts. The diagnostic override does not execute codec
+replay. This supports the lifecycle correction under the injected stress; it
+does not reconstruct the cause of the historical unclassified failures.
+`preflight-attempts.json` separately preserves the unchanged full VM pass, the
+50% SDK pass whose export wrapper fails on missing `out`, and a static build
+preflight failure before new test files were added to the Nix Git source.
+
+The source establishes two distinct lifecycles:
+
+- `packages/server/src/location.ts:75–83` applies the Location middleware;
+  `core/src/location-services.ts:68–102,122–137` lazily builds global and Location
+  graphs on the first Location-scoped request.
+- `server/src/handlers/model.ts:11–15` lists currently available models.
+  `sdk/test/embedded.test.ts:43–50` explicitly documents asynchronous plugin
+  activation and polling for the entry actually needed.
+
+The previous observation window starts before lazy graph initialization.
+`setup.ts` explicitly resolves the Location through the supported public
+`sdk.location.get` endpoint before observing catalog activation. It still
+requires the real Teeport entry from actual `sdk.model.list`; it does not use a
+sleep, fake SDK response, weakened catalog condition or larger activation
+timeout. Location boot consumes the existing finite 180-second SDK stage,
+not an added process budget. The activation window stays ten seconds, and the
+source/SDK/oracle/outer budgets remain 120/180/10/320 seconds.
+
+The deterministic unit regression advances a synthetic clock by twelve seconds
+during Location boot and proves the catalog request receives its fresh unchanged
+ten-second window afterward. Boot failure is terminal, not retried. This tests
+harness lifecycle ordering; only the VM runs exercise actual activation.
+
+## Fresh full VM repetition
+
+Build the named `checks.x86_64-linux.opencode-coding-sdk-vm.driver`, then run:
+
+```sh
+python3 tests/opencode/coding-profile/candidate-6/repeat.py \
+  --driver /nix/store/DRIVER/bin/nixos-test-driver \
+  --output /tmp/opencode/NEW_ATTEMPTS
+```
+
+The runner performs exactly five sequential driver invocations in distinct
+initially empty directories, without `-K`, cached check-result substitution or
+reuse of SDK/profile state. It also gives each driver a private
+`XDG_RUNTIME_DIR`/`TMPDIR`: the pinned driver otherwise keeps its shared-copy
+staging area under the inherited runtime directory, even when its disk resets.
+Each full driver executes the original independent
+oracles, native-body audit and contained codec/crypto stage. Every attempt,
+including a failure, retains its private synthetic capture and driver log.
+`results.json` contains bounded checkpoints, counts, stage outcomes and original
+capture hashes. The runner stops at the first failed attempt; a failed run is
+not silently retried to manufacture a five-success sequence.
+
+This remains mocked-model SDK compatibility plus codec/crypto replay, **not**
+actual-daemon integration, authentic serving-path evidence, encrypted model
+compliance or a live workflow. The separate `tests/opencode/daemon` client is
+for the actual service boundary.

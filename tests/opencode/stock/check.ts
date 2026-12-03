@@ -19,6 +19,14 @@ ensure(isDeepStrictEqual(config.policies, [
 ]))
 ensure(Object.keys(config.providers).join() === "teeport")
 ensure(config.providers.teeport.settings.compaction.type === "summary")
+const provider = config.providers.teeport
+ensure(provider.settings.baseURL === "http://127.0.0.1:8787/v1")
+ensure(!("apiKey" in provider.settings) && !("env" in provider) && !("headers" in provider))
+ensure(!("canonical" in provider) && !("fallback" in config))
+ensure(provider.package === "@opencode/ai/providers/openai-compatible")
+ensure(isDeepStrictEqual(provider.models.coder.limit, { context: 16384, input: 12288, output: 4096 }))
+ensure(provider.models.coder.disabled !== true)
+ensure(provider.settings.headerTimeout > 180000 && provider.settings.timeout > provider.settings.headerTimeout)
 ensure(!("model_reexecution" in config))
 let rejected = false
 try { decode({ ...config, model_reexecution: "never" }) } catch { rejected = true }

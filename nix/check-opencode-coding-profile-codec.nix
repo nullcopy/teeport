@@ -56,7 +56,7 @@ pkgs.testers.runNixOSTest {
       serviceConfig = {
         Type = "oneshot";
         ExecStartPre = "${pkgs.python3}/bin/python3 ${scratchProbe}";
-        ExecStart = "${coding.runner}/bin/teeport-opencode-coding-profile --candidate-5 --output /var/lib/teeport-opencode-coding/capture";
+        ExecStart = "${coding.runner}/bin/teeport-opencode-coding-profile --candidate-6 --output /var/lib/teeport-opencode-coding/capture";
         ExecStartPost = "${pkgs.coreutils}/bin/timeout 10 ${coding.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-5/verify-capture.ts /var/lib/teeport-opencode-coding/capture";
         User = "teeport-opencode-test";
         Group = "teeport-opencode-test";
@@ -152,5 +152,11 @@ pkgs.testers.runNixOSTest {
     journal = machine.succeed("journalctl -u opencode-coding-codec.service --no-pager")
     assert "coding-codec: prepared=10 synthetic_calls=6 synthetic_texts=4 isolated=true" in journal
     machine.succeed('test "$(systemctl show opencode-coding-codec.service -p Result --value)" = success')
+  '' + pkgs.lib.optionalString freshCapture ''
+    with open(os.path.join(os.environ["out"], "codec.json"), "w") as handle:
+        json.dump({
+            "status": "pass", "prepared": 10, "synthetic_calls": 6,
+            "synthetic_texts": 4, "isolated": True,
+        }, handle, indent=2)
   '';
 }

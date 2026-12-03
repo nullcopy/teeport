@@ -1,0 +1,26 @@
+{
+  "experiment": "explicit-location-cpu-quota-25",
+  "driver": "/nix/store/h33i4iyh1ll4hb4s2p0cfvl9xb4s366x-nixos-test-driver-teeport-opencode-coding-sdk-codec",
+  "injected_service_cpu_quota_percent": 25,
+  "production_limits_changed": false,
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 21090},
+  "sdk": {"exit_code": 0, "timed_out": false, "elapsed_ms": 77771},
+  "oracle": {"exit_code": 0, "timed_out": false, "elapsed_ms": 742, "tests": 10},
+  "requests": 10,
+  "completed_tool_rounds": 6,
+  "setup": {
+    "checkpoint": "ready",
+    "failure": null,
+    "timings": {
+      "sdk-create": 46082,
+      "location-get": 47594,
+      "catalog-list": 49078,
+      "catalog-check": 49084,
+      "credential-create": 53496,
+      "ready": 54292
+    },
+    "catalogCalls": 11
+  },
+  "codec_executed": false,
+  "historical_unclassified_failure_cause_proven": false
+}
