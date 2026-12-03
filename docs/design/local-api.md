@@ -239,6 +239,15 @@ reservation for concurrent body/transcript/wire/plaintext/replay buffers plus
 caches, connection buffers and verifier allocations. It must fit the configured
 service memory budget with explicit runtime headroom. Lower limits may make a
 route ineligible; never truncate inputs, schemas or evidence to fit.
+The base reservation includes one 256 MiB schema worker. Runtime full-boot
+verification uses a single shared schema/boot-helper slot with a 1 GiB
+maximum, adding 768 MiB once to the base reservation. Runtime defaults therefore
+use at least a 3 GiB service budget and `MemoryMax`; schema-only defaults remain
+2 GiB. Reduced budgets require a passing checked reservation with reduced
+limits and explicit headroom. Helper memory remains charged through actual
+cancellation/descendant cleanup, not merely until a future is dropped.
+The [operating memory equation](operations.md#nix-interface) governs module
+and daemon validation consistently.
 Headers/body have separate receive deadlines; `request_ms` starts after complete
 bounded body reception and includes queue, verification, inference and release.
 Every network operation uses the lesser of its phase budget and remaining total.

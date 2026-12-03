@@ -264,6 +264,14 @@ switching through an isolated real OpenCode instance in V14.
 For every configured request/response/frame/context/schema/cache/concurrency/
 queue/time bound, test below, at and above the limit and invalid configuration.
 Saturate queues and caches, check bounded allocation and predictable errors.
+Verify schema-only accounting retains its 256 MiB helper component and 2 GiB
+default, while runtime mode adds exactly 768 MiB for a shared 1 GiB full-boot
+slot and defaults to at least 3 GiB budget/`MemoryMax`. Test overflow, exact
+reservation-plus-headroom boundaries, insufficient explicit budgets and reduced
+limits. Instrument actual schema/boot worker concurrency and cleanup: only one
+may own the shared slot, and cancellation cannot release it before descendants
+are killed/reaped and their memory/scratch is reclaimed. Check child memory
+remains inside service cgroup accounting; arithmetic-only tests are insufficient.
 Cancel before admission, during acquisition/send/buffering, and during shutdown;
 measure release of permits, tasks, buffers and upstream connections within
 documented deadlines. Inject failure before send, after possible acceptance,

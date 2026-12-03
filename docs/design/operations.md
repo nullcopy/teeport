@@ -126,7 +126,7 @@ Top-level schema:
 | `clock_health` | Exact supported value `linux-adjtimex`, default; no disabled/permissive mode |
 | `routes` | Array of reviewed public route records, default `[]` |
 | `limits` | Typed integer table, defaults from [local API](local-api.md#finite-limits) |
-| `memory_budget_bytes` | Positive integer, default 2147483648 |
+| `memory_budget_bytes` | Positive integer; schema-only default 2147483648, runtime-enabled default at least 3221225472 unless reduced limits satisfy the checked runtime reservation |
 | `memory_headroom_bytes` | Positive integer, default 536870912 |
 
 Each `routes` entry has only `alias`, `protocol`, `policy_route`, `context_tokens`,
@@ -161,7 +161,7 @@ policy_sha256 = "REPLACE_WITH_EXACT_POLICY_SHA256"
 policy_epoch_floor_file = "/var/lib/teeport-policy/floor.json"
 clock_health = "linux-adjtimex"
 routes = []
-memory_budget_bytes = 2147483648
+memory_budget_bytes = 3221225472
 memory_headroom_bytes = 536870912
 
 [limits]
@@ -303,10 +303,10 @@ attestation dependencies remain pinned and unmodified.
 | `settings.policyEpochFloorFile` | Absolute-path `str` | `/var/lib/teeport-policy/floor.json`; deployment-owned persistent public state, not copied into the store |
 | `settings.routes` | `listOf` closed route submodule | `[]`; fields map exactly from TOML schema above, using snake_case route keys |
 | `settings.limits` | Closed submodule of integers | Defaults from local API; positive except nonnegative queue |
-| `settings.memoryBudgetBytes` | Positive integer | 2147483648 |
+| `settings.memoryBudgetBytes` | Positive integer | 2147483648 schema-only; runtime-enabled at least 3221225472 with default limits |
 | `settings.memoryHeadroomBytes` | Positive integer | 536870912 |
-| `resources.memoryHigh` | Positive integer bytes | 1610612736 |
-| `resources.memoryMax` | Positive integer bytes | 2147483648 |
+| `resources.memoryHigh` | Positive integer bytes | Must remain below `memoryMax`; schema-only example 1610612736, runtime example 2684354560 |
+| `resources.memoryMax` | Positive integer bytes | 2147483648 schema-only; runtime-enabled at least 3221225472 with default limits |
 | `resources.tasksMax` | Positive integer | 128 |
 | `resources.limitNOFILE` | Positive integer | 1024 |
 | `resources.cpuQuotaPercent` | Positive integer | 200 |
@@ -324,9 +324,34 @@ closure validation require candidate-specific evaluation.
 Assert memoryBudgetBytes <= memoryMax, memoryHigh < memoryMax and that limits'
 checked reservation plus headroom fits memoryBudgetBytes. CPU quotas constrain
 throughput; deadline expiry under throttling must still fail closed.
-The checked reservation includes 256 MiB for one active schema worker. The
-runtime must reserve that slot before spawning it; concurrent callers cannot
-create additional compiler processes outside the reservation.
+The schema-only checked reservation includes 256 MiB for one active schema
+worker and retains its 2 GiB memory-budget default. Runtime full-boot
+verification needs a 1 GiB helper reservation. Schema and full-boot helpers
+share **one** process-wide slot, so runtime mode replaces that 256 MiB component
+with 1 GiB: it adds exactly 768 MiB (805306368 bytes), once, to the existing
+checked reservation. It does not hide helper memory outside the service budget
+or multiply concurrent helpers behind a single charged slot.
+
+With `R_base` the existing schema-only reservation and `H` explicit headroom,
+validate with checked integer arithmetic:
+
+```text
+R_runtime = R_base + 805306368
+R_runtime + H <= memoryBudgetBytes <= MemoryMax
+MemoryHigh < MemoryMax
+```
+
+Default runtime-enabled budgets and `MemoryMax` are at least 3 GiB
+(3221225472 bytes); lower budgets require independently reduced limits that
+actually satisfy the runtime equation, not omitted verifier charges.
+Headroom remains explicit, normally 512 MiB. The helper and its descendants
+remain within the unit's memory accounting. Acquire the shared slot and charge
+before spawning either worker. On cancellation, timeout, error and shutdown,
+retain ownership until the child/descendants are terminated and reaped and
+bounded scratch/buffers are released. Merely dropping a future or signaling
+the process is not completed cleanup; another request must not reuse the slot
+early. Candidate VM/resource tests must demonstrate the equation and actual
+slot/cgroup ownership, not just configuration arithmetic.
 Expose no global or OpenCode-user configuration mutation.
 
 Credential-free bootstrap NixOS example:
@@ -343,7 +368,10 @@ Credential-free bootstrap NixOS example:
       routes = [];
       limits.concurrent_requests = 4;
       limits.request_ms = 180000;
+      memoryBudgetBytes = 3221225472;
     };
+    resources.memoryHigh = 2684354560;
+    resources.memoryMax = 3221225472;
   };
 }
 ```
