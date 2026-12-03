@@ -307,8 +307,10 @@ void responder_crl(const std::string& bytes, X509* signer, X509* issuer,
          X509_CRL_verify(crl.get(), key.get()) == 1, Failure::signature);
     const auto start = timestamp(X509_CRL_get0_lastUpdate(crl.get()));
     const auto end = timestamp(X509_CRL_get0_nextUpdate(crl.get()));
-    covers(operation, start, std::min(end, start + MAX_AGE));
-    expires = std::min({expires, end, start + MAX_AGE});
+    // A complete issuer CRL has its own signed publication interval. The
+    // nonce-bound OCSP cache acquisition-age policy does not redefine it.
+    covers(operation, start, end);
+    expires = std::min(expires, end);
     auto* revoked = X509_CRL_get_REVOKED(crl.get());
     need(!revoked || sk_X509_REVOKED_num(revoked) <= 65536, Failure::resource);
     for (int i = 0; revoked && i < sk_X509_REVOKED_num(revoked); ++i) {

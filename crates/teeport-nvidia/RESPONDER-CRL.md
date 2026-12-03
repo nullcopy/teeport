@@ -22,15 +22,16 @@ supported; delta, freshest, issuing-distribution-point and indirect CRLs deny.
 Revoked entries permit only noncritical reason and invalidity-date extensions.
 The complete CRL must omit the responder serial; `removeFromCRL` is not good.
 
-`thisUpdate` must cover the earliest operation UTC. `nextUpdate` and a
-conservative one-hour age bound must strictly exceed the complete requested
-lease. Every responder/issuer/root path certificate must also cover it. The
+`thisUpdate` must cover the earliest operation UTC. The mandatory signed
+`nextUpdate` must strictly exceed the complete requested lease. CRLs use
+their signed publication interval, not the nonce-bound OCSP acquisition-age
+limit. Every responder/issuer/root path certificate must also cover it. The
 earliest CRL/path/OCSP/age expiry is returned to the enclosing appraisal.
 Unknown CRL scope or unsupported extensions deny; another certificate's CRL
 locator is never inherited as proof.
 
-This implementation does not supply authentic NVIDIA responder CRLs. The six
-retained historical responses lack `nocheck` and continue to deny without
-applicable authentic collateral. Test-generated roots/CRLs exist only behind
+Authentic NVIDIA responder CRLs are provisioned separately and must cover each
+actual issuer and delegated signer. Missing applicable collateral still denies.
+Test-generated roots/CRLs exist only behind
 the compile-time test factory and do not enter the production trust store.
 Synthetic tests qualify this primitive, not a positive NVIDIA revocation result.

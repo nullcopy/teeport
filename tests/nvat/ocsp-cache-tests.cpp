@@ -324,7 +324,8 @@ int main(int argc, char** argv) {
         check(!with_crl(f.crl(nonocheck.get())), "revoked responder CRL");
         check(!with_crl(f.crl(nullptr, -10, 180)), "CRL whole-lease equality");
         check(!with_crl(f.crl(nullptr, 31, 1000)), "CRL uncertainty notBefore");
-        check(!with_crl(f.crl(nullptr, -3601, 1000)), "stale CRL");
+        check(with_crl(f.crl(nullptr, -3601, 1000)), "signed CRL interval is not OCSP cache age");
+        check(!with_crl(f.crl(nullptr, -3601, 20)), "expired signed CRL interval");
         check(!with_crl(f.crl(nullptr, -10, 1000, f.root.get(), f.root_key.get())), "CRL wrong issuer");
         check(!with_crl(f.crl(nullptr, -10, 1000, nullptr, f.root_key.get())), "CRL wrong signing key");
         check(!with_crl(f.crl(nullptr, -10, 1000, nullptr, nullptr, true)), "unsupported scoped CRL");
