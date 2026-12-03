@@ -46,6 +46,31 @@ struct Custody {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub(crate) struct ObservedCustody {
+    schema: String,
+    id: Identifier,
+    custody_review_sha256: PolicyDigest,
+    pub(crate) maximum_observed_key_use_seconds: u64,
+    pub(crate) allowed_kms_roots: Vec<PolicyDigest>,
+}
+pub(crate) fn observed_custody(bytes: &[u8]) -> Result<ObservedCustody, Error> {
+    let p: ObservedCustody = decode(bytes)?;
+    let _ = &p.id;
+    unique(&p.allowed_kms_roots, false)?;
+    if p.schema != "teeport.key-custody-profile.v2"
+        || !(1..=3600).contains(&p.maximum_observed_key_use_seconds)
+        || p.allowed_kms_roots.len() > 256
+    {
+        return Err(Error::Invalid);
+    }
+    Ok(p)
+}
+fn is_observed_custody(bytes: &[u8]) -> Result<bool, Error> {
+    let p: serde_json::Value = decode(bytes)?;
+    Ok(p["schema"] == "teeport.key-custody-profile.v2")
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Serving {
     schema: String,
     id: Identifier,
@@ -110,6 +135,13 @@ pub(crate) fn checked(
             }
         }
         ProfileKind::KeyCustody => {
+            if is_observed_custody(bytes)? {
+                observed_custody(bytes)?;
+                if policy.is_some_and(|p| p.profile() != "legacy-operator-trusted-route-v1") {
+                    return Err(Error::Invalid);
+                }
+                return Ok(());
+            }
             let p: Custody = decode(bytes)?;
             let _ = (
                 &p.id,
@@ -183,6 +215,12 @@ pub(crate) fn references(
             refs
         }
         ProfileKind::KeyCustody => {
+            if is_observed_custody(bytes)? {
+                let p = observed_custody(bytes)?;
+                let mut refs = vec![(A::Approval, p.custody_review_sha256)];
+                refs.extend(p.allowed_kms_roots.into_iter().map(|d| (A::TrustBundle, d)));
+                return Ok(refs);
+            }
             let p: Custody = decode(bytes)?;
             vec![
                 (A::Approval, p.key_provider_sha256),
@@ -309,5 +347,52 @@ pub(crate) mod tests {
         s["plaintext_hops"][0]["execution"] = json!("attested_worker");
         s["plaintext_hops"][0]["worker_network_id"] = json!("venice");
         assert!(checked(kind, &serde_json::to_vec(&s).unwrap(), Some(&p)).is_err());
+    }
+    #[test]
+    fn observed_custody_is_closed_limited_only_and_keeps_independent_approval() {
+        let value = json!({"schema":"teeport.key-custody-profile.v2","id":"custody",
+            "custody_review_sha256":digest(),"maximum_observed_key_use_seconds":300,
+            "allowed_kms_roots":[]});
+        let bytes = |p: &Value| serde_json::to_vec(p).unwrap();
+        assert!(validate_profile(ProfileKind::KeyCustody, &bytes(&value)).is_ok());
+        let strict = crate::schema::tests::production();
+        assert!(checked(ProfileKind::KeyCustody, &bytes(&value), Some(&strict)).is_err());
+        let mut limited = crate::schema::tests::production_value();
+        limited["profile"] = json!("legacy-operator-trusted-route-v1");
+        limited["gpu"]["minimum_relationship_scope"] = json!("operator_trusted");
+        limited["routes"][0]["required_properties"] =
+            json!(["cpu", "key_nonce", "workload", "gpu_state"]);
+        limited["routes"][0]["permitted_unknown_properties"] =
+            json!(["cpu_gpu_relationship", "confidential_serving_path"]);
+        let limited = Policy::parse(&bytes(&limited)).unwrap();
+        assert!(checked(ProfileKind::KeyCustody, &bytes(&value), Some(&limited)).is_ok());
+        let refs = references(ProfileKind::KeyCustody, &bytes(&value)).unwrap();
+        assert_eq!(refs.len(), 1);
+        assert!(refs[0].0 == crate::ArtifactKind::Approval);
+        for key in value.as_object().unwrap().keys() {
+            let mut changed = value.clone();
+            changed.as_object_mut().unwrap().remove(key);
+            assert!(validate_profile(ProfileKind::KeyCustody, &bytes(&changed)).is_err());
+        }
+        for (field, replacement) in [
+            ("maximum_observed_key_use_seconds", json!(0)),
+            ("maximum_observed_key_use_seconds", json!(3601)),
+            ("maximum_observed_key_use_seconds", json!(u64::MAX)),
+            ("maximum_observed_key_use_seconds", json!(1.5)),
+            ("custody_review_sha256", json!("0".repeat(64))),
+            ("maximum_key_lifetime_seconds", json!(300)),
+            ("allowed_kms_roots", json!([digest(), digest()])),
+        ] {
+            let mut changed = value.clone();
+            changed[field] = replacement;
+            assert!(
+                validate_profile(ProfileKind::KeyCustody, &bytes(&changed)).is_err(),
+                "{field}"
+            );
+        }
+        let raw = serde_json::to_string(&value).unwrap();
+        let duplicate = format!("{{\"id\":\"duplicate\",{}", &raw[1..]);
+        assert!(validate_profile(ProfileKind::KeyCustody, duplicate.as_bytes()).is_err());
+        assert!(observed_custody(&self::bytes(ProfileKind::KeyCustody)).is_err());
     }
 }

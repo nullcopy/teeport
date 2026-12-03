@@ -257,3 +257,57 @@ fn overflowing_monotonic_deadlines_fail_closed() {
         Err(Error::Expired)
     ));
 }
+
+#[test]
+fn observed_use_is_anchored_at_acquisition_and_never_shortens_requested_execution() {
+    let observed = |horizon, expiry| {
+        DispatchTiming::evaluate_observed_use(
+            acquisition(400),
+            sample(10),
+            validity(expiry),
+            limits(),
+            seconds(horizon),
+        )
+    };
+    for horizon in [0, 3601, u64::MAX] {
+        assert!(observed(horizon, 2000).is_err());
+    }
+    assert!(observed(200, 2000)
+        .unwrap()
+        .start(sample(20), seconds(180))
+        .is_err());
+    let lease = observed(201, 2000)
+        .unwrap()
+        .start(sample(20), seconds(180))
+        .unwrap();
+    assert_eq!(lease.deadline(), seconds(200));
+    assert!(lease.check(sample(199)).is_ok());
+    assert_eq!(lease.check(sample(200)), Err(Error::Expired));
+    assert!(observed(3600, 1200)
+        .unwrap()
+        .start(sample(20), seconds(180))
+        .is_err());
+    let mut uncertain = sample(20);
+    uncertain.kernel.maxerror_micros = 1_000_000;
+    assert!(observed(201, 2000)
+        .unwrap()
+        .start(uncertain, seconds(180))
+        .is_err());
+    let mut rollback = sample(20);
+    rollback.utc = seconds(900);
+    rollback.utc_before = seconds(900);
+    assert!(observed(300, 2000)
+        .unwrap()
+        .start(rollback, seconds(180))
+        .is_err());
+    let mut a = acquisition(400);
+    a.started = Duration::MAX - seconds(1);
+    assert!(DispatchTiming::evaluate_observed_use(
+        a,
+        sample(10),
+        validity(2000),
+        limits(),
+        seconds(300)
+    )
+    .is_err());
+}
