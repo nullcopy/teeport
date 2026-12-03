@@ -172,6 +172,8 @@ pub(crate) struct Route {
     credential_scope: String,
     required_properties: Vec<String>,
     permitted_unknown_properties: Vec<String>,
+    #[serde(default)]
+    pub(crate) quote_framing: teeport_attestation::QuoteFraming,
 }
 
 pub(crate) fn unique<T: Eq + std::hash::Hash>(items: &[T], nonempty: bool) -> Result<(), Error> {

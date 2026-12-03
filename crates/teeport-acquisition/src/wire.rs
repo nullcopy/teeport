@@ -21,6 +21,7 @@ pub(crate) struct Bounded<'a, T> {
     remaining: u64,
     context: &'a Context,
     aggregate: u64,
+    venice_errors: bool,
 }
 impl<'a, T> Bounded<'a, T> {
     pub(crate) fn new(
@@ -45,7 +46,12 @@ impl<'a, T> Bounded<'a, T> {
             remaining,
             context,
             aggregate,
+            venice_errors: false,
         }
+    }
+    pub(crate) fn with_venice_errors(mut self) -> Self {
+        self.venice_errors = true;
+        self
     }
 }
 fn denied() -> io::Error {
@@ -231,6 +237,12 @@ impl<T: AsyncRead + Unpin> AsyncRead for Bounded<'_, T> {
                     if this.header_seen <= 13 {
                         this.status[this.header_seen - 1] = b;
                         if this.header_seen == 13
+                            && !(this.venice_errors
+                                && (&this.status[..9] == b"HTTP/1.1 "
+                                    || &this.status[..9] == b"HTTP/1.0 ")
+                                && (b'2'..=b'5').contains(&this.status[9])
+                                && this.status[10..12].iter().all(u8::is_ascii_digit)
+                                && this.status[12] == b' ')
                             && this.status != *b"HTTP/1.1 200 "
                             && this.status != *b"HTTP/1.0 200 "
                         {

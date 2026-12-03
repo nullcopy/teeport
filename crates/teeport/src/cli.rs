@@ -5,6 +5,8 @@ use teeport_policy::floor::{update_policy_floor, UpdateMode, UpdateOutcome};
 pub enum Failure {
     #[error("config_invalid")]
     Config,
+    #[error("runtime_memory_budget")]
+    RuntimeMemory,
     #[error("policy_unavailable")]
     Policy,
     #[error("runtime_failed")]
@@ -169,12 +171,16 @@ pub fn run(args: Vec<OsString>) -> i32 {
             return 1;
         }
     };
-    match runtime.block_on(crate::serve(config)) {
+    let outcome = runtime.block_on(crate::serve(config));
+    // The service's bounded drain reports retained owners honestly. Do not let
+    // libc resolver/blocking-thread teardown extend the process exit deadline.
+    runtime.shutdown_timeout(std::time::Duration::ZERO);
+    match outcome {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("{e}");
             match e {
-                Failure::Config | Failure::Policy => 2,
+                Failure::Config | Failure::Policy | Failure::RuntimeMemory => 2,
                 Failure::Runtime => 1,
             }
         }

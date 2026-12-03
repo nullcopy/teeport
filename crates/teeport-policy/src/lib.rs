@@ -31,7 +31,8 @@ pub mod timing;
 mod vm_fixture;
 
 pub use admission::{
-    AdmissionChallenge, AdmittedRoute, InFlightLease, RoutePlan, SealedAdmission, VerifierExecution,
+    AdmissionChallenge, AdmissionEvidence, AdmittedRoute, DispatchObservation, InFlightLease,
+    RoutePlan, SealedAdmission, VerifierExecution, WorkerManifest,
 };
 pub use cpu::{
     CpuBindingFindings, CpuBindingLayout, CpuPolicyError, CpuPolicyFindings, CpuPolicyGap,

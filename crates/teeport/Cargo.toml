@@ -29,3 +29,4 @@ thiserror.workspace = true
 
 [dev-dependencies]
 rcgen = { version = "=0.13.2", default-features = false, features = ["crypto", "ring"] }
+tokio = { version = "=1.53.3", features = ["test-util"] }
