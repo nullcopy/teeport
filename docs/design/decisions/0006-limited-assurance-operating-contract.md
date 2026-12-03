@@ -60,6 +60,43 @@ CPU–GPU attachment are separate predicates. Missing evidence for one cannot be
 relabeled as uncertainty in another. New uncertainty outside the table requires
 a separate explicit decision, not expansion of this profile.
 
+### Workload approval versus complete runtime enforcement
+
+The required `workload` property combines independently reviewed local approval
+with matching authenticated CPU/boot measurements. Approval records pin source,
+OS/compose/container images, key-provider/release design, custody lifetime and
+permitted KMS trust roots. Their exact bytes, provenance and policy references
+must be validated. A provider's image list, compose hash or key-provider string
+does not independently approve any of them.
+
+`CpuPolicyFindings` establishes only its authenticated measurement/binding
+comparisons. It does not by itself establish live clock/lease validity, actual
+container enforcement, key confinement, every KMS release, GPU state or complete
+serving-route execution. Admission must separately satisfy all required checks.
+
+For the limited profile, distinguish these predicates:
+
+| Predicate | Required handling |
+| --- | --- |
+| Independent container/source/custody/KMS-root approval | Required reviewed immutable local artifacts and policy trust pins; missing or unapproved material denies |
+| Quoted OS/configuration and key-provider measurements | Required authentication/replay and exact comparison with the approved measurement profile; mismatch denies |
+| Actual complete runtime enforcement of approved image selection, custody and KMS release along the serving route | Not established by the measurement comparison; record under unknown `confidential_serving_path`, with operator trust, rather than claiming cryptographic enforcement |
+| Signature or root validation used to authenticate a CPU/GPU report, key binding or required attested channel | Still independently required; neither operator trust nor approval of a root can replace verification |
+
+Thus `ContainerImageEnforcement`, `KeyCustody` and `KmsRootAuthentication`
+findings cannot simply be marked passed or silently discarded. Resolve local
+approval, immutable provenance, trust-pin integrity, measured-value matching
+and required signature checks independently. Only the residual claim about
+complete remote runtime enforcement is the accepted serving-path uncertainty.
+A known unapproved image, conflicting key-provider measurement, invalid
+signature, revoked root or demonstrated custody violation is not an unknown.
+The v2 legacy binding's attested TLS/key-custody prerequisites also remain
+required when that binding is selected.
+
+This interpretation does not permit unknown GPU RIM/measurement matching,
+revocation, CC mode or DevTools state. Those remain part of required
+`gpu_state`, not complete-route enforcement.
+
 ### Policy and reporting
 
 The policy root selects exactly one named profile. Route records retain closed
@@ -68,8 +105,14 @@ profile requires `cpu`, `key_nonce`, `workload`, `gpu_state`, and explicitly
 lists `cpu_gpu_relationship` and `confidential_serving_path` as permitted
 unknowns. The GPU `minimum_relationship_scope` is `operator_trusted` only in
 that profile; the strict profile remains `boot_bound`. The measured-boot
-verifier and workload approval records remain required: relaxing attachment
-does not relax measured workload verification. Schema and policy tests must
+verifier and independent workload/custody approval remain required: relaxing
+attachment does not relax authenticated CPU/replay matching. The limited
+profile uses the separate closed CPU/replay measurement and custody-review
+records in the [artifact contract](../attestation-policy.md#profile-specific-workload-artifact-records).
+Its authenticated `serving_path_profile_sha256` may be absent, without omitting
+review of any declared decryptor. Unknown attachment/forwarding proof must not
+be replaced with invented approval hashes. Strict retains its original
+measurement/custody/serving records and requirements. Schema and policy tests must
 reject cross-profile property sets, omitted concession declarations, unknown
 profiles and any attempt to make GPU evidence optional.
 

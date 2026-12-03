@@ -137,6 +137,21 @@ allowlist can select independently established evidence, not make absent
 bindings or CPU/GPU relationships true.
 The limited profile can permit its two declared unknowns; it must not manufacture
 those relationships or label a gateway quote complete serving proof.
+Test local workload/source/container/custody approvals and KMS trust pins
+separately from complete-runtime enforcement claims. Missing immutable approval
+material, altered key-provider/boot measurements and invalid evidence-root
+signatures still deny under limited. Authentic measurement comparison plus
+independent local approval may leave actual complete-route enforcement unknown;
+it must not report cryptographically proven container enforcement, custody or
+KMS release. No CPU findings object alone can close GPU/state or lifecycle gaps.
+Check the profile-specific closed artifact schemas: strict rejects CPU/replay-only
+measurement or custody-review records and an absent authenticated serving-path
+reference. Limited accepts their explicit absence/record variants only under its
+two declared unknowns while retaining real workload/custody approval, complete
+CPU replay, exact key binding and required GPU state. Reject dummy/zero proof
+digests, unknown schema fields, omitted declared-decryptor approvals, unresolved
+real KMS-root pins and any attempt to use review-only custody for the v2 attested
+TLS requirement.
 
 After a valid dispatch, expire the in-flight lease, invalidate clock health,
 advance the policy floor or revoke the accepted key. Assert cancellation,
