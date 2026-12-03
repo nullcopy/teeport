@@ -1,0 +1,35 @@
+{
+  "experiment": "cold-location-cpu-quota-25",
+  "upstream": "unmodified OpenCode V2 2.4.3",
+  "revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "driver": "/nix/store/jx8n0k4ah15308a0nmw490p4237dlnz3-nixos-test-driver-teeport-opencode-coding-sdk-codec",
+  "injected_service_cpu_quota_percent": 25,
+  "production_limits_changed": false,
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 27045},
+  "sdk": {"exit_code": 1, "timed_out": false, "elapsed_ms": 86130},
+  "summary": {
+    "status": "failed",
+    "phase": "catalog",
+    "requests": 0,
+    "deniedOrigins": 3,
+    "deniedSensitiveRequests": 0,
+    "setup": {
+      "checkpoint": "catalog-check",
+      "failure": {"checkpoint": "catalog-check", "kind": "unclassified", "elapsed_ms": 82398},
+      "timings": {"sdk-create": 46408, "catalog-list": 70765, "catalog-check": 73190},
+      "catalogCalls": 6
+    }
+  },
+  "oracles_executed": false,
+  "codec_executed": false,
+  "capture_sha256": {
+    "execution.json": "9e884ed07d08ea343e6e05d64a4240ce6dbdc8787ef0635bc6192e4668bd7607",
+    "summary.json": "5e7f41a224f72965fa85749ffa013366ece611b68f6b36e78805df8c67a2bfab",
+    "cases.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "responses.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "requests.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "configuration.json": "5d5544b780def90fd83f380a93293321d3abb2b766c8d9cd75a9dbd413ae9c32"
+  },
+  "historical_unclassified_failure_cause_proven": false,
+  "interpretation": "The fixed catalog deadline expires before the custom provider appears under injected CPU contention. The first model.list includes lazy location initialization."
+}

@@ -1,0 +1,41 @@
+{
+  "attempts": [
+    {
+      "id": "unchanged-production-limits",
+      "driver": "/nix/store/jx8n0k4ah15308a0nmw490p4237dlnz3-nixos-test-driver-teeport-opencode-coding-sdk-codec",
+      "status": "pass",
+      "source_ms": 41012,
+      "sdk_ms": 93539,
+      "oracle_ms": 656,
+      "requests": 10,
+      "completed_tool_rounds": 6,
+      "oracle_tests": 10,
+      "codec_prepared": 10,
+      "codec_synthetic_calls": 6,
+      "codec_synthetic_texts": 4,
+      "catalog_ms": 9775
+    },
+    {
+      "id": "unchanged-cpu-quota-50",
+      "injected_service_cpu_quota_percent": 50,
+      "sdk_status": "pass",
+      "driver_status": "failed",
+      "driver_failure": "unset-out-environment",
+      "source_ms": 23610,
+      "sdk_ms": 51299,
+      "oracle_ms": 537,
+      "requests": 10,
+      "completed_tool_rounds": 6,
+      "oracle_tests": 10,
+      "codec_executed": false,
+      "catalog_ms": 9420
+    },
+    {
+      "id": "fixed-driver-build-untracked-test",
+      "status": "failed",
+      "stage": "static-check",
+      "classification": "new-test-not-in-nix-git-source",
+      "vm_executed": false
+    }
+  ]
+}

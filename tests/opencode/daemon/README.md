@@ -31,6 +31,9 @@ The external test orchestrator must:
 
 The client uses the same actual tools, schemas, permissions and two-case plan as
 the coding VM. Its fetch hook observes but never alters native request bytes.
+Redirects fail rather than following another destination. Offline tests exercise
+an actual synthetic HTTP 307 and prove no request reaches its target listener;
+pre-SDK setup failure exits without raw diagnostics.
 The fixture credential is synthetic. SDK logs and exceptions are discarded.
 Private synthetic captures are permitted; public results should contain only
 counts, fixed classifications, checkpoints and hashes.

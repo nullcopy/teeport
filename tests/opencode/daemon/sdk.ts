@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { config, plan } from "../coding-profile/candidate-3/config"
 import { caseContract, ensure, requestContract, trafficContract } from "../coding-profile/candidate-4/contract"
 import { catalogReady, setupDiagnostic } from "../coding-profile/candidate-6/setup"
+import { fetchToOrigin } from "./fetch"
 
 // This client opens no HTTP listener and supplies no completion responses.
 // Its only model destination is the actual daemon's loopback listener.
@@ -43,7 +44,7 @@ async function main() {
       persist()
       ensure(requests.length <= 10)
       // Preserve the native request and actual daemon response byte streams.
-      return globalThis.fetch(input, init)
+      return fetchToOrigin(input, init, address, () => { deniedOrigins++ })
     },
   })
   try {
@@ -87,6 +88,7 @@ async function main() {
 }
 main().catch(() => {
   status = "failed"
-  persist()
+  // Output setup/import failures must not turn into unhandled diagnostics.
+  try { persist() } catch {}
   process.exitCode = 1
 })
