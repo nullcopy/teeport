@@ -16,9 +16,11 @@ teeport-crypto = { path = "../teeport-crypto" }
 teeport-attestation = { path = "../teeport-attestation", features = ["measured-boot"] }
 teeport-runtime = { path = "../teeport-runtime" }
 hex.workspace = true
+rand_core.workspace = true
+teeport-provider = { path = "../teeport-provider" }
+teeport-codec = { path = "../teeport-codec" }
+tokio = { version = "=1.53.3", features = ["time"] }
 
 [dev-dependencies]
 teeport-api = { path = "../teeport-api" }
-teeport-codec = { path = "../teeport-codec" }
-teeport-provider = { path = "../teeport-provider" }
 teeport-schema = { path = "../teeport-schema" }

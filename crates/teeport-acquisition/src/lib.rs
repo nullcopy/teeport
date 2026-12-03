@@ -6,8 +6,10 @@
 //! plaintext IO wrapper, over manually rooted Rustls. There is no connection pool,
 //! proxy, redirect, decompressor, cookie store or implicit retry layer.
 
+mod inference;
 mod resolver;
 mod wire;
+pub use inference::InferenceError;
 
 use http_body_util::BodyExt;
 use hyper::body::Body as _;
@@ -477,6 +479,18 @@ impl Transport {
     /// another fetch, and collateral/NVIDIA operations cannot access it.
     pub fn start_with_credential(&self, credential: Credential) -> Result<Context, Error> {
         self.start_inner(Some(credential))
+    }
+    /// Bind this credential to a challenge minted by production admission policy.
+    /// It cannot be replaced or shared as a client default.
+    pub fn start_admission(
+        &self,
+        challenge: &teeport_policy::AdmissionChallenge,
+        credential: Credential,
+    ) -> Result<Context, Error> {
+        let mut context = self.start_inner(Some(credential))?;
+        context.nonce = challenge.nonce().0;
+        context.identity = *challenge.credential_context();
+        Ok(context)
     }
     fn start_inner(&self, credential: Option<Credential>) -> Result<Context, Error> {
         let mut nonce = [0; 32];

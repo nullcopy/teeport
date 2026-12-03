@@ -1,10 +1,10 @@
 //! Closed policy validation and administrator-owned policy snapshots.
 //!
 //! Structural approval records are not authenticated hardware claims. This crate
-//! exposes no admission constructor or inference authorization API.
+//! constructs inference capabilities only from actual authenticated evidence.
 //!
 //! ```compile_fail
-//! use teeport_policy::AdmittedRoute;
+//! let _: teeport_policy::AdmittedRoute = serde_json::from_str("{}").unwrap();
 //! ```
 //! ```compile_fail
 //! use teeport_policy::VerifiedEvidence;
@@ -16,6 +16,7 @@
 //! let policy: teeport_policy::Policy = serde_json::from_str("{}").unwrap();
 //! ```
 
+mod admission;
 mod cpu;
 mod diagnostic;
 mod files;
@@ -29,6 +30,9 @@ pub mod timing;
 #[cfg(test)]
 mod vm_fixture;
 
+pub use admission::{
+    AdmissionChallenge, AdmittedRoute, InFlightLease, RoutePlan, SealedAdmission, VerifierExecution,
+};
 pub use cpu::{
     CpuBindingFindings, CpuBindingLayout, CpuPolicyError, CpuPolicyFindings, CpuPolicyGap,
 };

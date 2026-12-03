@@ -552,6 +552,43 @@ impl PendingRequest {
 }
 
 impl RequestPermit {
+    /// Blocking helpers retain the actual resource owner until cleanup finishes,
+    /// even if the awaiting caller disconnects. The operation must honor the
+    /// request-local cancellation flag and its own finite helper limits.
+    pub async fn blocking<T, F>(self, operation: F) -> Result<(Self, T), Error>
+    where
+        T: Send + 'static,
+        F: FnOnce(&Self, &AtomicBool) -> T + Send + 'static,
+    {
+        struct CancelOnDrop(Arc<AtomicBool>);
+        impl Drop for CancelOnDrop {
+            fn drop(&mut self) {
+                self.0.store(true, Ordering::Release);
+            }
+        }
+        self.check()?;
+        let flag = Arc::new(AtomicBool::new(false));
+        let guard = CancelOnDrop(flag.clone());
+        let context = self.context.clone();
+        let deadline = self.deadline;
+        let mut job = tokio::task::spawn_blocking(move || {
+            let result = operation(&self, &flag);
+            (self, result)
+        });
+        let result = tokio::select! {
+            biased;
+            error = context.stopped(deadline, Error::Deadline) => {
+                drop(guard);
+                // No detached resource owner can admit/release after cancellation.
+                let _ = job.await;
+                return Err(error);
+            }
+            result = &mut job => result.map_err(|_| Error::State)?,
+        };
+        drop(guard);
+        result.0.check()?;
+        Ok(result)
+    }
     pub fn context_id(&self) -> &ContextId {
         &self.context.id
     }

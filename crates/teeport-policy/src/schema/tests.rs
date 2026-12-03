@@ -337,3 +337,40 @@ fn whole_uncertainty_interval_must_fit_policy_validity() {
         Err(Error::TimeUntrusted)
     );
 }
+#[test]
+fn limited_profile_is_explicit_and_does_not_weaken_gpu_or_workload() {
+    let mut p = production_value();
+    p["profile"] = serde_json::json!("legacy-operator-trusted-route-v1");
+    p["gpu"]["minimum_relationship_scope"] = serde_json::json!("operator_trusted");
+    p["routes"][0]["required_properties"] =
+        serde_json::json!(["cpu", "key_nonce", "workload", "gpu_state"]);
+    p["routes"][0]["permitted_unknown_properties"] =
+        serde_json::json!(["cpu_gpu_relationship", "confidential_serving_path"]);
+    let parse = |v: &serde_json::Value| super::Policy::parse(&serde_json::to_vec(v).unwrap());
+    assert!(parse(&p).is_ok());
+    for (path, value) in [
+        ("/gpu/required", serde_json::json!(false)),
+        ("/gpu/secure_boot", serde_json::json!(false)),
+        (
+            "/gpu/minimum_relationship_scope",
+            serde_json::json!("boot_bound"),
+        ),
+        (
+            "/routes/0/required_properties",
+            serde_json::json!(["cpu", "key_nonce", "workload"]),
+        ),
+        (
+            "/routes/0/permitted_unknown_properties",
+            serde_json::json!(["cpu_gpu_relationship"]),
+        ),
+        ("/profile", serde_json::json!("legacy-confidential-v1")),
+    ] {
+        let mut changed = p.clone();
+        *changed.pointer_mut(path).unwrap() = value;
+        assert!(parse(&changed).is_err(), "{path}");
+    }
+    let mut strict = production_value();
+    strict["routes"][0]["permitted_unknown_properties"] =
+        serde_json::json!(["cpu_gpu_relationship"]);
+    assert!(parse(&strict).is_err());
+}

@@ -7,6 +7,10 @@ license.workspace = true
 
 [dependencies]
 teeport-foundation = { path = "../teeport-foundation" }
+teeport-policy = { path = "../teeport-policy" }
+teeport-provider = { path = "../teeport-provider" }
+teeport-codec = { path = "../teeport-codec" }
+teeport-runtime = { path = "../teeport-runtime" }
 reqwest = { version = "=0.12.24", default-features = false, features = ["rustls-tls-manual-roots", "json", "stream"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 tokio = { version = "=1.53.3", default-features = false, features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time", "io-util"] }
