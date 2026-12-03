@@ -1,0 +1,24 @@
+{
+  "status": "completed",
+  "phase": "create-3",
+  "requests": 10,
+  "deniedOrigins": 3,
+  "deniedSensitiveRequests": 0,
+  "deniedDestinations": [
+    "http://127.0.0.1:1234/api/v1/models",
+    "http://127.0.0.1:11434/api/tags",
+    "http://127.0.0.1:8000/health"
+  ],
+  "setup": {
+    "checkpoint": "ready",
+    "failure": null,
+    "timings": {
+      "sdk-create": 16083,
+      "catalog-list": 18132,
+      "catalog-check": 19169,
+      "credential-create": 21674,
+      "ready": 22473
+    },
+    "catalogCalls": 9
+  }
+}

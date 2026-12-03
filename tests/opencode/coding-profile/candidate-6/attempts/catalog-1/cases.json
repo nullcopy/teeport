@@ -1,0 +1,473 @@
+{
+  "repair-3": {
+    "sessionID": "ses_dc216483fffeSXa9Wt2l4yEKza",
+    "status": "completed",
+    "title": "Synthetic third addition repair",
+    "messages": [
+      {
+        "id": "msg_23de9b857001J7GoqvKELLEhGf",
+        "time": {
+          "created": 1796335057289
+        },
+        "text": "TEEPORT_REPAIR3_PROMPT_CANARY: read repair-3/sum.sh, repair integer addition, and verify it.",
+        "type": "user"
+      },
+      {
+        "id": "msg_23de9bf970018RDL7zbmfyOPYQ",
+        "time": {
+          "created": 1796335058891,
+          "firstToken": 1796335060738,
+          "streamed": 1796335061028,
+          "completed": 1796335061430
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000001",
+            "name": "read",
+            "executed": false,
+            "state": {
+              "status": "completed",
+              "input": {
+                "path": "repair-3/sum.sh"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Read file repair-3/sum.sh, lines 1-3\n1: #!/usr/bin/env bash\n2: # TEEPORT_EDIT3_SOURCE_CANARY\n3: sum() { echo \"$(($1 - $2))\"; }"
+                }
+              ],
+              "metadata": {
+                "truncated": false
+              }
+            },
+            "time": {
+              "created": 1796335060778,
+              "ran": 1796335060934,
+              "completed": 1796335061412
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9ca2c00163OPuvPB30fxgh",
+        "time": {
+          "created": 1796335061563,
+          "firstToken": 1796335061740,
+          "streamed": 1796335061801,
+          "completed": 1796335061995
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000002",
+            "name": "edit",
+            "executed": false,
+            "state": {
+              "status": "completed",
+              "input": {
+                "path": "repair-3/sum.sh",
+                "oldString": "$1 - $2",
+                "newString": "$1 + $2"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Edited repair-3/sum.sh (1 replacement)"
+                }
+              ],
+              "metadata": {
+                "files": [
+                  {
+                    "file": "repair-3/sum.sh",
+                    "patch": "Index: repair-3/sum.sh\n===================================================================\n--- repair-3/sum.sh\n+++ repair-3/sum.sh\n@@ -1,3 +1,3 @@\n #!/usr/bin/env bash\n # TEEPORT_EDIT3_SOURCE_CANARY\n-sum() { echo \"$(($1 - $2))\"; }\n+sum() { echo \"$(($1 + $2))\"; }\n",
+                    "status": "modified",
+                    "additions": 1,
+                    "deletions": 1
+                  }
+                ],
+                "truncated": false
+              }
+            },
+            "time": {
+              "created": 1796335061749,
+              "ran": 1796335061791,
+              "completed": 1796335061988
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9cc3c0019uSH6Q2VwYX02W",
+        "time": {
+          "created": 1796335062091,
+          "firstToken": 1796335062183,
+          "streamed": 1796335062253,
+          "completed": 1796335063352
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000003",
+            "name": "shell",
+            "executed": false,
+            "state": {
+              "status": "completed",
+              "input": {
+                "command": "bash /tmp/teeport-test/project/repair-3/verify.sh",
+                "workdir": "/tmp/teeport-test/project/repair-3",
+                "timeout": 5000
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "TEEPORT_REPAIR3_VERIFIED_CANARY\n"
+                }
+              ],
+              "metadata": {
+                "status": "completed",
+                "truncated": false,
+                "exit": 0
+              }
+            },
+            "time": {
+              "created": 1796335062190,
+              "ran": 1796335062236,
+              "completed": 1796335063212
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9d429001y8H1xswRGrSzNI",
+        "time": {
+          "created": 1796335064283,
+          "firstToken": 1796335064487,
+          "streamed": 1796335064566,
+          "completed": 1796335064581
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "TEEPORT_REPAIR3_FINAL_CANARY: addition repaired and verified."
+          }
+        ],
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9d644001yrKifJVAX33aca",
+        "time": {
+          "created": 1796335064644
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+      }
+    ],
+    "files": {
+      "repair-3/sum.sh": "#!/usr/bin/env bash\n# TEEPORT_EDIT3_SOURCE_CANARY\nsum() { echo \"$(($1 + $2))\"; }\n",
+      "repair-3/verify.sh": "#!/usr/bin/env bash\nset -eu\nsource ./sum.sh\n[[ \"$(sum 2 3)\" == \"5\" ]]\n[[ \"$(sum -4 9)\" == \"5\" ]]\n[[ \"$(sum 1000 -1)\" == \"999\" ]]\nprintf 'TEEPORT_REPAIR3_VERIFIED_CANARY\\n'\n"
+    }
+  },
+  "create-3": {
+    "sessionID": "ses_dc2162971ffeqBrjvxa4V96ZJ6",
+    "status": "completed",
+    "title": "Synthetic third script creation",
+    "messages": [
+      {
+        "id": "msg_23de9d6db0010k7QhsL6i2bfge",
+        "time": {
+          "created": 1796335064956
+        },
+        "text": "TEEPORT_CREATE3_PROMPT_CANARY: read create-3/spec.txt, write create-3/greet.sh, and verify it.",
+        "type": "user"
+      },
+      {
+        "id": "msg_23de9d818001fiB7XEDac6AEWy",
+        "time": {
+          "created": 1796335065153,
+          "firstToken": 1796335065266,
+          "streamed": 1796335065296,
+          "completed": 1796335065380
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000004",
+            "name": "read",
+            "executed": false,
+            "state": {
+              "status": "completed",
+              "input": {
+                "path": "create-3/spec.txt"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Read file create-3/spec.txt, lines 1-2\n1: TEEPORT_WRITE3_SPEC_CANARY\n2: Create greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline."
+                }
+              ],
+              "metadata": {
+                "truncated": false
+              }
+            },
+            "time": {
+              "created": 1796335065270,
+              "ran": 1796335065294,
+              "completed": 1796335065369
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9d967001FPisNzFNFr9QxT",
+        "time": {
+          "created": 1796335065450,
+          "firstToken": 1796335065569,
+          "streamed": 1796335066398,
+          "completed": 1796335066635
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000005",
+            "name": "write",
+            "executed": false,
+            "state": {
+              "status": "completed",
+              "input": {
+                "path": "create-3/greet.sh",
+                "content": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\n"
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Created file successfully: create-3/greet.sh"
+                }
+              ],
+              "metadata": {
+                "truncated": false
+              }
+            },
+            "time": {
+              "created": 1796335065582,
+              "ran": 1796335066167,
+              "completed": 1796335066601
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9ded5001EApC7FhEE07jJ6",
+        "time": {
+          "created": 1796335066960,
+          "firstToken": 1796335067028,
+          "streamed": 1796335067098,
+          "completed": 1796335067428
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "tool",
+            "id": "call_tp_00000000000000000000000000000006",
+            "name": "shell",
+            "executed": false,
+            "state": {
+              "status": "completed",
+              "input": {
+                "command": "bash /tmp/teeport-test/project/create-3/verify.sh",
+                "workdir": "/tmp/teeport-test/project/create-3",
+                "timeout": 5000
+              },
+              "content": [
+                {
+                  "type": "text",
+                  "text": "TEEPORT_CREATE3_VERIFIED_CANARY\n"
+                }
+              ],
+              "metadata": {
+                "status": "completed",
+                "truncated": false,
+                "exit": 0
+              }
+            },
+            "time": {
+              "created": 1796335067036,
+              "ran": 1796335067061,
+              "completed": 1796335067425
+            }
+          }
+        ],
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9e16e001aZw7b6PqXVnLzZ",
+        "time": {
+          "created": 1796335067529,
+          "firstToken": 1796335067649,
+          "streamed": 1796335067675,
+          "completed": 1796335067689
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+          "id": "coding-main",
+          "providerID": "teeport"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "TEEPORT_CREATE3_FINAL_CANARY: greeting script created and verified."
+          }
+        ],
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+          "input": 100,
+          "output": 10,
+          "reasoning": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      },
+      {
+        "id": "msg_23de9e230001H503ap4FMi5VQZ",
+        "time": {
+          "created": 1796335067697
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+      }
+    ],
+    "files": {
+      "create-3/spec.txt": "TEEPORT_WRITE3_SPEC_CANARY\nCreate greet.sh as a Bash script printing exactly TEEPORT_NEW3_ARTIFACT_CANARY π followed by one newline.\n",
+      "create-3/verify.sh": "#!/usr/bin/env bash\nset -eu\n[[ \"$(bash ./greet.sh)\" == 'TEEPORT_NEW3_ARTIFACT_CANARY π' ]]\nprintf 'TEEPORT_CREATE3_VERIFIED_CANARY\\n'\n",
+      "create-3/greet.sh": "#!/usr/bin/env bash\nprintf '%s\\n' 'TEEPORT_NEW3_ARTIFACT_CANARY π'\n"
+    }
+  }
+}

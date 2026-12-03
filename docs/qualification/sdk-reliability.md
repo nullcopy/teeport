@@ -113,3 +113,67 @@ The earlier frozen and committed-code failures did not retain their precise
 failing condition. Their historical attribution cannot be established from
 missing evidence. The newly reproduced equivalent pre-request failure has an
 identified cause and targeted correction; it does not rewrite those records.
+
+### Controlled scheduling
+
+The source-frozen diagnostic control uses Nix's supported `extendNixOS`:
+
+```sh
+nix build --impure --no-update-lock-file --no-link --print-out-paths --cores 2 -j1 \
+  --expr '((builtins.getFlake "/nix/store/qyxz25zxyssjnvs3yjnlmfm7y825x1n7-source").checks.x86_64-linux.opencode-coding-sdk-vm.extendNixOS { module = { systemd.services.opencode-coding.serviceConfig.CPUQuota = "20%"; }; }).driver'
+```
+
+This adds a stricter CPU quota to the SDK service only. It does not change
+the source, VM isolation, schema worker or any deadline. The 40% exploratory
+control passes with an 8,707 ms catalog interval; it does not reproduce the
+failure. At 20%, source verification passes in 23,764 ms. The first catalog
+call completes with zero models after 11,196 ms. The harness rejects with
+`catalog-deadline`; SDK execution exits one after 97,164 ms without timeout,
+before credentials or HTTP. Both outcomes remain retained.
+
+The corrected comparison uses frozen source
+`/nix/store/xpsbmsmbzn2knyd9c810slcw30b4qyy4-source` with the same 20% override.
+Its NAR hash is `sha256-pBy2hiqFvQzIDXRqP3SzMm+lr+b5g3bSK0rhxPY+Fno=`;
+its Teeport revision is `aa9965bab4a3751f4ed17da0145b18df493a102f`.
+
+With the same 20% quota, corrected source/SDK/oracles pass in
+30,610/113,695/902 ms. The native prompt barrier takes 8,685 ms; the one
+post-activation catalog read takes nine ms and returns both models. All ten
+original requests and six real rounds complete. This controlled SDK comparison
+supports the synchronization correction without increasing its budget.
+
+That controlled VM's overall driver still fails: its separate post-capture
+native audit exits 124 at its existing ten-second command bound under the
+artificial CPU quota. Codec replay does not run. This is not a complete VM
+pass and is not counted in the nominal five-boot campaign. The audit deadline
+and all nominal service restrictions remain unchanged.
+
+## Fixed five-boot campaign
+
+The fixed source above builds the nominal driver with:
+
+```sh
+nix build .#checks.x86_64-linux.opencode-coding-sdk-vm.driver \
+  --no-update-lock-file --no-link --print-out-paths --cores 2 -j1
+```
+
+The driver is invoked five times, not realized five times from Nix's derivation
+cache. `fresh.py` uses a separate guest state and shared-export directory for
+each invocation. Its invocation is:
+
+```sh
+/nix/store/lb41b0anx1f98y9y5s9mdv97gjgsq740-python3-3.14.7/bin/python3 \
+  tests/opencode/coding-profile/candidate-6/fresh.py \
+  --driver /nix/store/f8z43akilzw9jbb6pmj0g02i9gymr10q-nixos-test-driver-teeport-opencode-coding-sdk-codec \
+  --output /tmp/opencode/sdk-reliability-fresh-five --runs 5 \
+  --source-revision aa9965b \
+  --source-diff-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+```
+
+The campaign manifest retains the exact per-boot command, driver NAR hash,
+source revision, invoker digest, distinct boot IDs and every exit status.
+Every original synthetic request/response, case state and artifact is retained
+without normalization. A separate metadata correction preserves the original
+diagnostic command's incorrectly supplied revision string alongside its actual
+immutable source identity. The corrected invoker validates Git references
+before starting a boot.

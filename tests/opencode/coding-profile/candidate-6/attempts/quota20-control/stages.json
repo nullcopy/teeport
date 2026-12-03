@@ -1,0 +1,20 @@
+[
+  {
+    "stage": "source-verification",
+    "event": "end",
+    "exit_code": 0,
+    "timed_out": false,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "elapsed_ms": 23764
+  },
+  {
+    "stage": "sdk",
+    "event": "end",
+    "exit_code": 1,
+    "timed_out": false,
+    "stdout_bytes": 26,
+    "stderr_bytes": 0,
+    "elapsed_ms": 97164
+  }
+]

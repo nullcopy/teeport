@@ -1,0 +1,12 @@
+{
+  "teeport_revision": "2dc25f6",
+  "command": "out=/tmp/opencode/sdk-reliability-baseline-2 /nix/store/jx8n0k4ah15308a0nmw490p4237dlnz3-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver -o /tmp/opencode/sdk-reliability-baseline-2",
+  "driver_exit_code": 0,
+  "sdk_workflows": "pass",
+  "independent_oracles": "pass",
+  "source_sdk_oracle_elapsed_ms": [14625, 27702, 519],
+  "capture_recovered_from": "capture/capture/capture",
+  "recovered_summary_matches_direct_guest_summary": true,
+  "codec_executed": true,
+  "release_qualified": false
+}

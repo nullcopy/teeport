@@ -1,0 +1,13 @@
+{
+  "applies_to": "catalog-diagnostics.json",
+  "reason": "The command supplied an invalid full Teeport revision instead of resolving the short commit identifier.",
+  "original_source_revision_field": "82cc05bf5fa4a105cfd92b4c81aa0634428260aa",
+  "actual_source_revision": "82cc05b948c5c4de1a42bc73ea49b83cc522e7a4",
+  "harness_source_store": "/nix/store/qyxz25zxyssjnvs3yjnlmfm7y825x1n7-source",
+  "harness_source_nar_hash": "sha256-nFMa6msiTn1xiwlStmMlCKKmThVMUGZSUFrDj99YG+4=",
+  "original_manifest_preserved": true,
+  "runtime_changed": false,
+  "driver_changed": false,
+  "capture_bytes_changed": false,
+  "regression": "fresh.py resolves the supplied revision with git rev-parse --verify before creating an output directory"
+}

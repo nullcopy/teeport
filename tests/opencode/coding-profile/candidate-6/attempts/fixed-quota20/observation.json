@@ -1,0 +1,13 @@
+{
+  "sdk_cpu_quota": "20%",
+  "sdk_exit_code": 0,
+  "independent_oracle_exit_code": 0,
+  "source_sdk_oracle_elapsed_ms": [30610, 113695, 902],
+  "native_prompt_activation_elapsed_ms": 8685,
+  "post_activation_catalog_elapsed_ms": 9,
+  "post_capture_audit_exit_code": 124,
+  "post_capture_audit_limit_seconds": 10,
+  "driver_exit_code": 1,
+  "codec_executed": false,
+  "release_qualified": false
+}

@@ -1,0 +1,23 @@
+{
+  "attempts": [
+    {
+      "command": "python3 tests/opencode/coding-profile/test_profile.py",
+      "exit_code": 127,
+      "reason": "python3-not-on-host-path",
+      "vm_execution": false
+    },
+    {
+      "command": "/nix/store/jx8n0k4ah15308a0nmw490p4237dlnz3-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver --output-directory /tmp/opencode/sdk-reliability-baseline-1",
+      "exit_code": 2,
+      "reason": "unsupported-driver-option",
+      "vm_execution": false
+    },
+    {
+      "command": "/tmp/opencode/teeport-bun-1.4.4/bun-linux-x64/bun test tests/opencode/coding-profile/candidate-6/setup.test.ts",
+      "exit_code": 127,
+      "reason": "unpatched-generic-linux-interpreter",
+      "vm_execution": false
+    }
+  ],
+  "release_qualified": false
+}

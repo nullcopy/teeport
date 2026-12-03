@@ -1,0 +1,29 @@
+{
+  "status": "completed",
+  "phase": "create-3",
+  "requests": 10,
+  "deniedOrigins": 3,
+  "deniedSensitiveRequests": 0,
+  "deniedDestinations": [
+    "http://127.0.0.1:1234/api/v1/models",
+    "http://127.0.0.1:11434/api/tags",
+    "http://127.0.0.1:8000/health"
+  ],
+  "setup": {
+    "checkpoint": "ready",
+    "failure": null,
+    "timings": {
+      "sdk-create": 24856,
+      "catalog-list": 28459,
+      "catalog-check": 31427,
+      "credential-create": 33538,
+      "ready": 34220
+    },
+    "catalogCalls": 11,
+    "catalogCompleted": 11,
+    "catalogModels": 2,
+    "catalogLastStarted": 33534,
+    "catalogLastCompleted": 33538,
+    "catalogSignalAborted": false
+  }
+}

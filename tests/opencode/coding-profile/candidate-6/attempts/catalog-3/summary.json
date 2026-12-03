@@ -1,0 +1,28 @@
+{
+  "status": "failed",
+  "phase": "catalog",
+  "requests": 0,
+  "deniedOrigins": 0,
+  "deniedSensitiveRequests": 0,
+  "deniedDestinations": [],
+  "setup": {
+    "checkpoint": "close",
+    "failure": {
+      "checkpoint": "catalog-check",
+      "kind": "catalog-deadline",
+      "elapsed_ms": 24354
+    },
+    "timings": {
+      "sdk-create": 10528,
+      "catalog-list": 14352,
+      "catalog-check": 19465,
+      "close": 24354
+    },
+    "catalogCalls": 4,
+    "catalogCompleted": 4,
+    "catalogModels": 0,
+    "catalogLastStarted": 24339,
+    "catalogLastCompleted": 24353,
+    "catalogSignalAborted": false
+  }
+}

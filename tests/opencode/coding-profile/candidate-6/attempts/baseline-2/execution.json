@@ -1,0 +1,10 @@
+{
+  "exit_code": 0,
+  "timed_out": false,
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "elapsed_ms": 27702,
+  "source_file_count": 15759,
+  "source_verification_elapsed_ms": 14625,
+  "candidate": 5
+}
