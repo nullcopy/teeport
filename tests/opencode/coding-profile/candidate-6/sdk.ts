@@ -1,13 +1,13 @@
 import { pathToFileURL } from "node:url"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { config, plan } from "../candidate-3/config"
+import { config, plan } from "./config"
 import { caseContract, ensure, httpContract, load, trafficContract } from "../candidate-4/contract"
 import { setupDiagnostic } from "./setup"
 import { promptWithCatalogCheck } from "./activation"
 import { executionBudget } from "./budget"
 import { nativeAudit } from "./audit"
 
-const profile = load("../candidate-5/profile.json")
+const profile = load("../candidate-6/profile.json")
 const budget = executionBudget(profile.budgets_seconds.sdk * 1000)
 const output = process.env.OPENCODE_TEST_OUTPUT!, project = process.env.OPENCODE_TEST_PROJECT!
 const requests: any[] = [], responses: any[] = []

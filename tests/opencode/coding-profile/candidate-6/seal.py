@@ -32,7 +32,7 @@ def main():
         "tests/opencode/schemas.json", "tests/opencode/transport/provenance.json",
     ]
     if args.candidate == "6":
-        for name in ("activation.ts", "budget.ts", "audit.ts"):
+        for name in ("activation.ts", "budget.ts", "audit.ts", "config.ts", "profile.json"):
             relative = coding + "candidate-6/" + name
             if (source / relative).exists():
                 paths.append(relative)

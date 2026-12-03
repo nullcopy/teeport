@@ -224,3 +224,30 @@ a workflow longer than 30 seconds, and title collection; expiry of the original
 180-second budget still fails. The native-audit regression requires every
 complete original body to reach its decoder and rejects dropped, rewritten or
 unknown-field bodies. A new source-frozen five-boot set is required.
+
+## Unused native provider polling
+
+The shared-allocation campaign's first boot completes SDK execution and its
+native audit in 155,149 ms. The audit takes 482 ms. Its independent oracle
+fails only `test_nonfixture_discovery_denied_before_send_without_sensitive_data`:
+six discovery attempts are denied, with zero sensitive requests, rather than
+the old profile's exact expected count of three. This is not a workflow or
+artifact pass for that boot.
+
+The pinned `plugin/provider/local.ts` uses a shared endpoint cache and a
+default 30-second interval (lines 39–46, 109–111). Its background loop repeats
+discovery every interval (lines 153–166). The three unused stock plugins
+`opencode.provider.lmstudio`, `opencode.provider.ollama` and
+`opencode.provider.vllm` therefore produce timing-dependent denied probes
+during longer valid workflows. Provider-use policy does not disable these
+background discovery fibers.
+
+The successor configuration appends native disable directives for exactly
+those three stock plugins. It leaves the original four tools, schemas, model
+settings, permissions, policies and plan unchanged. This uses supported native
+module selection, not a custom plugin, patched executor or request filter.
+The successor oracle requires **zero** nonfixture attempts and zero sensitive
+requests. It does not accept a wider count or extra destinations. Candidates
+1–5 and all historical captures keep their original configuration and
+three-denial oracle. Independent file verifiers and every tool/body/artifact
+success assertion are unchanged.

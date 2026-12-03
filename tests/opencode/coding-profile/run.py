@@ -146,8 +146,10 @@ exec "$@"
         command.append("--candidate-3")
     if args.candidate_4:
         command.append("--candidate-4")
-    if args.candidate_5 or args.candidate_6:
+    if args.candidate_5:
         command.append("--candidate-5")
+    if args.candidate_6:
+        command.append("--candidate-6")
     # The oracle's scratch files stay inside the service's sole writable tree.
     # SDK /tmp belongs to the child mount namespace, not this parent process.
     oracle_env = oracle_environment(args.output, args.tools_path)
