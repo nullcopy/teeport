@@ -1,7 +1,23 @@
 use crate::{decode, timestamp::Timestamp, Error, PolicyDigest};
 use serde::Deserialize;
 use std::{collections::HashSet, time::Duration};
-use teeport_foundation::{clock::ClockHealth, config::Identifier};
+use teeport_foundation::{
+    clock::ClockHealth,
+    config::{Identifier, Protocol, ReviewedRouteLimits},
+};
+
+pub const ASSUMED_UNKNOWN_PROPERTIES: [&str; 10] = [
+    "gpu_state",
+    "cpu_gpu_relationship",
+    "confidential_serving_path",
+    "container_image_enforcement",
+    "key_custody",
+    "kms_root_authentication",
+    "exact_weights",
+    "per_request_gpu_execution",
+    "post_observation_runtime_continuity",
+    "legacy_authenticated_exchange",
+];
 
 #[derive(Clone, Copy, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "kebab-case")]
@@ -172,6 +188,16 @@ pub(crate) struct Route {
     credential_scope: String,
     pub(crate) required_properties: Vec<String>,
     pub(crate) permitted_unknown_properties: Vec<String>,
+    pub(crate) token_limits: Option<TokenLimits>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TokenLimits {
+    pub(crate) context_tokens: u64,
+    pub(crate) input_tokens: u64,
+    pub(crate) output_tokens: u64,
+    token_estimator: Identifier,
 }
 
 pub(crate) fn unique<T: Eq + std::hash::Hash>(items: &[T], nonempty: bool) -> Result<(), Error> {
@@ -211,6 +237,24 @@ pub(crate) fn store_path(value: &str) -> bool {
 }
 
 impl Policy {
+    pub fn reviewed_route_limits(&self) -> Vec<ReviewedRouteLimits> {
+        self.data
+            .routes
+            .iter()
+            .filter_map(|route| {
+                route
+                    .token_limits
+                    .as_ref()
+                    .map(|limits| ReviewedRouteLimits {
+                        policy_route: route.id.clone(),
+                        protocol: Protocol::VeniceLegacy,
+                        context_tokens: limits.context_tokens,
+                        input_tokens: limits.input_tokens,
+                        output_tokens: limits.output_tokens,
+                    })
+            })
+            .collect()
+    }
     /// Selected mapping and executable pins for offline package matching.
     pub fn worker_mappings(
         &self,
@@ -386,6 +430,19 @@ impl Document {
             unique(&w.container_image_sha256s, true)?;
         }
         for r in &self.routes {
+            if let Some(limits) = &r.token_limits {
+                if limits.context_tokens == 0
+                    || limits.input_tokens == 0
+                    || limits.output_tokens == 0
+                    || limits.input_tokens > limits.context_tokens
+                    || limits.output_tokens > limits.context_tokens
+                    || limits.token_estimator.as_str() != "utf8-bytes-v1"
+                {
+                    return Err(Error::Invalid);
+                }
+            } else if self.profile == "legacy-route-assumed-v1" {
+                return Err(Error::Invalid);
+            }
             if !identifier(&r.model, 256)
                 || r.protocol != "venice-legacy"
                 || !["legacy-address-nonce-v1", "legacy-address-spki-nonce-v2"]
@@ -448,17 +505,11 @@ impl Document {
             ];
             let assumed = self.profile == "legacy-route-assumed-v1";
             let required: &[&str] = if assumed { &REQUIRED[..3] } else { &REQUIRED };
-            let mut unknown = UNKNOWN.to_vec();
-            if assumed {
-                unknown.extend([
-                    "gpu_state",
-                    "cpu_gpu_relationship",
-                    "confidential_serving_path",
-                    "container_image_enforcement",
-                    "key_custody",
-                    "kms_root_authentication",
-                ]);
-            }
+            let unknown: &[&str] = if assumed {
+                &ASSUMED_UNKNOWN_PROPERTIES
+            } else {
+                &UNKNOWN
+            };
             if r.required_properties.len() != required.len()
                 || r.required_properties
                     .iter()
@@ -467,16 +518,9 @@ impl Document {
                     .iter()
                     .any(|p| !unknown.contains(&p.as_str()))
                 || (assumed
-                    && [
-                        "gpu_state",
-                        "cpu_gpu_relationship",
-                        "confidential_serving_path",
-                        "container_image_enforcement",
-                        "key_custody",
-                        "kms_root_authentication",
-                    ]
-                    .iter()
-                    .any(|property| !r.permitted_unknown_properties.iter().any(|p| p == property)))
+                    && ASSUMED_UNKNOWN_PROPERTIES.iter().any(|property| {
+                        !r.permitted_unknown_properties.iter().any(|p| p == property)
+                    }))
             {
                 return Err(Error::Invalid);
             }

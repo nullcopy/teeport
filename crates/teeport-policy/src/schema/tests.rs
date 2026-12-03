@@ -88,14 +88,11 @@ fn assumed_profile_requires_explicit_unknowns_and_no_invented_approval_reference
     policy["gpu"]["required"] = json!(false);
     policy["gpu"]["minimum_relationship_scope"] = json!("unknown");
     policy["routes"][0]["required_properties"] = json!(["cpu", "key_nonce", "workload"]);
-    policy["routes"][0]["permitted_unknown_properties"] = json!([
-        "gpu_state",
-        "cpu_gpu_relationship",
-        "confidential_serving_path",
-        "container_image_enforcement",
-        "key_custody",
-        "kms_root_authentication"
-    ]);
+    policy["routes"][0]["token_limits"] = json!({
+        "context_tokens":32768,"input_tokens":24576,"output_tokens":8192,
+        "token_estimator":"utf8-bytes-v1"
+    });
+    policy["routes"][0]["permitted_unknown_properties"] = json!(ASSUMED_UNKNOWN_PROPERTIES);
     policy["routes"][0]
         .as_object_mut()
         .unwrap()
@@ -107,6 +104,15 @@ fn assumed_profile_requires_explicit_unknowns_and_no_invented_approval_reference
             .remove(field);
     }
     assert!(parse(&policy).is_ok());
+    let mut uncapped = policy.clone();
+    uncapped["routes"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("token_limits");
+    assert!(parse(&uncapped).is_err());
+    let mut widened = policy.clone();
+    widened["routes"][0]["token_limits"]["output_tokens"] = json!(32769);
+    assert!(parse(&widened).is_err());
     let mut silent = policy.clone();
     silent["routes"][0]["permitted_unknown_properties"]
         .as_array_mut()

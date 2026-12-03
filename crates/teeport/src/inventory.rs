@@ -137,6 +137,12 @@ impl Inventory {
         if !config.routes.is_empty() && policy.profile() != "legacy-route-assumed-v1" {
             return Err("profile_unsupported");
         }
+        let estimator = "utf8-bytes-v1"
+            .parse()
+            .map_err(|_| "config_route_invalid")?;
+        config
+            .validate_route_references(&policy.reviewed_route_limits(), &[estimator])
+            .map_err(|_| "config_route_invalid")?;
         for route in &config.routes {
             if !policy
                 .route_ids()

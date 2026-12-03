@@ -119,14 +119,7 @@ async fn run(args: Arguments) -> Result<u8, Failure> {
                 }));
             }
             if policy.profile() == "legacy-route-assumed-v1" {
-                for property in [
-                    "gpu_state",
-                    "cpu_gpu_relationship",
-                    "confidential_serving_path",
-                    "container_image_enforcement",
-                    "key_custody",
-                    "kms_root_authentication",
-                ] {
+                for property in teeport_policy::ASSUMED_UNKNOWN_PROPERTIES {
                     findings.push(serde_json::json!({
                         "check":property,"status":"not_checked","code":"permitted_unknown"
                     }));
@@ -150,7 +143,9 @@ async fn run(args: Arguments) -> Result<u8, Failure> {
                     println!("model_selection:fail:route_unapproved");
                 }
                 if policy.profile() == "legacy-route-assumed-v1" {
-                    println!("gpu_state:unknown\ncpu_gpu_relationship:unknown\nconfidential_serving_path:unknown\ncontainer_image_enforcement:unknown\nkey_custody:unknown\nkms_root_authentication:unknown");
+                    for property in teeport_policy::ASSUMED_UNKNOWN_PROPERTIES {
+                        println!("{property}:unknown");
+                    }
                 }
             }
             Ok(if model_denied { 3 } else { 4 })

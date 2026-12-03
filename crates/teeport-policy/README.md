@@ -133,6 +133,14 @@ Independent/live qualification and approval of every unknown remain separate
 required gates. Structural approvals and private lifecycle fixtures do not
 complete them.
 
+Assumed-profile routes require closed `token_limits` with positive
+`context_tokens`, `input_tokens`, `output_tokens` and the reviewed
+`token_estimator:"utf8-bytes-v1"`. Configuration cannot widen those caps, and
+admission independently checks encoded transcript bytes, the 1024-token framing
+allowance and reserved output. The complete ten-property
+`ASSUMED_UNKNOWN_PROPERTIES` set is mandatory and shared with diagnostics; none
+may silently disappear from the report.
+
 ### Offline slice oracle
 
 `src/lifecycle/slice.rs` connects the private synthetic lifecycle to the actual

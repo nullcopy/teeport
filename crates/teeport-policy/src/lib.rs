@@ -33,7 +33,7 @@ pub use cpu::{
 pub use diagnostic::{DiagnosticReport, MissingProperty};
 pub use files::{read_public, ArtifactKind, ArtifactReference, InstalledPolicy};
 pub use profiles::{validate_profile, ProfileKind};
-pub use schema::{Policy, Purpose};
+pub use schema::{Policy, Purpose, ASSUMED_UNKNOWN_PROPERTIES};
 pub use teeport_foundation::policy::PolicyDigest;
 
 /// Fixed errors omit policy bytes, paths, identities and verifier diagnostics.

@@ -250,6 +250,19 @@ impl AdmissionAuthority {
             .iter()
             .find(|route| route.id.as_str() == route_id)
             .ok_or(Error::Invalid)?;
+        let limits = route.token_limits.as_ref().ok_or(Error::Invalid)?;
+        let input = (transcript.encoded_bytes() as u64)
+            .checked_add(1024)
+            .ok_or(Error::ResourceLimit)?;
+        let output = transcript.controls().max_tokens;
+        if input > limits.input_tokens
+            || output > limits.output_tokens
+            || input
+                .checked_add(output)
+                .is_none_or(|total| total > limits.context_tokens)
+        {
+            return Err(Error::ResourceLimit);
+        }
         let findings = route
             .workload_ids
             .iter()

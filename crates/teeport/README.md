@@ -95,6 +95,11 @@ bindings are rejected at configuration/target resolution. `utf8-bytes-v1` is the
 supported conservative estimator: encoded transcript UTF-8 bytes plus 1024
 framing tokens, with the requested output allowance reserved separately.
 Qualification must justify that upper bound for the selected model.
+Each assumed-profile policy route has closed `token_limits` containing
+`context_tokens`, `input_tokens`, `output_tokens` and
+`token_estimator:"utf8-bytes-v1"`. Daemon configuration may only narrow those
+approved caps. Admission independently checks the complete encoded transcript,
+framing allowance and reserved output against the policy caps.
 
 An admission binds model, endpoint, protocol, key, evidence, policy and opaque
 request/credential context. The handle is non-cloneable and single-dispatch.
@@ -121,6 +126,9 @@ enforcement, key custody and KMS-root authentication. It does not call these
 verified, substitute diagnostic GPU results, or accept them under
 `legacy-confidential-v1`. Deployment approval of this complete unknown-property
 set is a separate gate; parser support is not that approval.
+Exact weights, per-request GPU execution, post-observation continuity and legacy
+authenticated exchange also remain unknown. Policy requires the complete
+`ASSUMED_UNKNOWN_PROPERTIES` set and diagnostics reports that same fixed set.
 
 No live route, measurement provenance, full positive OS-image bundle or current
 key/quote pair is invented or shipped by this component. An independently
