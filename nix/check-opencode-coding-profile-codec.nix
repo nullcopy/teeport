@@ -1,4 +1,4 @@
-{ pkgs, rustPlatform, src, coding, workers, freshCapture ? false }:
+{ pkgs, rustPlatform, src, coding, workers, freshCapture ? false, candidate ? 6 }:
 let
   scratchProbe = pkgs.writeText "coding-oracle-scratch.py" ''
     import errno
@@ -56,7 +56,7 @@ pkgs.testers.runNixOSTest {
       serviceConfig = {
         Type = "oneshot";
         ExecStartPre = "${pkgs.python3}/bin/python3 ${scratchProbe}";
-        ExecStart = "${coding.runner}/bin/teeport-opencode-coding-profile --candidate-5 --output /var/lib/teeport-opencode-coding/capture";
+        ExecStart = "${coding.runner}/bin/teeport-opencode-coding-profile --candidate-${toString candidate} --output /var/lib/teeport-opencode-coding/capture";
         ExecStartPost = "${pkgs.coreutils}/bin/timeout 10 ${coding.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-5/verify-capture.ts /var/lib/teeport-opencode-coding/capture";
         User = "teeport-opencode-test";
         Group = "teeport-opencode-test";
@@ -133,13 +133,17 @@ pkgs.testers.runNixOSTest {
     reports = [json.loads(line) for line in journal.splitlines() if line.startswith("{")]
     stages = [report for report in reports if report.get("event") == "end"]
     summary = json.loads(machine.succeed("cat /var/lib/teeport-opencode-coding/capture/summary.json"))
+    boot_id = machine.succeed("cat /proc/sys/kernel/random/boot_id").strip()
     print(json.dumps({
         "status": summary["status"], "setup": summary["setup"],
         "phase": summary["phase"], "requests": summary["requests"],
     }))
+    machine.succeed("test ! -e /tmp/shared/capture/capture")
     machine.copy_from_machine("/var/lib/teeport-opencode-coding/capture", "capture")
     with open(os.path.join(os.environ["out"], "stages.json"), "w") as handle:
         json.dump(stages, handle, indent=2)
+    with open(os.path.join(os.environ["out"], "boot.json"), "w") as handle:
+        json.dump({"boot_id": boot_id}, handle)
     assert capture_status == 0
     assert [stage["stage"] for stage in stages] == ["source-verification", "sdk", "oracle"]
     assert all(stage["exit_code"] == 0 and not stage["timed_out"] for stage in stages)
@@ -152,5 +156,8 @@ pkgs.testers.runNixOSTest {
     journal = machine.succeed("journalctl -u opencode-coding-codec.service --no-pager")
     assert "coding-codec: prepared=10 synthetic_calls=6 synthetic_texts=4 isolated=true" in journal
     machine.succeed('test "$(systemctl show opencode-coding-codec.service -p Result --value)" = success')
+  '' + pkgs.lib.optionalString freshCapture ''
+    with open(os.path.join(os.environ["out"], "codec.json"), "w") as handle:
+        json.dump({"prepared": 10, "synthetic_calls": 6, "synthetic_texts": 4, "isolated": True}, handle)
   '';
 }
