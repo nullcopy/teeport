@@ -180,6 +180,11 @@
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
         };
+        admission-slice = import ./nix/check-admission-slice.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+          workers = schemaResources.workers;
+        };
         acquisition = import ./nix/check-acquisition.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;

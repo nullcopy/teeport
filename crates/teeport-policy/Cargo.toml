@@ -16,3 +16,9 @@ teeport-crypto = { path = "../teeport-crypto" }
 teeport-attestation = { path = "../teeport-attestation", features = ["measured-boot"] }
 teeport-runtime = { path = "../teeport-runtime" }
 hex.workspace = true
+
+[dev-dependencies]
+teeport-api = { path = "../teeport-api" }
+teeport-codec = { path = "../teeport-codec" }
+teeport-provider = { path = "../teeport-provider" }
+teeport-schema = { path = "../teeport-schema" }

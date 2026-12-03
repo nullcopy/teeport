@@ -20,6 +20,11 @@ Policy data and diagnostic success cannot authorize inference.
 - `InstalledPolicy::match_cpu_binding` and `match_cpu_policy` return bounded,
   match-only CPU findings from actual authenticated verifier objects. They do
   not return a route handle, recheck live clock/floor state, or authorize inference.
+- `timing` evaluates acquisition/dispatch windows and fixed execution/release
+  deadlines using foundation clock assessment. Its inputs are supplied
+  observations and validity bounds, not authenticated artifacts. These necessary
+  checks cannot authorize dispatch/release or replace current floor, revocation,
+  context and cancellation checks.
 
 Policy files must be root-owned regular files with no write bits. Ancestors must
 be root-owned and not group/other writable, except the exact ordinary root-owned
@@ -79,6 +84,8 @@ framework is test-only scaffolding compiled exclusively under `cfg(test)`.
 Distinct synthetic CPU, key/nonce, workload, GPU-state, CPU–GPU-relationship and
 confidential-serving-path markers exercise invariants, not actual authentication.
 No lifecycle handles or proof witnesses exist in production builds.
+The framework delegates temporal enforcement to the production `timing` module;
+that module contains no route, evidence, credential or authorization constructor.
 
 The test-only framework consumes handles and leases once. Dispatch and release
 check context, account/request partition, key, challenge, evidence/verifier
@@ -94,6 +101,36 @@ runtime generation/cancellation coordination, production transport/release
 integration and independent/live qualification
 remain required. Structural approvals and private lifecycle fixtures do not
 complete those gates.
+
+### Offline slice oracle
+
+`src/lifecycle/slice.rs` connects the private synthetic lifecycle to the actual
+provider, crypto, bounded stream parser, codec, isolated schema worker and local
+JSON/SSE encoder. The fake transport decrypts the exact selected request fields,
+counts sends and returns synthetic encrypted text/tool generations. Sealing has
+no separate key/model override; the dispatch check runs after sealing. Context,
+floor, clock, cancellation and expiry failures assert zero sends before dispatch,
+or one send and zero releases after dispatch. Ambiguous send failure, transport
+interruption (including after `[DONE]`), trailing data, wrong model/key, plaintext,
+a bad second ciphertext, invalid output and invalid tool arguments cannot release
+a partial result or trigger reexecution. Release checks run after complete
+validation/encoding.
+
+Run only this credential-free offline target:
+
+```sh
+nix build .#checks.x86_64-linux.admission-slice --no-update-lock-file --print-build-logs
+```
+
+The five ignored library tests run serially in a disposable network-denied VM
+with immutable packaged schema-worker artifacts. The policy-filesystem VM
+excludes this separately selected suite.
+The slice uses no authenticated proof constructor, live route, actual HTTP EOF
+observation, credential transport or atomic production state owner. It tests
+orchestration with synthetic authorization, not authentic positive admission,
+P2-06 completion, G2, an inference service or deployment readiness.
+Resource-permit ownership, actual network cancellation/cleanup and shutdown
+integration remain unimplemented at this slice boundary.
 
 ## CPU matching scope
 

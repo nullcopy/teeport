@@ -7,6 +7,50 @@ live route before the full daemon, OpenCode integration and deployment phases.
 No production route is approved. Offline component tests do not satisfy that
 gate, and no inference request has been sent.
 
+## Offline lifetime and slice boundary
+
+The policy's production `timing` module evaluates supplied acquisition and clock
+observations, dispatch windows, whole-lease artifact validity, fixed execution
+deadlines and release-time validity. Nine synthetic timing tests and the policy's
+fourteen compile-fail doctests pass on Rust 1.88. Timing success is a necessary
+predicate, not authentication, policy appraisal, a route handle or permission to
+dispatch/release. The private lifecycle delegates its time checks to this module;
+its synthetic proof markers remain exclusively `cfg(test)`.
+
+The [offline slice oracle](../../crates/teeport-policy/README.md#offline-slice-oracle)
+connects that test-only lifecycle to actual provider sealing, bounded complete
+generation parsing/decryption, transcript/tool validation, the immutable schema
+worker and local JSON/SSE encoding. Counted fake transport checks run after
+sealing and before send, and release checks run after validation/encoding.
+No socket, real credential or model execution is involved.
+
+The Rust 1.88 policy package passes 48 default unit/integration tests and 14
+compile-fail doctests; 16 tests remain ignored in that host command. A separate
+serial host invocation with immutable packaged schema artifacts passes all five
+slice tests. The other eleven ignored tests require their existing privileged
+fixtures and are not rerun by the slice command. Formatting, strict policy
+Clippy and documentation checks pass. No full-flake reproduction is claimed.
+
+The initial build-sandbox slice attempt fails all five tests at
+`SchemaWorker::new` with `Worker`, before request preparation or fake sends. It
+does not establish any slice behavior. The dedicated Nix target packages the
+test binary for a disposable network-denied VM; immutable artifact ownership
+checks, helper resource limits and syscall confinement remain mandatory.
+`nix build .#checks.x86_64-linux.admission-slice --no-link
+--no-update-lock-file --print-build-logs` passes all five tests in that VM.
+The tests take 0.54 seconds; the service start completes in 0.83 seconds under
+its 35-second component-test bound. The journal contains no fixture
+canaries. This is contained synthetic orchestration, not daemon qualification.
+
+This is partial P2-06 engineering, not a qualified positive route or completion
+of P2-06/G2. Authentic proof assembly, current request/credential and atomic
+policy/revocation coordination, actual HTTP framing/EOF observation, resource
+ownership/cancellation and production dispatch/release wiring remain required.
+The authentic CPU–GPU attachment and serving-path evidence tracked in
+[issue 7](https://github.com/nullcopy/teeport/issues/7), complete GPU appraisal
+and independently approved workload/custody inputs remain prerequisites. The
+daemon and deployment phases cannot substitute for this gate.
+
 ## Public route observations
 
 A bounded, unauthenticated inspection of `/api/v1/models` and

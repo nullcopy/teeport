@@ -4748,10 +4748,14 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "teeport-api",
  "teeport-attestation",
+ "teeport-codec",
  "teeport-crypto",
  "teeport-foundation",
+ "teeport-provider",
  "teeport-runtime",
+ "teeport-schema",
  "thiserror 2.0.17",
 ]
 
