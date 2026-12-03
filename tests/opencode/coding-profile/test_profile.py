@@ -199,6 +199,20 @@ print(tempfile.gettempdir())
         self.assertIn("assert hashlib.sha256(handle.read()).hexdigest() == request_digest", wiring)
         self.assertIn('"cat /proc/sys/kernel/random/boot_id"', wiring)
 
+    def test_successor_does_not_regrade_old_provider_probes_or_change_artifact_oracles(self):
+        command = [sys.executable, str(HERE / "test_coding.py"), "--candidate-6",
+                   "--capture-dir", str(HERE / "candidate-5/fixtures")]
+        result = subprocess.run(command, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout)["failed_methods"], [
+            "test_nonfixture_discovery_denied_before_send_without_sensitive_data",
+            "test_profile_and_four_unmodified_source_schemas",
+        ])
+        independent = subprocess.run([sys.executable, str(HERE / "test_coding.py"),
+                                      "--candidate-6", "--oracles-only"],
+                                     capture_output=True, timeout=10)
+        self.assertEqual(independent.returncode, 0)
+
 
 if __name__ == "__main__":
     result = unittest.TestResult()
