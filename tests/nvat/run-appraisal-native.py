@@ -15,8 +15,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--vbios-xml", type=Path)
     parser.add_argument("--capture", type=Path)
+    parser.add_argument("--challenge-nonce-file", type=Path)
     parser.add_argument("--driver-rim-response", type=Path)
     parser.add_argument("--vbios-rim-response", type=Path)
+    parser.add_argument("--build-provisioner", action="store_true")
+    parser.add_argument("--ocsp-manifest", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     output = args.output.resolve()
@@ -52,6 +55,14 @@ def main():
         flags.extend(["-isystem", str(path)])
     cache = root / "crates/teeport-nvidia/src/ocsp_cache.cpp"
     libraries = [str(native / "openssl-install/lib/libcrypto.a"), "-pthread", "-ldl"]
+    if args.build_provisioner:
+        subprocess.run(flags + [
+            '-DTEEPORT_NVIDIA_CONFIG="unused-in-collateral-provisioner"',
+            '-DTEEPORT_NVIDIA_CONFIG_SHA256="unused-in-collateral-provisioner"',
+            str(cache), str(root / "tests/nvat/provision-capture.cpp"),
+            f"-L{native}", f"-Wl,-rpath,{native}", "-lnvat",
+            *libraries, "-o", str(output / "provision-capture")], check=True)
+        return
     subprocess.run(flags + ["-DTEEPORT_OCSP_CACHE_TESTING",
         f'-DOCSP_TEST_KEYS="{sources}/openssl/test/ocsp-tests"',
         str(cache), str(root / "tests/nvat/ocsp-cache-tests.cpp"),
@@ -76,7 +87,9 @@ def main():
             f"-L{native}", f"-Wl,-rpath,{native}", "-lnvat",
             *libraries, "-o", str(output / "appraise-capture")], check=True)
         subprocess.run([str(output / "appraise-capture"), str(args.capture),
-            str(args.driver_rim_response), str(args.vbios_rim_response)], check=True)
+            str(args.driver_rim_response), str(args.vbios_rim_response),
+            str(args.challenge_nonce_file or args.capture.with_suffix(".nonce")),
+            *([str(args.ocsp_manifest)] if args.ocsp_manifest else [])], check=True)
 
 
 if __name__ == "__main__":
