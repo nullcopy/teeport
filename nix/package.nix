@@ -1,0 +1,38 @@
+{
+  lib,
+  rustPlatform,
+  src,
+}:
+
+rustPlatform.buildRustPackage {
+  pname = "teeport";
+  version = "0.1.0";
+  inherit src;
+  cargoLock = import ./cargo-lock.nix;
+  cargoBuildFlags = [
+    "--package=teeport"
+    "--package=teeport-schema"
+    "--package=teeport-helper"
+    "--package=teeport-attestation"
+    "--features=teeport-attestation/measured-boot"
+    "--bin=teeport"
+    "--bin=teeport-schema-worker"
+    "--bin=teeport-helper-launcher"
+    "--bin=teeport-attestation-worker"
+  ];
+  cargoTestFlags = [ "--package=teeport" ];
+  strictDeps = true;
+  doCheck = true;
+  postInstall = ''
+    install -Dm444 LICENSE "$out/share/licenses/teeport/LICENSE"
+    mkdir -p "$out/share/teeport/contracts"
+    cp docs/design/{operations,local-api,attestation-policy,venice-legacy}.md \
+      "$out/share/teeport/contracts/"
+  '';
+  meta = {
+    description = "Loopback legacy encrypted inference relay";
+    mainProgram = "teeport";
+    platforms = [ "x86_64-linux" ];
+    license = lib.licenses.agpl3Plus;
+  };
+}

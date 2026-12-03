@@ -9,7 +9,12 @@
     };
   };
 
-  outputs = { self, nixpkgs, rust-overlay }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      rust-overlay,
+    }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs {
@@ -21,12 +26,20 @@
         cargo = toolchain;
         rustc = toolchain;
       };
+      teeport = import ./nix/package.nix {
+        inherit (pkgs) lib;
+        inherit rustPlatform;
+        src = pkgs.lib.cleanSource self;
+      };
       clockProbe = rustPlatform.buildRustPackage {
         pname = "teeport-clock-probe";
         version = "0.1.0";
         src = pkgs.lib.cleanSource self;
         cargoLock = import ./nix/cargo-lock.nix;
-        cargoBuildFlags = [ "--package=teeport-foundation" "--example=clock_probe" ];
+        cargoBuildFlags = [
+          "--package=teeport-foundation"
+          "--example=clock_probe"
+        ];
         doCheck = false;
         strictDeps = true;
         installPhase = ''
@@ -40,28 +53,38 @@
         src = pkgs.lib.cleanSource self;
       };
       nvatNative = import ./nix/nvat { inherit pkgs rustPlatform toolchain; };
-      nvatCheck = import ./nix/nvat/check.nix { inherit pkgs; native = nvatNative; };
+      nvatCheck = import ./nix/nvat/check.nix {
+        inherit pkgs;
+        native = nvatNative;
+      };
       nvidiaOffline = import ./nix/nvat/offline-helper.nix {
         inherit pkgs;
         native = nvatNative;
       };
-      brokerEmptyCache = pkgs.writeText "teeport-broker-empty-ocsp-cache.json"
-        (builtins.toJSON { schema = "teeport.nvidia.ocsp-cache.v1"; pairs = [ ]; });
-      brokerConfiguredAssets = pkgs.runCommand "teeport-broker-configured-assets" {
-        nativeBuildInputs = [ pkgs.python3 ];
-      } ''
-        mkdir -p "$out"
-        python3 - <<'PY'
-        import hashlib, json, os
-        from pathlib import Path
-        cache = Path("${brokerEmptyCache}")
-        config = json.loads(Path("${nvidiaOffline.config}").read_text())
-        config["ocsp_cache"] = {
-            "path": str(cache), "sha256": hashlib.sha256(cache.read_bytes()).hexdigest()
+      brokerEmptyCache = pkgs.writeText "teeport-broker-empty-ocsp-cache.json" (
+        builtins.toJSON {
+          schema = "teeport.nvidia.ocsp-cache.v1";
+          pairs = [ ];
         }
-        (Path(os.environ["out"]) / "config.json").write_text(json.dumps(config, separators=(",", ":")))
-        PY
-      '';
+      );
+      brokerConfiguredAssets =
+        pkgs.runCommand "teeport-broker-configured-assets"
+          {
+            nativeBuildInputs = [ pkgs.python3 ];
+          }
+          ''
+            mkdir -p "$out"
+            python3 - <<'PY'
+            import hashlib, json, os
+            from pathlib import Path
+            cache = Path("${brokerEmptyCache}")
+            config = json.loads(Path("${nvidiaOffline.config}").read_text())
+            config["ocsp_cache"] = {
+                "path": str(cache), "sha256": hashlib.sha256(cache.read_bytes()).hexdigest()
+            }
+            (Path(os.environ["out"]) / "config.json").write_text(json.dumps(config, separators=(",", ":")))
+            PY
+          '';
       nvidiaConfiguredEmpty = import ./nix/nvat/offline-helper.nix {
         inherit pkgs;
         native = nvatNative;
@@ -102,18 +125,36 @@
       };
     in
     {
+      nixosModules.default = import ./nix/module.nix { teeportPackage = teeport; };
+      packages.${system} = {
+        inherit teeport;
+        default = teeport;
+        nvidia-broker-qualification = import ./nix/check-nvidia-broker.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+          helper = nvidiaOffline;
+          configuredHelper = nvidiaConfiguredEmpty;
+          launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+        };
+      };
       devShells.${system}.default = pkgs.mkShell {
-        packages = [ toolchain pkgs.python3 pkgs.pkg-config ];
+        packages = [
+          toolchain
+          pkgs.python3
+          pkgs.pkg-config
+          pkgs.cargo-audit
+          pkgs.nixfmt
+          pkgs.qemu
+          pkgs.jq
+          pkgs.curl
+        ];
       };
-      packages.${system}.nvidia-broker-qualification = import ./nix/check-nvidia-broker.nix {
-        inherit pkgs rustPlatform;
-        src = pkgs.lib.cleanSource self;
-        helper = nvidiaOffline;
-        configuredHelper = nvidiaConfiguredEmpty;
-        launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
-      };
-
       checks.${system} = {
+        deployment-module = import ./nix/check-deployment-module.nix {
+          inherit pkgs;
+          module = self.nixosModules.default;
+          src = pkgs.lib.cleanSource self;
+        };
         vbios-rim = import ./nix/nvat/vbios-rim-qualification.nix {
           inherit pkgs;
           native = nvatNative;
@@ -156,21 +197,24 @@
           inherit pkgs;
           inventory = dependencyInventory;
         };
-        license-inventory = pkgs.runCommand "teeport-license-inventory" {
-          nativeBuildInputs = [ pkgs.python3 ];
-        } ''
-          python3 - <<'PY'
-          import importlib.util, json, os
-          from pathlib import Path
-          spec = importlib.util.spec_from_file_location("notices", "${./nix/licenses/collect.py}")
-          notices = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(notices)
-          manifest = json.loads(Path("${./nix/licenses/manifest.json}").read_text())
-          inventory = json.loads(Path("${dependencyInventory}/dependency-inventory.json").read_text())
-          notices.validate_inventory(manifest, inventory)
-          Path(os.environ["out"]).write_text("Exact source and feature inventory matched; legal_clearance=false.\n")
-          PY
-        '';
+        license-inventory =
+          pkgs.runCommand "teeport-license-inventory"
+            {
+              nativeBuildInputs = [ pkgs.python3 ];
+            }
+            ''
+              python3 - <<'PY'
+              import importlib.util, json, os
+              from pathlib import Path
+              spec = importlib.util.spec_from_file_location("notices", "${./nix/licenses/collect.py}")
+              notices = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(notices)
+              manifest = json.loads(Path("${./nix/licenses/manifest.json}").read_text())
+              inventory = json.loads(Path("${dependencyInventory}/dependency-inventory.json").read_text())
+              notices.validate_inventory(manifest, inventory)
+              Path(os.environ["out"]).write_text("Exact source and feature inventory matched; legal_clearance=false.\n")
+              PY
+            '';
         attestation-worker = import ./nix/check-attestation-worker.nix {
           inherit pkgs rustPlatform;
           src = pkgs.lib.cleanSource self;
@@ -202,8 +246,14 @@
           version = "0.1.0";
           src = pkgs.lib.cleanSource self;
           cargoLock = import ./nix/cargo-lock.nix;
-          cargoBuildFlags = [ "--package=teeport-attestation" "--features=measured-boot" ];
-          cargoTestFlags = [ "--package=teeport-attestation" "--features=measured-boot" ];
+          cargoBuildFlags = [
+            "--package=teeport-attestation"
+            "--features=measured-boot"
+          ];
+          cargoTestFlags = [
+            "--package=teeport-attestation"
+            "--features=measured-boot"
+          ];
           # The upstream verifier constructs an unused HTTP client even on the
           # offline measurement path. This bundle permits initialization only;
           # quote authentication uses the QVL production root.
@@ -221,17 +271,27 @@
           nativeCheck = nvatCheck;
           launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
         };
-        nvat-inventory = pkgs.runCommand "teeport-nvat-inventory" {
-          nativeBuildInputs = [ pkgs.python3 ];
-          src = pkgs.lib.cleanSource self;
-        } ''
-          cd "$src"
-          python3 -m unittest discover -s tests/nvat -p 'test_*.py'
-          python3 tests/nvat/nvidia-crl/check_ledger.py
-          touch "$out"
-        '';
+        nvat-inventory =
+          pkgs.runCommand "teeport-nvat-inventory"
+            {
+              nativeBuildInputs = [ pkgs.python3 ];
+              src = pkgs.lib.cleanSource self;
+            }
+            ''
+              cd "$src"
+              python3 -m unittest discover -s tests/nvat -p 'test_*.py'
+              python3 tests/nvat/nvidia-crl/check_ledger.py
+              touch "$out"
+            '';
         helper-sandbox = import ./nix/check-helper-sandbox.nix {
-          inherit pkgs rustPlatform codecTests apiTests providerTests opencodeSchemas;
+          inherit
+            pkgs
+            rustPlatform
+            codecTests
+            apiTests
+            providerTests
+            opencodeSchemas
+            ;
           opencodeFixtures = "${self}/tests/opencode";
           schemaWorkers = schemaResources.workers;
         };
@@ -241,44 +301,60 @@
           rustProbe = clockProbe;
         };
 
-        workflow-fixtures = pkgs.runCommand "teeport-workflow-fixtures" {
-          nativeBuildInputs = [ toolchain pkgs.stdenv.cc pkgs.python3 ];
-          src = pkgs.lib.cleanSource self;
-        } ''
-          cp -r "$src" source
-          chmod -R u+w source
-          cd source
-          python3 -m unittest discover -s tests/workflows -p 'test_*.py'
-          python3 tests/workflows/check_suite.py --verify-rust
-          touch "$out"
-        '';
+        workflow-fixtures =
+          pkgs.runCommand "teeport-workflow-fixtures"
+            {
+              nativeBuildInputs = [
+                toolchain
+                pkgs.stdenv.cc
+                pkgs.python3
+              ];
+              src = pkgs.lib.cleanSource self;
+            }
+            ''
+              cp -r "$src" source
+              chmod -R u+w source
+              cd source
+              python3 -m unittest discover -s tests/workflows -p 'test_*.py'
+              python3 tests/workflows/check_suite.py --verify-rust
+              touch "$out"
+            '';
 
         components = rustPlatform.buildRustPackage {
           pname = "teeport-components";
           version = "0.1.0";
           src = pkgs.lib.cleanSource self;
           cargoLock = import ./nix/cargo-lock.nix;
-          cargoBuildFlags = [ "--workspace" "--all-features" ];
-          cargoTestFlags = [ "--workspace" "--all-features" ];
+          cargoBuildFlags = [
+            "--workspace"
+            "--all-features"
+          ];
+          cargoTestFlags = [
+            "--workspace"
+            "--all-features"
+          ];
           SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
           doCheck = true;
           strictDeps = true;
           meta.license = pkgs.lib.licenses.agpl3Plus;
         };
 
-        documentation = pkgs.runCommand "teeport-documentation" {
-          nativeBuildInputs = [ pkgs.python3 ];
-          src = pkgs.lib.cleanSource self;
-        } ''
-          cp -r "$src" source
-          chmod -R u+w source
-          cd source
-          python3 scripts/check_docs.py
-          python3 scripts/check_dependencies.py
-          python3 -m unittest discover -s scripts -p 'test_*.py'
-          python3 -m unittest discover -s tests/workflows -p 'test_*.py'
-          touch "$out"
-        '';
+        documentation =
+          pkgs.runCommand "teeport-documentation"
+            {
+              nativeBuildInputs = [ pkgs.python3 ];
+              src = pkgs.lib.cleanSource self;
+            }
+            ''
+              cp -r "$src" source
+              chmod -R u+w source
+              cd source
+              python3 scripts/check_docs.py
+              python3 scripts/check_dependencies.py
+              python3 -m unittest discover -s scripts -p 'test_*.py'
+              python3 -m unittest discover -s tests/workflows -p 'test_*.py'
+              touch "$out"
+            '';
       };
     };
 }
