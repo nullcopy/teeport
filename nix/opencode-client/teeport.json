@@ -1,0 +1,68 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model_reexecution": "never",
+  "model": "teeport/REVIEWED_ROUTE_ALIAS",
+  "warming": false,
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "teeport", "effect": "allow" }
+  ],
+  "compaction": {
+    "auto": true,
+    "background": false,
+    "keep": { "tokens": 2048 },
+    "buffer": "25%"
+  },
+  "agents": {
+    "build": { "model": "teeport/REVIEWED_ROUTE_ALIAS" },
+    "plan": { "model": "teeport/REVIEWED_ROUTE_ALIAS" },
+    "general": { "model": "teeport/REVIEWED_ROUTE_ALIAS" },
+    "explore": { "model": "teeport/REVIEWED_ROUTE_ALIAS" },
+    "compaction": { "model": "teeport/REVIEWED_ROUTE_ALIAS" },
+    "title": { "model": "teeport/REVIEWED_ROUTE_ALIAS" },
+    "summary": { "model": "teeport/REVIEWED_ROUTE_ALIAS" }
+  },
+  "experimental": {
+    "full_codemode": false,
+    "codemode_agents": false,
+    "home_memory": false,
+    "sqlite_fts": false
+  },
+  "providers": {
+    "teeport": {
+      "name": "Teeport — Venice E2EE",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/v1",
+        "encoding": "none",
+        "headerTimeout": 240000,
+        "chunkTimeout": 30000,
+        "timeout": 270000,
+        "compaction": { "type": "summary" }
+      },
+      "compatibility": {
+        "maxTokensField": "max_tokens",
+        "reasoningField": "reasoning_content",
+        "requireReasoning": false,
+        "streamUsage": true,
+        "requireFinishReason": true,
+        "supportsPromptCacheKey": false
+      },
+      "body": { "parallel_tool_calls": false },
+      "models": {
+        "REVIEWED_ROUTE_ALIAS": {
+          "name": "Reviewed encrypted text route",
+          "modelID": "REVIEWED_ROUTE_ALIAS",
+          "disabled": true,
+          "capabilities": {
+            "tools": true,
+            "freeform": [],
+            "input": ["text"],
+            "output": ["text"]
+          },
+          "limit": { "context": 16384, "input": 12288, "output": 4096 }
+        }
+      }
+    }
+  }
+}
