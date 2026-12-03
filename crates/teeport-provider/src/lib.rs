@@ -256,6 +256,19 @@ impl PendingGeneration {
             _ => Error::InvalidCompletion,
         })
     }
+    pub fn complete_cancellable(
+        self,
+        completed: CompletedGeneration,
+        cancelled: &std::sync::atomic::AtomicBool,
+    ) -> Result<ValidatedCompletion, Error> {
+        if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(Error::Incomplete);
+        }
+        let decrypted = open_completed(&self.reply, self.response, self.reasoning, completed)?;
+        self.transcript
+            .validate_cancellable(decrypted, cancelled)
+            .map_err(|_| Error::InvalidCompletion)
+    }
 }
 
 fn open_completed(

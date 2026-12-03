@@ -49,9 +49,21 @@ pub struct InstalledPolicy {
     // Exact checked profile bytes are retained, never reopened by an evidence
     // supplied path or replaced by an unpinned profile at appraisal time.
     profiles: ProfileSnapshots,
+    artifacts: Vec<(ArtifactKind, PolicyDigest, Vec<u8>)>,
 }
 
 impl InstalledPolicy {
+    /// Offline structural/inventory validation cannot create an installed policy
+    /// or an inference capability and deliberately does not query time or floor.
+    pub fn validate_offline(policy: &Policy, artifacts: &[ArtifactReference]) -> Result<(), Error> {
+        validate_inventory(policy, artifacts, |r| {
+            if !r.path.to_str().is_some_and(store_path) {
+                return Err(Error::FileUntrusted);
+            }
+            read_trusted(&r.path, false, MAX_LOCAL_ARTIFACT_BYTES)
+        })
+        .map(|_| ())
+    }
     /// Loads files without DNS, credentials, verification or inference. No
     /// in-memory floor record or config boolean can satisfy ownership checks.
     pub fn load(
@@ -67,11 +79,13 @@ impl InstalledPolicy {
         )?;
         let policy = production_snapshot(&bytes, expected)?;
         check_floor(floor_path, &policy, expected)?;
+        let mut retained = Vec::new();
         let profiles = validate_inventory(&policy, artifacts, |r| {
             if !r.path.to_str().is_some_and(store_path) {
                 return Err(Error::FileUntrusted);
             }
             let bytes = read_trusted(&r.path, false, MAX_LOCAL_ARTIFACT_BYTES)?;
+            retained.push((r.kind, r.sha256, bytes.clone()));
             Ok(bytes)
         })?;
         let clock = sample_clock().map_err(|_| Error::TimeUntrusted)?;
@@ -82,6 +96,7 @@ impl InstalledPolicy {
             floor_path: floor_path.to_owned(),
             clock,
             profiles,
+            artifacts: retained,
         })
     }
     pub fn policy(&self) -> &Policy {
@@ -89,6 +104,18 @@ impl InstalledPolicy {
     }
     pub fn digest(&self) -> PolicyDigest {
         self.digest
+    }
+    /// Exact authenticated administrator bytes, not provider-selected files.
+    pub fn artifact(&self, kind: ArtifactKind, digest: PolicyDigest) -> Result<&[u8], Error> {
+        self.artifacts
+            .iter()
+            .find(|(k, d, _)| *k == kind && *d == digest)
+            .map(|(_, _, bytes)| bytes.as_slice())
+            .ok_or(Error::Invalid)
+    }
+
+    pub fn read_public(path: &Path, limit: usize) -> Result<Vec<u8>, Error> {
+        read_trusted(path, false, limit)
     }
 
     pub(crate) fn measurement_profile(

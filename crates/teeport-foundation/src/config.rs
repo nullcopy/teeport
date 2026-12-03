@@ -179,6 +179,61 @@ pub struct Config {
     pub memory_budget_bytes: u64,
     #[serde(default = "default_headroom")]
     pub memory_headroom_bytes: u64,
+    #[serde(default)]
+    pub runtime: Option<RuntimeConfig>,
+}
+
+/// Public immutable implementation inputs. These contain no credentials.
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimeConfig {
+    pub schema_version: SchemaVersion,
+    pub artifacts: Vec<RuntimeArtifact>,
+    pub schema_launcher: PublicArtifact,
+    pub schema_worker: PublicArtifact,
+    #[serde(default)]
+    pub images: Vec<RuntimeImage>,
+}
+
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PublicArtifact {
+    pub path: PathBuf,
+    pub sha256: PolicyDigest,
+}
+
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimeArtifact {
+    pub kind: ArtifactKind,
+    pub path: PathBuf,
+    pub sha256: PolicyDigest,
+}
+
+#[derive(Clone, Copy, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "kebab-case")]
+pub enum ArtifactKind {
+    Approval,
+    TrustBundle,
+    Verifier,
+    ClaimMapping,
+    MeasurementProfile,
+    KeyCustodyProfile,
+    ServingPathProfile,
+}
+
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimeImage {
+    pub os_image_sha256: PolicyDigest,
+    pub files: Vec<RuntimeImageFile>,
+}
+
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimeImageFile {
+    pub name: String,
+    pub artifact: PublicArtifact,
 }
 
 impl fmt::Debug for Config {

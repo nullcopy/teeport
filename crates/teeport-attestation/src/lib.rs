@@ -3,6 +3,40 @@
 
 mod artifact;
 mod cpu;
+pub mod gpu;
+
+/// Bounded, duplicate-rejecting acquisition envelope parsing, not authentication.
+pub fn parse_evidence_json(bytes: &[u8]) -> Result<serde_json::Value, Error> {
+    if bytes.len() > MAX_OBJECT {
+        return Err(Error::ResourceLimit);
+    }
+    let (mut depth, mut string, mut escaped) = (0u32, false, false);
+    for &b in bytes {
+        if string {
+            if escaped {
+                escaped = false;
+            } else if b == b'\\' {
+                escaped = true;
+            } else if b == b'"' {
+                string = false;
+            }
+        } else {
+            match b {
+                b'"' => string = true,
+                b'{' | b'[' => {
+                    depth += 1;
+                    if depth > 32 {
+                        return Err(Error::ResourceLimit);
+                    }
+                }
+                b'}' | b']' => depth = depth.checked_sub(1).ok_or(Error::ArtifactInvalid)?,
+                _ => (),
+            }
+        }
+    }
+    json::unique_members(bytes)?;
+    serde_json::from_slice(bytes).map_err(|_| Error::ArtifactInvalid)
+}
 mod json;
 
 #[cfg(feature = "measured-boot")]
