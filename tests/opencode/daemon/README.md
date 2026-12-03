@@ -30,7 +30,11 @@ The external test orchestrator must:
    the shared unchanged request/artifact contracts.
 
 The client uses the same actual tools, schemas, permissions and two-case plan as
-the coding VM. Its fetch hook observes but never alters native request bytes.
+the coding VM. It uses the stock provider's 240/30/270-second header/chunk/total
+HTTP deadlines rather than the fake native-model fixture's five-second cap;
+real schema preflight must fit its existing worker bounds. The enclosing SDK
+scenario still has a 180-second process bound. No request-body field changes.
+Its fetch hook observes but never alters native request bytes.
 Redirects fail rather than following another destination. Offline tests exercise
 an actual synthetic HTTP 307 and prove no request reaches its target listener;
 pre-SDK setup failure exits without raw diagnostics.
@@ -53,3 +57,38 @@ unrelated title inference. The fixture orchestrator must separately count
 inference sends and prove Teeport performs no retry per request; the client
 retains up to four stock SDK sends rather than claiming at-most-once client
 behavior. The client alone does not prove that a hostile scenario was injected.
+
+## Contained VM orchestration
+
+`nix/check-opencode-daemon.nix` accepts
+`{pkgs, src, transport, workers, fixtureExecutable}`. The last argument is the
+full immutable path of the `teeport` library test executable containing the
+ignored `socket_fixture::sdk_server` test. It is not the production executable
+and its fixture authorization is compiled only under `cfg(test)`.
+
+The actual daemon and immutable schema helpers run as the non-root test user
+outside the SDK user namespace, preserving real uid-0 Nix-store ownership.
+Only the SDK enters the masked user/mount namespace with private HOME/XDG/tmp,
+the original four-tool permissions and a pinned Bash. Both inherit the unit's
+private loopback-only network; the SDK fetch hook still refuses every origin
+except the actual daemon and rejects redirects.
+
+The four scenarios get fresh SDK/profile/project state. The new check has
+120 seconds for source verification, four 180-second scenario bounds, four
+10-second independent-oracle bounds, and 40 seconds setup margin: **920 seconds**
+in total. This is not an increase to the separate coding VM's 120/180/10/320
+budgets. Whole-unit control-group cleanup applies on timeout.
+
+The offline VM disables external NTP. Its test-owned root driver explicitly
+marks its guest kernel clock untrusted, then initializes the real kernel status
+and error bounds through `adjtimex` for this synthetic runtime fixture. It resets
+the guest to untrusted after execution. The actual daemon continues sampling and
+checking real kernel clock state at its normal boundaries; no production clock
+API, constructor or permission is bypassed. This scoped fixture condition does
+not establish trustworthy UTC or replace the separate clock-source tests.
+
+The independent Python oracles distinguish client-side native HTTP capture from
+the fixture's encrypted inference POSTs and evidence GETs. Request hooks do not
+invent missing wire Host/Content-Length headers; the actual daemon HTTP parser
+validates those on the socket. Original daemon SSE is cloned asynchronously for
+capture without delaying or replacing the stream returned to the SDK.
