@@ -22,8 +22,11 @@ allocates another request context. `PendingRequest::during_body` bounds the
 caller's body future by `body_ms` and cancellation. Body bytes and parsing still
 need the API's separate finite bounds.
 
-Immediately after complete bounded body reception, consume the pending request
-with `acquire().await`. This starts one immutable `request_ms` outer deadline.
+Immediately after complete bounded body reception, call `body_received()` before
+JSON/codec/model validation, then consume the pending request with
+`acquire().await`. This starts one immutable `request_ms` outer deadline at
+reception, including validation. Reception/reservation does not sample trusted
+UTC or confer admission; acquisition and later execution guards still do.
 Waiting consumes that deadline and at most `queue_ms`, under a separate finite
 queue semaphore. Zero queue capacity rejects immediately when busy.
 
