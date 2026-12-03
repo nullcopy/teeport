@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { config, plan } from "../candidate-3/config"
 import { caseContract, ensure, httpContract, load, trafficContract } from "../candidate-4/contract"
 import { setupDiagnostic } from "./setup"
+import { promptWithCatalogCheck } from "./activation"
 
 const profile = load("../candidate-5/profile.json")
 const output = process.env.OPENCODE_TEST_OUTPUT!, project = process.env.OPENCODE_TEST_PROJECT!
@@ -100,34 +101,18 @@ async function main() {
         return globalThis.fetch(input, init)
       },
     })
-    phase = "catalog"
-    const catalogDeadline = performance.now() + 10000
-    while (true) {
-      diagnostic.at("catalog-list")
-      const signal = AbortSignal.timeout(Math.max(1, Math.ceil(catalogDeadline - performance.now())))
-      let available: any
-      try {
-        available = await sdk.model.list({ location: { directory: project } }, { signal })
-      } catch (error) {
-        diagnostic.catalogAborted(signal.aborted)
-        throw error
-      }
-      diagnostic.at("catalog-check")
-      diagnostic.catalogResult(available.data.length)
-      if (available.data.some((m: any) => m.providerID === "teeport")) break
-      if (performance.now() >= catalogDeadline) throw Error("catalog-deadline")
-      await Bun.sleep(20)
-    }
+    phase = "credential"
     diagnostic.at("credential-create")
     await sdk.credential.create({ integrationID: "teeport", label: "Synthetic coding fixture",
       value: { type: "key", key: "TEEPORT_SYNTHETIC_CODING_KEY" } })
-    diagnostic.at("ready")
     for (const item of plan.cases) {
       phase = item.id
       const session = await sdk.sessions.create({ location: { directory: project } })
       cases[item.id] = { sessionID: session.id, status: "running" }
       try {
-        await sdk.sessions.prompt({ sessionID: session.id, text: item.prompt })
+        const prompt = { sessionID: session.id, text: item.prompt }
+        if (item === plan.cases[0]) await promptWithCatalogCheck(sdk, prompt, project, diagnostic)
+        else await sdk.sessions.prompt(prompt)
         await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
         const deadline = performance.now() + 30000
         while (true) {

@@ -72,6 +72,44 @@ runtime. Runtime derivation provenance and qualified-manifest NAR identity
 remain the supplying package's obligation. No maintained runtime is claimed
 tested by the original-pin investigation.
 
-The historical frozen catalog/credential failure and committed-code repeat
-remain unexplained until classified equivalent failure evidence identifies
-the actual cause. Successful repeats alone are not a causal explanation.
+## Reproduced setup failure and synchronization correction
+
+A preregistered three-boot set against unchanged candidate-6 diagnostic logic
+has two complete passes and one setup failure. The failing third boot verifies
+source in 31,851 ms, then exits SDK execution one after 25,056 ms without the
+180-second subprocess timing out. It records no case, HTTP request, denied
+destination or credential creation.
+
+The first catalog call starts at 14,352 ms. Four calls complete with an empty
+catalog; the last finishes at 24,353 ms. The harness rejects at 24,354 ms with
+the fixed `catalog-deadline` classification. The catalog signal has not fired.
+This identifies the actual failing condition: ten-second readiness polling
+observes a still-empty asynchronously activating plugin registry. It is not
+an SDK process timeout, fixture-body rejection, permission denial or oracle
+failure.
+
+The pinned native model handler reads `models.available` without awaiting
+plugin activation (`packages/server/src/handlers/model.ts:11-15`). The native
+plugin service explicitly documents that cold Locations activate
+asynchronously (`packages/core/src/plugin/service.ts:37-42`). In contrast,
+`SessionPrompt.prepare` awaits `Plugin.awaitActivation` before accepting the
+prompt (`packages/core/src/session/prompt.ts:34-40`).
+
+The harness creates its synthetic credential, submits the first original
+planned prompt through that native barrier, then performs its unchanged
+provider-catalog assertion with a ten-second API signal. Subsequent prompts
+use the ordinary SDK path. Catalog validation is retained; it no longer acts
+as a premature surrogate for native readiness. There is no fixed sleep,
+polling retry, extra prompt, model request or larger deadline. The 120/180/10
+stage bounds, 320-second service budget, title/session barriers and all
+original body, tool, artifact and independent-oracle criteria remain intact.
+
+The deterministic regression holds the native prompt barrier pending and
+requires zero catalog calls until it resolves. It also rejects a missing
+configured provider. A stricter CPU-scheduling VM control and five fixed fresh
+boots are separate qualification steps.
+
+The earlier frozen and committed-code failures did not retain their precise
+failing condition. Their historical attribution cannot be established from
+missing evidence. The newly reproduced equivalent pre-request failure has an
+identified cause and targeted correction; it does not rewrite those records.

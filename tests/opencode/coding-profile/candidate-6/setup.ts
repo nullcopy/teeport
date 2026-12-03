@@ -7,7 +7,7 @@ export function setupDiagnostic() {
   let catalogCalls = 0, catalogCompleted = 0, catalogModels = 0
   let catalogLastStarted = 0, catalogLastCompleted = 0, catalogSignalAborted = false
   return {
-    at(value: "sdk-create" | "catalog-list" | "catalog-check" | "credential-create" | "ready" | "close") {
+    at(value: "sdk-create" | "catalog-list" | "catalog-check" | "credential-create" | "prompt-activation" | "ready" | "close") {
       checkpoint = value
       const elapsed = Math.round(performance.now() - started)
       timings[value] ??= elapsed
@@ -27,6 +27,7 @@ export function setupDiagnostic() {
         checkpoint,
         kind: catalogSignalAborted ? "catalog-signal-aborted"
           : error instanceof Error && error.message === "catalog-deadline" ? "catalog-deadline"
+          : error instanceof Error && error.message === "catalog-provider-missing" ? "catalog-provider-missing"
           : error instanceof DOMException && error.name === "TimeoutError" ? "timeout"
           : error instanceof Error && error.message === "fixture-contract" ? "contract"
           : "unclassified",
