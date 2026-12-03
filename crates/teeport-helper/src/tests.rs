@@ -1,5 +1,6 @@
 use super::*;
 use std::sync::OnceLock;
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn binaries() -> &'static (PathBuf, PathBuf) {
     static BINARIES: OnceLock<(PathBuf, PathBuf)> = OnceLock::new();
@@ -41,6 +42,7 @@ fn runner(time: Duration) -> Runner {
 
 #[test]
 fn immutable_paths_and_limit_configuration() {
+    let _serial = SERIAL.lock().unwrap();
     let good = PathBuf::from("/nix/store/00000000000000000000000000000000-helper/bin/worker");
     assert!(store_path(&good));
     assert!(matches!(
@@ -72,6 +74,7 @@ fn immutable_paths_and_limit_configuration() {
 
 #[test]
 fn framed_success_suppresses_diagnostics_and_clears_environment() {
+    let _serial = SERIAL.lock().unwrap();
     assert_eq!(
         runner(Duration::from_secs(2)).run(b"hello").unwrap(),
         b"hello"
@@ -87,6 +90,7 @@ fn framed_success_suppresses_diagnostics_and_clears_environment() {
 
 #[test]
 fn request_and_reply_limits_and_malformed_frames() {
+    let _serial = SERIAL.lock().unwrap();
     let runner = runner(Duration::from_secs(2));
     assert_eq!(runner.run(&[]), Err(Error::RequestLimit));
     assert_eq!(runner.run(&vec![0; 4097]), Err(Error::RequestLimit));
@@ -105,6 +109,7 @@ fn request_and_reply_limits_and_malformed_frames() {
 
 #[test]
 fn exit_crash_timeout_and_descendant_cleanup() {
+    let _serial = SERIAL.lock().unwrap();
     let runner = runner(Duration::from_millis(100));
     assert!(runner.run(b"e").is_err());
     assert!(runner.run(b"c").is_err());
@@ -124,6 +129,7 @@ fn exit_crash_timeout_and_descendant_cleanup() {
 
 #[test]
 fn notification_authority_is_denied_and_supervisor_reaps_descendants() {
+    let _serial = SERIAL.lock().unwrap();
     let reply = runner(Duration::from_secs(2)).run(b"a").unwrap();
     let pid = i32::from_be_bytes(reply.try_into().unwrap());
     assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
@@ -135,6 +141,7 @@ fn notification_authority_is_denied_and_supervisor_reaps_descendants() {
 
 #[test]
 fn cancellation_before_spawn_and_during_exchange_suppresses_reply() {
+    let _serial = SERIAL.lock().unwrap();
     use std::sync::{
         atomic::{AtomicBool, Ordering},
         Arc,
@@ -158,4 +165,30 @@ fn cancellation_before_spawn_and_during_exchange_suppresses_reply() {
     );
     thread.join().unwrap();
     assert!(start.elapsed() < Duration::from_secs(1));
+}
+
+#[test]
+fn shared_helper_slot_is_held_through_cancellation_cleanup() {
+    let _serial = SERIAL.lock().unwrap();
+    use std::sync::Arc;
+    let first = runner(Duration::from_secs(2));
+    let second = runner(Duration::from_secs(2));
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let flag = cancelled.clone();
+    let marker = binaries().1.with_file_name("shared-slot-ready");
+    let mut request = b"t".to_vec();
+    request.extend_from_slice(marker.as_os_str().as_encoded_bytes());
+    let job = std::thread::spawn(move || first.run_cancellable(&request, &flag));
+    let deadline = Instant::now() + Duration::from_secs(1);
+    while !marker.exists() {
+        assert!(Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+    assert!(ACTIVE_HELPER.load(Ordering::Acquire));
+    assert_eq!(second.run(b"h"), Err(Error::Unavailable));
+    cancelled.store(true, Ordering::Release);
+    assert_eq!(job.join().unwrap(), Err(Error::Cancelled));
+    assert!(!ACTIVE_HELPER.load(Ordering::Acquire));
+    assert_eq!(second.run(b"h").unwrap(), b"h");
+    std::fs::remove_file(marker).unwrap();
 }

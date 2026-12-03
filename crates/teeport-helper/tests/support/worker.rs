@@ -51,7 +51,13 @@ fn main() {
         }
         b'e' => std::process::exit(17),
         b'c' => std::process::abort(),
-        b't' => std::thread::sleep(Duration::from_secs(60)),
+        b't' => {
+            if request.len() > 1 {
+                let path = std::str::from_utf8(&request[1..]).unwrap();
+                std::fs::write(path, b"ready").unwrap();
+            }
+            std::thread::sleep(Duration::from_secs(60));
+        }
         b's' => {
             std::io::stdout().write_all(&[0, 0]).unwrap();
         }
