@@ -140,7 +140,7 @@ are offline compatibility evidence, not live model compliance.
 | OC-02 | V10, V14 | Isolated account addition/switch and missing/invalid-key checks (C) | OC |
 | OC-03 | V05, V14, V16 | Compaction/auxiliary routing canaries and documented routing limits (C/R) | OC |
 | OC-04 | V11, V14 | Unmodified pinned client tools/SSE/context/cancel/retry traces with accepted duplicate-cost risk (C); admitted model compliance separately (L) | OC |
-| OPS-01 | V15 | Rust daemon, exact locks, flake/dev shell/package/module/service builds (O/B/R) | NIX |
+| OPS-01 | V12, V15 | Rust daemon, exact locks, flake/dev shell/package/module/service builds; pinned runtime inventory and complete immutable helper/image/policy-artifact closure (O/B/R) | NIX |
 | OPS-02 | V15 | VM identity/bind/sandbox/core/resource/outbound assertions (V) | NIX |
 | OPS-03 | V10, V15 | Store/config/argv/state secret-canary scan (O/V/R) | SEC |
 | OPS-04 | V03, V12 | Scoped CLI findings/exit codes and no diagnostic admission (O/R) | SEC |

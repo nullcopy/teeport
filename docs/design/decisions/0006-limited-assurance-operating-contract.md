@@ -65,7 +65,9 @@ a separate explicit decision, not expansion of this profile.
 The required `workload` property combines independently reviewed local approval
 with matching authenticated CPU/boot measurements. Approval records pin source,
 OS/compose/container images, key-provider/release design, custody lifetime and
-permitted KMS trust roots. Their exact bytes, provenance and policy references
+KMS roots actually used as local trust anchors. An unknown complete-runtime
+KMS path does not require an invented root or root-authentication claim.
+Their exact bytes, provenance and policy references
 must be validated. A provider's image list, compose hash or key-provider string
 does not independently approve any of them.
 
@@ -78,7 +80,7 @@ For the limited profile, distinguish these predicates:
 
 | Predicate | Required handling |
 | --- | --- |
-| Independent container/source/custody/KMS-root approval | Required reviewed immutable local artifacts and policy trust pins; missing or unapproved material denies |
+| Independent container/source/custody approval and any KMS roots used as trust anchors | Required reviewed immutable local artifacts and actual policy trust pins; missing or unapproved required material denies, while no root is invented for an unestablished runtime-path claim |
 | Quoted OS/configuration and key-provider measurements | Required authentication/replay and exact comparison with the approved measurement profile; mismatch denies |
 | Actual complete runtime enforcement of approved image selection, custody and KMS release along the serving route | Not established by the measurement comparison; record under unknown `confidential_serving_path`, with operator trust, rather than claiming cryptographic enforcement |
 | Signature or root validation used to authenticate a CPU/GPU report, key binding or required attested channel | Still independently required; neither operator trust nor approval of a root can replace verification |

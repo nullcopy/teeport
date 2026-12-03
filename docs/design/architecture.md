@@ -126,6 +126,16 @@ The NixOS module is `services.teeport`. OpenCode uses provider ID `teeport` and
 display name `Teeport — Venice E2EE`. Configuration remains credential-free.
 The initial qualified platform is `x86_64-linux`.
 
+The canonical service's inline `[runtime]` table has `schema_version=1`,
+`artifacts`, `schema_launcher`, `schema_worker` and `images`. It selects immutable
+schema executables, provisioned image files and local policy artifacts by exact
+digest. CPU/boot/signed-GPU verification is in-process with running-executable
+identity pins; separately isolated admission-worker execution is not implied.
+The [runtime contract](operations.md#runtime-inventory) and
+[GPU trust/evidence inputs](operations.md#gpu-trust-and-evidence-inputs) specify
+the exact record shapes. Requests cannot select local paths or trust anchors;
+diagnostic results remain incapable of authorizing inference.
+
 ## Protocol evolution
 
 The provider identity and protocol identity are distinct. `venice-legacy` is

@@ -122,6 +122,7 @@ Top-level schema:
 | `policy_file` | Required absolute public policy-file path |
 | `policy_sha256` | Required lowercase nonzero 64-hex SHA-256 of the exact installed policy bytes |
 | `policy_epoch_floor_file` | Absolute public root-owned record path, default `/var/lib/teeport-policy/floor.json` |
+| `runtime` | Optional closed inline table with `schema_version`, `artifacts`, `schema_launcher`, `schema_worker`, `images`; required for configured inference routes |
 | `clock_health` | Exact supported value `linux-adjtimex`, default; no disabled/permissive mode |
 | `routes` | Array of reviewed public route records, default `[]` |
 | `limits` | Typed integer table, defaults from [local API](local-api.md#finite-limits) |
@@ -167,10 +168,117 @@ memory_headroom_bytes = 536870912
 concurrent_requests = 4
 queue_requests = 8
 request_ms = 180000
+
+[runtime]
+schema_version = 1
+artifacts = []
+images = []
+schema_launcher = { path = "/nix/store/REPLACE/schema-launcher", sha256 = "REPLACE_WITH_EXACT_LAUNCHER_SHA256" }
+schema_worker = { path = "/nix/store/REPLACE/schema-worker", sha256 = "REPLACE_WITH_EXACT_WORKER_SHA256" }
 ```
 
 Publish reviewed route records separately with independently justified token
 budgets. Do not copy guessed catalog sizes into an admitted route.
+
+### Runtime inventory
+
+The canonical service uses an inline `[runtime]` TOML table, not an external
+runtime JSON file. It is optional for configurations without active routes;
+configured inference routes require it. Parsing and offline checking do not
+confer admission. No request, environment substitution or provider response
+selects artifact paths, hashes, executables or trust anchors.
+
+| Field | Exact record and purpose |
+| --- | --- |
+| `schema_version` | Required integer exactly 1 |
+| `schema_launcher` | `{path,sha256}` for the immutable bounded schema launcher |
+| `schema_worker` | `{path,sha256}` for the immutable schema compiler/validator worker |
+| `images` | Array, default `[]`, of `{os_image_sha256,files}`; each file is `{name,artifact:{path,sha256}}`, with the exact names/material expected by the official image verifier |
+| `artifacts` | Array of policy artifact records `{kind,sha256,path}`; every policy/profile reference must resolve by kind and exact digest |
+
+Policy artifact `kind` is exactly one of `approval`, `trust-bundle`, `verifier`,
+`claim-mapping`, `measurement-profile`, `key-custody-profile`,
+`serving-path-profile`. The `kind` values are kebab-case, not Rust enum names.
+The SHA-256 pins authenticate distribution of locally reviewed bytes; neither
+a digest nor a well-formed record establishes independent approval or remote
+hardware authenticity.
+
+All referenced files are root-owned immutable Nix-store artifacts with
+nonzero lowercase 64-hex exact-byte SHA-256 pins. The canonical loader bounds
+schema executables and individual image files to 64 MiB, at most 16 images,
+and aggregate image bytes to 100 MiB. Policy artifacts retain the policy
+loader's closed-reference, count, size, path and ownership checks. Public does
+not mean writable by a caller or the service account.
+
+CPU, measured-boot and signed-GPU verification in the canonical service run
+in-process; the immutable running service executable must match the selected
+verifier artifact pins. Schema validation uses its supervised networkless
+worker. This is not a claim of separately isolated CPU/admission-worker
+execution. Verifier isolation/containment still requires its own candidate
+implementation and evidence; no diagnostic reply can substitute for proof.
+
+### GPU trust and evidence inputs
+
+The selected NVIDIA verifier's `trust_bundle_sha256` resolves to an immutable
+`trust-bundle` artifact with closed JSON schema `teeport.nras-keys.v1` and
+`keys:[{kid,pem,not_before,expires_at}]`. The PEMs are independently approved
+ES384 verification keys, not token-header-selected keys. The record has 1–8
+unique key IDs and ordered whole-second UTC validity intervals.
+
+Its `claim_mapping_sha256` resolves to a `claim-mapping` artifact with closed
+JSON fields `schema="teeport.nras-claims.v1"`,
+`issuer="https://nras.attestation.nvidia.com"`, `claims_version="4.0"`,
+`cc_on_claim`, `devtools_off_claim`, `approval_sha256`. The two distinct claim
+names must begin `x-nvidia-` and have independently reviewed actual signed
+semantics for CC-On and DevTools-off. There are no default names or enrolled
+mapping; syntactically acceptable names do not establish those meanings.
+The referenced approval is a real independent review artifact, not a hash
+invented to make an unqualified claim name pass configuration validation.
+
+`SignedGpuVerifier` uses pinned unmodified `jsonwebtoken 9.3.1` and ES384;
+`VerifiedGpu` is mandatory for admission. The current envelope adapter requires
+signed inner NRAS `gpu_tokens`, directly or as a JSON token array in
+`nvidia_payload`. Raw NVIDIA device reports are not signed appraisal tokens.
+The current signed adapter supports 1–8 required devices; larger declared sets
+deny rather than silently dropping devices.
+Compatibility with actual provider payloads must be established before claiming
+a usable route; the presence of `nvidia_payload` is not that evidence.
+Signatures, approved issuer/key, nonce, device identities/count, RIM/report/
+revocation findings, required security state and whole-lease validity remain
+required. A missing token, absent independently approved mapping or unsupported
+payload denies; there is no diagnostic conversion or GPU-state fallback.
+
+The CPU evidence envelope supplies DCAP `collateral` alongside quote,
+event log and VM configuration, directly or under its supported `attestation`
+record. The in-process verifier authenticates those original signed
+chain/CRL/TCB/QE objects independently. Collateral is not an inline runtime
+configuration field and provider booleans confer no trust.
+HTTPS origin roots are a separate `trust-bundle` artifact with JSON
+`{schema:"teeport.tls-roots.v1",certificates_der_base64:[...]}`; normal TLS and
+policy origin/path checks remain mandatory.
+
+### Provisioning checklist
+
+1. Package the immutable daemon and schema launcher/worker with their actual
+   containment configuration; obtain exact-byte executable/artifact digests.
+2. Provision the complete matching official OS-image files. The quote's image
+   identifier is not the missing image material; runtime image fetching is
+   forbidden. Required acquired Intel collateral must remain authentic/current.
+3. Obtain independent workload/source/custody and declared-decryptor approval
+   artifacts, the [profile-specific records](attestation-policy.md#profile-specific-workload-artifact-records)
+   and their actual nested references. Limited may omit the authenticated
+   serving-path record and use CPU/replay measurement plus custody review;
+   neither permits fake attachment/channel/forwarding proof hashes or omitted
+   declared-decryptor review. No endpoint self-report supplies those approvals.
+4. Assemble the inline runtime artifact/image inventory, actual verifier
+   identity pins and schema executable pins. Validate all cross-references.
+5. Supply independently approved NRAS keys, the authoritative signed-claim
+   mapping and its approval artifact, and genuine compatible signed GPU
+   appraisals. CPU success does not satisfy GPU appraisal. If actual provider
+   reports need an additional appraisal bridge, qualify that bridge rather
+   than asserting raw reports are signed results.
+6. Validate the production policy, floor, inventory and configured route; record
+   candidate-specific admission-eligibility evidence before ready-for-use.
 
 ## Nix interface
 
@@ -207,6 +315,12 @@ Module generation converts the documented camelCase module keys to TOML keys,
 includes `schema_version=1`, fixes `clock_health="linux-adjtimex"`, and computes
 `policy_sha256` from the exact `policyFile` bytes. No digest override or caller
 credential option exists.
+The package/module integration must also provision the closed inline runtime
+inventory with exact per-artifact pins, not arbitrary TOML/header injection or
+environment expansion. All referenced schema executable/image/profile artifacts
+belong to the retained deployment closure; public
+approval data is not a caller credential. Module option names and generated
+closure validation require candidate-specific evaluation.
 Assert memoryBudgetBytes <= memoryMax, memoryHigh < memoryMax and that limits'
 checked reservation plus headroom fits memoryBudgetBytes. CPU quotas constrain
 throughput; deadline expiry under throttling must still fail closed.
@@ -240,6 +354,8 @@ is acceptable; secrets, secret paths and generated credential substitutions
 are not. The policy must be a reviewed production policy; a design fixture is
 not accepted by `serve`. An empty local `routes` selection disables inference
 even with a valid production policy and cannot demonstrate a functional release.
+This bootstrap example does not supply the inline runtime inputs or usable route
+approvals and is not a complete ready-for-use configuration.
 
 ## Service confinement
 

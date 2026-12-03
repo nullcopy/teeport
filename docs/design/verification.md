@@ -282,6 +282,22 @@ exit codes and content-free scoped findings. Verify diagnostics never produce
 an admitted handle or inference send; recovery reacquires/reverifies rather
 than weakening policy. Follow the operator runbook in an isolated environment.
 
+Validate the closed inline `[runtime]` record (`schema_version`, `artifacts`,
+`schema_launcher`, `schema_worker`, `images`), every nested artifact kind/digest/
+path, image bounds and actual running in-process verifier identity offline.
+Missing required runtime data, substituted immutable files, fixture approval
+sentinels and unresolved real policy artifacts deny without DNS, credential
+access or inference.
+
+Exercise the canonical authenticated CPU/boot path and mandatory signed-GPU
+verifier with controlled authentic material. Check required token/key/nonce/
+issuer/mapping/state failures, actual provider-shape compatibility and no
+diagnostic conversion. Raw NVIDIA device reports cannot substitute for signed
+NRAS results. Schema worker-slot ownership, cancellation/reaping and network
+denial need actual sandbox tests. Do not claim CPU/admission-worker isolation
+from the in-process canonical path; qualify that boundary independently if
+implemented. Record exact candidate artifacts and observed assertions.
+
 ### V13 — Admitted live workflow gates
 
 Use only the preregistered synthetic suite below, an independently approved

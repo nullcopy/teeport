@@ -62,8 +62,10 @@ dispatch follows that declaration is the route concession. A gateway quote
 does not authenticate an undeclared worker, and route uncertainty cannot be
 used to bypass approval of a known decryptor.
 
-Independent immutable source/container approval and custody/KMS trust-root
-approval are local policy/provenance predicates. Authenticated quote, full
+Independent immutable source/container/custody approval and approval of any KMS
+roots actually used as trust anchors are local policy/provenance predicates.
+An unknown complete-runtime KMS path does not require a fabricated root.
+Authenticated quote, full
 boot/image replay and key-provider measurement matching are separate required
 evidence predicates. Neither is replaced by a provider declaration.
 `CpuPolicyFindings` alone proves neither actual container enforcement nor
