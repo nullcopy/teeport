@@ -57,7 +57,7 @@ pkgs.testers.runNixOSTest {
         Type = "oneshot";
         ExecStartPre = "${pkgs.python3}/bin/python3 ${scratchProbe}";
         ExecStart = "${coding.runner}/bin/teeport-opencode-coding-profile --candidate-6 --output /var/lib/teeport-opencode-coding/capture";
-        ExecStartPost = "${pkgs.coreutils}/bin/timeout 10 ${coding.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-5/verify-capture.ts /var/lib/teeport-opencode-coding/capture";
+        ExecStartPost = "${pkgs.coreutils}/bin/timeout 10 ${coding.bun}/bin/bun ${src}/tests/opencode/coding-profile/candidate-6/verify-capture.ts /var/lib/teeport-opencode-coding/capture";
         User = "teeport-opencode-test";
         Group = "teeport-opencode-test";
         NoNewPrivileges = true;
@@ -75,6 +75,7 @@ pkgs.testers.runNixOSTest {
         KillMode = "control-group";
       };
       environment.OPENCODE_TEST_SOURCE = "${coding.runtime}";
+      environment.OPENCODE_TEST_BODY_DECODER = "${coding.nativeDecoder}/decoder.mjs";
     };
     systemd.services.opencode-coding-codec = {
       # Store references force static fixture checks, not an SDK capture.

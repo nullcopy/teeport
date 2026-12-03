@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url"
 import { writeFileSync } from "node:fs"
-import { config } from "../coding-profile/candidate-3/config"
+import { config } from "./config"
 import { ensure, requestContract } from "../coding-profile/candidate-4/contract"
 import { catalogReady, setupDiagnostic } from "../coding-profile/candidate-6/setup"
 import { fetchToOrigin } from "./fetch"
