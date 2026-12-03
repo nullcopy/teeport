@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { config, plan } from "../coding-profile/candidate-3/config"
+import { plan } from "../coding-profile/candidate-3/config"
+import { config } from "./config"
 import { caseContract, ensure, requestContract, trafficContract } from "../coding-profile/candidate-4/contract"
 import { catalogReady, setupDiagnostic } from "../coding-profile/candidate-6/setup"
 import { fetchToOrigin } from "./fetch"
@@ -9,12 +10,16 @@ import { fetchToOrigin } from "./fetch"
 // Its only model destination is the actual daemon's loopback listener.
 const address = "http://127.0.0.1:8787"
 const project = process.env.OPENCODE_TEST_PROJECT!, output = process.env.OPENCODE_TEST_OUTPUT!
-const requests: any[] = [], cases: Record<string, any> = {}
+const requests: any[] = [], responses: any[] = [], responseReads: Promise<void>[] = []
+const cases: Record<string, any> = {}
 const diagnostic = setupDiagnostic(() => persist())
-let phase = "startup", status = "running", deniedOrigins = 0
+let phase = "startup", status = "running", deniedOrigins = 0, deniedSensitiveRequests = 0
+let responseReadFailed = false
+const deniedDestinations: string[] = []
 const persist = () => {
-  for (const [name, value] of Object.entries({ requests, cases, configuration: config, summary: {
-    status, phase, requests: requests.length, deniedOrigins, setup: diagnostic.snapshot(),
+  for (const [name, value] of Object.entries({ requests, responses, cases, configuration: config, summary: {
+    status, phase, requests: requests.length, deniedOrigins, deniedSensitiveRequests, deniedDestinations,
+    setup: diagnostic.snapshot(),
     completion_source: "external-daemon", sdk_fixture_server: false,
   } })) writeFileSync(`${output}/${name}.json`, JSON.stringify(value, null, 2) + "\n")
 }
@@ -35,16 +40,29 @@ async function main() {
     fetch: async (input: any, init: any) => {
       const request = new Request(input, init)
       const url = new URL(request.url)
-      if (url.origin !== address) { deniedOrigins++; throw Error("outside-daemon") }
+      if (url.origin !== address) {
+        deniedOrigins++
+        deniedDestinations.push(url.origin + url.pathname)
+        if (request.headers.has("authorization") || (await request.clone().text()).includes("TEEPORT_"))
+          deniedSensitiveRequests++
+        throw Error("outside-daemon")
+      }
       ensure(request.method === "POST" && url.pathname === "/v1/chat/completions")
       const body_utf8 = await request.clone().text()
       const body = requestContract(body_utf8)
       ensure(request.headers.get("authorization") === "Bearer TEEPORT_SYNTHETIC_CODING_KEY")
-      requests.push({ phase, method: request.method, path: url.pathname, body_utf8, body })
+      const index = requests.length
+      requests.push({ phase, method: request.method, path: url.pathname, headers: Object.fromEntries(request.headers),
+        body_utf8, body })
       persist()
       ensure(requests.length <= 10)
       // Preserve the native request and actual daemon response byte streams.
-      return fetchToOrigin(request, undefined, address, () => { deniedOrigins++ })
+      const response = await fetchToOrigin(request, undefined, address, () => { deniedOrigins++ })
+      const captured: any = { request_index: index, status: response.status, headers: Object.fromEntries(response.headers) }
+      responses.push(captured)
+      responseReads.push(response.clone().text().then((wire) => { captured.wire = wire; persist() })
+        .catch(() => { responseReadFailed = true }))
+      return response
     },
   })
   try {
@@ -77,6 +95,8 @@ async function main() {
       persist()
     }
     trafficContract(requests, plan)
+    await Promise.all(responseReads)
+    ensure(!responseReadFailed)
     status = "completed"
   } catch (error) {
     diagnostic.failed(error)
