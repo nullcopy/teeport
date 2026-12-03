@@ -2,8 +2,16 @@
 #![forbid(unsafe_code)]
 
 mod artifact;
+#[cfg(feature = "measured-boot")]
+pub mod broker;
 mod cpu;
 mod json;
+
+/// Bounds and rejects duplicate members in untrusted vendor JSON before any
+/// application interpretation. Success authenticates no field.
+pub fn validate_evidence_json(bytes: &[u8]) -> Result<(), Error> {
+    json::unique_members(bytes)
+}
 
 #[cfg(feature = "measured-boot")]
 pub mod boot;

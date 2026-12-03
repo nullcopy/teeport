@@ -120,13 +120,21 @@ fn safe_name(name: &str) -> bool {
 ///     serde_json::from_str("{}").unwrap();
 /// ```
 pub struct MeasurementFindings {
-    app_info: AppInfo,
-    quote_sha256: [u8; 32],
-    event_log_sha256: [u8; 32],
-    vm_config_sha256: [u8; 32],
+    pub(crate) app_info: AppInfo,
+    pub(crate) quote_sha256: [u8; 32],
+    pub(crate) event_log_sha256: [u8; 32],
+    pub(crate) vm_config_sha256: [u8; 32],
+    pub(crate) verifier_identity: Option<crate::broker::WorkerPins>,
 }
 
 impl MeasurementFindings {
+    /// Present only for the context-authenticated, exact-byte pinned worker.
+    pub fn verifier_sha256(&self) -> Option<[u8; 32]> {
+        self.verifier_identity.map(|identity| identity.worker)
+    }
+    pub fn verifier_identity(&self) -> Option<&crate::broker::WorkerPins> {
+        self.verifier_identity.as_ref()
+    }
     pub fn app_info(&self) -> &AppInfo {
         &self.app_info
     }
@@ -278,6 +286,7 @@ impl OfflineBootVerifier {
             quote_sha256: cpu.quote_sha256(),
             event_log_sha256: Sha256::digest(event_log).into(),
             vm_config_sha256: Sha256::digest(vm_config.as_bytes()).into(),
+            verifier_identity: None,
         })
     }
 }

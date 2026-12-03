@@ -15,6 +15,11 @@ name = "teeport-attestation-worker"
 path = "src/bin/worker.rs"
 required-features = ["measured-boot"]
 
+[[bin]]
+name = "teeport-admission-worker"
+path = "src/bin/admission.rs"
+required-features = ["measured-boot"]
+
 [dependencies]
 dcap-qvl = { version = "=0.7.1", default-features = false, features = ["std", "ring", "default-x509"] }
 der = { version = "=0.8.1", default-features = false, features = ["std"] }
@@ -33,6 +38,5 @@ ez-hash = { version = "=1.1.0", optional = true }
 tempfile = { version = "=3.23.0", optional = true }
 tokio = { version = "=1.53.3", features = ["rt", "macros"], optional = true }
 rustix = { version = "=1.1.6", default-features = false, features = ["std", "stdio"], optional = true }
-
-[dev-dependencies]
 teeport-helper = { path = "../teeport-helper" }
+rand_core.workspace = true

@@ -295,6 +295,46 @@ fn load(path: &Path, executable: &Path, scratch_parent: PathBuf) -> Result<Loade
     })
 }
 
+pub(crate) fn validate_for_broker(
+    bytes: &[u8],
+    pins: &crate::broker::WorkerPins,
+) -> Result<(), Error> {
+    let launch: LaunchConfig = parse(bytes)?;
+    if launch.version != 1 || launch.config.sha256 != hex::encode(pins.configuration) {
+        return Err(Error::ArtifactInvalid);
+    }
+    let bytes = artifact(&launch.config, MAX_CONFIG)?;
+    let config: Config = parse(&bytes.bytes)?;
+    if config.version != 1
+        || config.profile != PROFILE
+        || config.images.len() > 16
+        || config.worker_sha256 != hex::encode(pins.worker)
+        || config.collateral.sha256 != hex::encode(pins.collateral)
+    {
+        return Err(Error::ArtifactInvalid);
+    }
+    OfflineCpuVerifier::new(artifact(&config.collateral, MAX_OBJECT)?)?;
+    let mut total = 0usize;
+    for image in config.images {
+        if image.files.len() > 64 {
+            return Err(Error::ResourceLimit);
+        }
+        let mut files = Vec::new();
+        for file in image.files {
+            let data = artifact(&file.artifact, 100 * 1024 * 1024)?;
+            total = total
+                .checked_add(data.bytes.len())
+                .ok_or(Error::ResourceLimit)?;
+            if total > 100 * 1024 * 1024 {
+                return Err(Error::ResourceLimit);
+            }
+            files.push((file.name, data));
+        }
+        boot::ProvisionedImage::new(digest(&image.os_image_sha256)?, files)?;
+    }
+    Ok(())
+}
+
 fn frame<R: Read>(reader: &mut R) -> Result<Vec<u8>, Error> {
     let mut header = [0; 4];
     reader
@@ -456,7 +496,7 @@ fn quiet_output() -> Result<File, Error> {
     Ok(File::from(output))
 }
 
-fn execute(output: &mut File) -> Result<(), Error> {
+fn execute(output: &mut File, admission: bool) -> Result<(), Error> {
     if std::env::args_os().count() != 1 {
         return Err(Error::ArtifactInvalid);
     }
@@ -477,8 +517,12 @@ fn execute(output: &mut File) -> Result<(), Error> {
         .enable_time()
         .build()
         .map_err(|_| Error::ArtifactInvalid)?;
-    let reply = runtime.block_on(evaluate(&loaded, &bytes))?;
-    let reply = serde_json::to_vec(&reply).map_err(|_| Error::ArtifactInvalid)?;
+    let reply = if admission {
+        runtime.block_on(evaluate_admission(&loaded, &bytes))?
+    } else {
+        serde_json::to_vec(&runtime.block_on(evaluate(&loaded, &bytes))?)
+            .map_err(|_| Error::ArtifactInvalid)?
+    };
     if reply.len() > MAX_REPLY {
         return Err(Error::ResourceLimit);
     }
@@ -495,15 +539,52 @@ fn execute(output: &mut File) -> Result<(), Error> {
 /// payload. FD 1/2 are sinks during processing; only the final bounded frame is
 /// written through a private duplicate of the inherited output descriptor.
 pub fn run() -> ExitCode {
+    run_mode(false)
+}
+
+/// Full independently verified CPU and complete replay/image findings for the
+/// production policy owner. This executable still makes no admission decision.
+pub fn run_admission() -> ExitCode {
+    run_mode(true)
+}
+
+fn run_mode(admission: bool) -> ExitCode {
     std::panic::set_hook(Box::new(|_| {}));
     let result = std::panic::catch_unwind(|| {
         let mut output = quiet_output()?;
-        execute(&mut output)
+        execute(&mut output, admission)
     });
     match result {
         Ok(Ok(())) => ExitCode::SUCCESS,
         _ => ExitCode::FAILURE,
     }
+}
+
+async fn evaluate_admission(loaded: &Loaded, bytes: &[u8]) -> Result<Vec<u8>, Error> {
+    let (request, quote) = request(bytes)?;
+    if !matches!(request.operation, Operation::FullBoot) {
+        return Err(Error::FormatUnsupported);
+    }
+    let cpu = loaded
+        .cpu
+        .verify(&quote, request.time.utc_lower, request.time.utc_upper)?;
+    let measurements = loaded
+        .boot
+        .verify(&cpu, request.event_log.as_bytes(), &request.vm_config)
+        .await?;
+    serde_json::to_vec(&crate::broker::Reply {
+        schema: "teeport.authenticated-boot.v1".into(),
+        request_sha256: sha(bytes),
+        launcher_config_sha256: loaded.launcher_sha.clone(),
+        configuration_sha256: loaded.config_sha.clone(),
+        worker_sha256: loaded.worker_sha.clone(),
+        collateral_sha256: loaded.collateral_sha.clone(),
+        utc_lower: request.time.utc_lower,
+        utc_upper: request.time.utc_upper,
+        claims: cpu.claims,
+        app_info: measurements.app_info,
+    })
+    .map_err(|_| Error::ArtifactInvalid)
 }
 
 #[cfg(test)]

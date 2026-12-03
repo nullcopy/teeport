@@ -20,8 +20,8 @@ pub struct VerifiedCpu {
     pub(crate) claims: QuoteClaims,
     #[cfg(feature = "measured-boot")]
     pub(crate) quote: Vec<u8>,
-    quote_sha256: [u8; 32],
-    appraisal_utc_interval: [u64; 2],
+    pub(crate) quote_sha256: [u8; 32],
+    pub(crate) appraisal_utc_interval: [u64; 2],
 }
 
 impl VerifiedCpu {

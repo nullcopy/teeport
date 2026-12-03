@@ -33,6 +33,18 @@ binding, workload/KMS approval, GPU signatures/state, CPU–GPU attachment,
 protected serving paths and policy admission remain separate mandatory checks.
 No diagnostic result or boolean can construct a route through this crate.
 
+`teeport-admission-worker` is a separate executable using the same pinned
+production Intel verifier and complete official image/replay verification.
+`broker::BootBroker` accepts only its authenticated private Runner path. Exact
+request, launcher-configuration, worker-configuration, executable and collateral
+digests bind the reply. Only this path reconstructs the actual CPU/measurement
+objects from a worker invocation; it exposes no public raw-reply/proof
+constructor. It neither accepts diagnostic replies nor decides policy.
+The caller must reserve one helper slot, retain the cancellation flag until
+kill/reap, and enforce the networkless 1 GiB/30-second helper sandbox. The
+daemon's policy additionally matches the actual worker executable to its
+selected Intel and replay-verifier pins.
+
 The stored corpus includes genuine Intel verification, complete published
 dstack replay vectors, official image-document/VM-shape vectors and negative
 artifact, collateral, signature, framing, time and event tests. It does not
