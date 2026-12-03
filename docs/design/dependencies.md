@@ -62,7 +62,7 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | tracing-subscriber 0.3.20 | Fixed allowlisted event formatting; off: `fmt,std`; no caller-controlled filter or body trace | MIT | 1.65 |
 | futures-util 0.3.31 | Bounded stream handling/cancellation; off: `std,async-await` | MIT/A2 | 1.56 |
 | dcap-qvl 0.7.1 | Independent Intel quote/collateral verification; off: `std,ring,default-x509`; **no** `report` network client or `danger-allow-tcb-override` | MIT | ? |
-| jsonwebtoken 9.3.1 | Canonical signed-NRAS adapter; D (`use_pem`); application permits only ES384 verification with administrator-pinned public keys, using ring | MIT | 1.73.0 |
+| jsonwebtoken 9.3.1 | Source-inspected signed-NRAS snapshot; D (`use_pem`), ES384/ring; affected by CVE-2026-25537, not cleared for a deployment candidate | MIT | 1.73.0 |
 | simple_asn1 0.6.4 | Locked transitive dependency of `jsonwebtoken`'s PEM support, not a new Teeport signature implementation; no crate feature switches | ISC | ? |
 | proptest 1.9.0 (dev) | Property tests for frames, policy, parsers/bindings; off: `std`; generated fixtures synthetic only | MIT/A2 | 1.82 |
 
@@ -663,6 +663,20 @@ semantics, prove actual provider-token compatibility, qualify containment,
 clear advisories/licenses or extend an earlier candidate's full-closure result.
 The updated Nix dependency inventory, notice artifacts and candidate regression
 checks require their own exact-version evidence.
+
+`jsonwebtoken 9.3.1` is affected by
+[CVE-2026-25537 / GHSA-h395-gr6q-cpjc](https://github.com/Keats/jsonwebtoken/security/advisories/GHSA-h395-gr6q-cpjc):
+malformed standard time claims can be treated as absent by the library's
+validation logic. Upstream identifies versions below 10.3.0 as affected and
+10.3.0 as the first fixed release. The canonical snapshot independently
+requires unsigned integer `iat`, `nbf` and `exp` through explicit `as_u64`
+checks and trusted-interval comparisons; that is scoped call-path mitigation,
+not advisory clearance or a reason to keep a vulnerable dependency indefinitely.
+A deployment candidate needs a pinned maintained unmodified fixed verifier
+dependency or qualified official-verifier replacement, updated exact source/
+feature/notice inventory, and malformed-time regression tests. Do not patch
+cryptographic dependencies locally or treat the earlier archive-integrity pass
+as a passing candidate security grade.
 
 ### Inspected but not selected Python SDK
 

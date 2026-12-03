@@ -235,8 +235,11 @@ mapping; syntactically acceptable names do not establish those meanings.
 The referenced approval is a real independent review artifact, not a hash
 invented to make an unqualified claim name pass configuration validation.
 
-`SignedGpuVerifier` uses pinned unmodified `jsonwebtoken 9.3.1` and ES384;
-`VerifiedGpu` is mandatory for admission. The current envelope adapter requires
+The source-inspected `SignedGpuVerifier` at `8b3cce9` uses unmodified
+`jsonwebtoken 9.3.1` and ES384. That version has a
+[known advisory requiring candidate replacement/requalification](dependencies.md#signed-nras-rust-source-review);
+source integrity and application-level time checks do not clear the dependency.
+`VerifiedGpu` remains mandatory for admission. The current envelope adapter requires
 signed inner NRAS `gpu_tokens`, directly or as a JSON token array in
 `nvidia_payload`. Raw NVIDIA device reports are not signed appraisal tokens.
 The current signed adapter supports 1–8 required devices; larger declared sets

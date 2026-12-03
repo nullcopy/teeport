@@ -173,6 +173,12 @@ This applies equally to the limited profile: inability to authenticate GPU
 evidence, current revocation, required state or authoritative claim mapping is
 not the accepted attachment/serving-route unknown. Check that limited-profile
 diagnostics never report boot-bound attachment or complete-route verification.
+Signed-result tests include malformed `iat`, `nbf` and `exp` types, missing
+values, fractions, negative/overflowed integers and duplicate claims. Exercise
+the actual pinned verification path and explicit trusted-time checks; an
+unsigned decode or malformed claim treated as absent cannot pass. Dependency
+advisory mitigation and a maintained fixed source selection need distinct
+evidence from archive integrity.
 
 ### V05 — Field inventory and content canaries
 
