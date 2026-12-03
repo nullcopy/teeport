@@ -1,9 +1,15 @@
 # OpenCode V2 integration
 
-This specifies the supported integration, not a claim of tested compatibility.
-The exact qualified OpenCode release, package hash, Teeport revision, policy
-fingerprint and route are **unset until qualification**. No live route is
-approved by this example. Implements OC-01–04, CRED-01–03, TOOL-01 and DOC-03.
+The stock integration pins unmodified OpenCode V2 **2.4.3**,
+`anomalyco/opencode@81e5d488bcc24575cf27c8fd5754b70f598ff27b`.
+Its source archive SHA-256 is
+`1bf9845df7d92e99cada2bd4c2c22081b977a180a95932cbc029f6569615105f`;
+the offline SDK runtime NAR is
+`sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=`.
+[Transport provenance](../../tests/opencode/transport/provenance.json) records
+the immutable acquisition and Bun 1.4.4 identity. This is an integration pin,
+not an authenticated serving-path or live workflow qualification.
+Implements OC-01–04, CRED-01–03, TOOL-01 and DOC-03.
 
 ## Documented configuration
 
@@ -18,6 +24,45 @@ V2 source references consulted for this contract:
 [CLI](https://opencode.ai/docs/cli).
 Recheck these against the exact pinned V2 candidate during qualification.
 Do not replace V2 `providers`/`settings` with deprecated V1 field spellings.
+
+### Stock setup
+
+The complete [stock provider configuration](../../tests/opencode/stock/opencode.json)
+uses only fields accepted by the exact pinned runtime. Copy it into the intended
+project as `opencode.json`, preserving unrelated local settings. Its enabled
+`teeport/coder` selection requires a separately configured daemon route alias
+`coder` at `http://127.0.0.1:8787/v1`; adjust both sides together. The conservative
+local limits are not a claim about any upstream model. Set them from the usable
+decoded budgets of the selected encrypted route, including codec overhead.
+Starting OpenCode does not start or configure Teeport.
+
+The profile offers the stock `read`, `edit`, `write` and `shell` tools.
+Supported built-in plugin directives disable the other tool modules, including
+the separate `opencode.tools` module. No custom plugin, schema rewrite, fork or
+OpenCode patch is installed. Normal tool permissions and the surrounding
+execution sandbox still apply. Broader catalogs need their own schema/profile
+qualification. Do not add `model_reexecution`: the stock pin does not support it.
+The retained proposal under `tests/opencode/reexecution/` is historical
+experiment evidence, not a shipping dependency or configuration.
+
+After the daemon is configured, use `/connect`, select **Teeport — Venice
+E2EE**, and enter the Venice API key interactively. Use `/models` and choose
+`teeport/coder`. Add a second account through `/connect`; selecting an existing
+provider opens its account list for activation. The supported CLI alternative is
+`opencode auth login teeport --method key`, then
+`opencode auth switch teeport ACCOUNT_LABEL`. Run these yourself in the same
+OpenCode server/profile that owns the session. Do not put the key in a file
+committed to the project, in a Nix expression or on a command line.
+
+The [transport fixture](../../tests/opencode/transport/README.md) exercises actual
+SDK credential addition, switching, persistence, request-local Bearer propagation,
+manual/automatic compaction and auxiliary routing against a synthetic HTTP
+server. This is not a TUI interaction test or an actual-daemon encrypted
+integration test. The stock configuration is decoded offline by
+`tests/opencode/stock/check.ts` against the pinned source schema with unknown
+properties rejected, including the unsupported retry control.
+
+### Inert route-review example
 
 The following complete credential-free `opencode.jsonc` is an **inert template**.
 `REVIEWED_ROUTE_ALIAS` must become the local alias of a separately approved
@@ -167,8 +212,13 @@ idempotency token/deduplication cache. A retry by OpenCode, a user, or compactio
 recovery is a distinct request that may execute and bill again. Timeouts are
 chosen to avoid the normal retry trigger, not to eliminate ambiguity after
 transport failure. Qualify retries for all relevant error statuses as well.
-If the pinned release's retry behavior violates the agreed request/cost bounds,
-record a blocker rather than claim retry safety. Never resume via plaintext.
+The residual possibility of stock-client reexecution after an ambiguous send is
+accepted for this integration and remains visible to operators. It is not a
+claim of at-most-once client behavior. A client retry is a separate daemon
+request: Teeport itself never retries inference, and encryption is mandatory
+for every attempt. Do not patch OpenCode, invent a retry-disable field, or add a
+plaintext fallback to mask this limitation. Live runs still need aggregate
+request/token/cost bounds that count ambiguous attempts.
 
 ## Qualification
 
