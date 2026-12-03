@@ -15,6 +15,31 @@ SDK_TIMEOUT_SECONDS = 180
 ORACLE_TIMEOUT_SECONDS = 10
 
 
+def oracle_environment(output, tools_path):
+    return {"TMPDIR": str(output.resolve()), "PATH": tools_path, "PYTHONUTF8": "1"}
+
+
+def oracle_report(stdout):
+    from test_coding import Coding, IndependentVerifiers
+    allowed = {name for cls in (Coding, IndependentVerifiers)
+               for name in vars(cls) if name.startswith("test_")}
+    try:
+        if len(stdout) > 8192:
+            return None
+        report = json.loads(stdout)
+        if (set(report) != {"tests", "failed_methods", "mode", "status"}
+                or type(report["tests"]) is not int or not 1 <= report["tests"] <= 32
+                or report["mode"] != "success_oracles"
+                or report["status"] not in ("pass", "fail")
+                or not isinstance(report["failed_methods"], list)
+                or len(report["failed_methods"]) > 32
+                or any(type(name) is not str or name not in allowed for name in report["failed_methods"])):
+            return None
+        return report
+    except (ValueError, TypeError):
+        return None
+
+
 def bounded(command, *, timeout, stage, **kwargs):
     started = time.monotonic()
     print(json.dumps({"stage": stage, "event": "start"}), flush=True)
@@ -45,6 +70,7 @@ def main():
     candidates.add_argument("--candidate-2", action="store_true")
     candidates.add_argument("--candidate-3", action="store_true")
     candidates.add_argument("--candidate-4", action="store_true")
+    candidates.add_argument("--candidate-5", action="store_true")
     args = parser.parse_args()
     try:
         verification, _ = bounded(
@@ -52,7 +78,7 @@ def main():
             timeout=SOURCE_VERIFICATION_TIMEOUT_SECONDS, stage="source-verification", cwd="/")
         if verification["exit_code"] != 0:
             return 1
-        if args.candidate_4:
+        if args.candidate_4 or args.candidate_5:
             from check_contract_evidence import verify
             verify()
         # Refuse reuse: every run keeps its original attempt, including failures.
@@ -95,7 +121,7 @@ ip link set lo up
 cd /tmp/teeport-test/project
 exec "$@"
 """
-    candidate = 4 if args.candidate_4 else 3 if args.candidate_3 else 2 if args.candidate_2 else 1
+    candidate = 5 if args.candidate_5 else 4 if args.candidate_4 else 3 if args.candidate_3 else 2 if args.candidate_2 else 1
     harness = HERE / f"candidate-{candidate}" if candidate != 1 else HERE
     command = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--propagation", "private",
                "sh", "-c", setup, "opencode-coding", str(args.bun.resolve()), str(harness / "sdk.ts")]
@@ -113,7 +139,16 @@ exec "$@"
         command.append("--candidate-3")
     if args.candidate_4:
         command.append("--candidate-4")
-    checked, _ = bounded(command, timeout=ORACLE_TIMEOUT_SECONDS, stage="oracle")
+    if args.candidate_5:
+        command.append("--candidate-5")
+    # The oracle's scratch files stay inside the service's sole writable tree.
+    # SDK /tmp belongs to the child mount namespace, not this parent process.
+    oracle_env = oracle_environment(args.output, args.tools_path)
+    checked, stdout = bounded(command, timeout=ORACLE_TIMEOUT_SECONDS, stage="oracle", env=oracle_env)
+    report = oracle_report(stdout)
+    if report is not None:
+        (args.output / "oracle-report.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(json.dumps(report), flush=True)
     print(json.dumps({"status": "oracle_pass" if checked["exit_code"] == 0 else "oracle_failed"}))
     return 0 if checked["exit_code"] == 0 else 1
 

@@ -1,0 +1,11 @@
+{
+  "scope": "supported diagnostic test-script override of the unchanged b98127d pinned VM and service",
+  "driver": "/nix/store/k6kfs5d5vp852mlx5728apnriqvrm6j8-nixos-test-driver-teeport-opencode-coding-sdk-codec",
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 24665},
+  "sdk": {"exit_code": 0, "timed_out": false, "elapsed_ms": 67952},
+  "oracle": {"exit_code": 0, "timed_out": false, "elapsed_ms": 961},
+  "native_original_bodies": 10,
+  "codec_executed": false,
+  "catalog_failure_reproduced": false,
+  "release_qualified": false
+}

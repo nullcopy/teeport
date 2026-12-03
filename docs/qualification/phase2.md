@@ -157,7 +157,7 @@ qualification-document updates do not claim another full execution.
 | Raw OCSP cache | 68 authentication and 11 production-loader VM checks; configured helper passes 74 framed invocations; six genuine NVIDIA response replays deny on delegated-responder policy | Independently authenticated responder revocation and complete-chain coverage; no NVIDIA cache positive |
 | Exact VBIOS collateral | 70 signature, production-root path and historical interval checks; no network/GPU opens | Matching driver RIM, combined report-measurement matching, revocation and admission |
 | OpenCode corpus and SDK | 21 transport oracles pass against 47 original requests: 42 accepted and five incompatible; 57 Python and ten Bun diagnostic/corpus tests pass | Original transport profile exposes only builtin `read`; recorded staged SDK failures, ambiguous retries, real daemon integration and admitted live workflows |
-| OpenCode coding tools | Fourth host SDK candidate passes ten original requests and six real `read`/`edit`/`write`/`shell` rounds; reviewed Nix contract check and contained codec/crypto replay pass | Fresh SDK VM fails catalog/credential setup; encrypted model compliance and admitted live workflows remain unqualified |
+| OpenCode coding tools | Fourth host and one fifth fresh-VM SDK capture each pass ten original requests and six real `read`/`edit`/`write`/`shell` rounds; that fresh VM's independent oracles and contained codec/crypto replay pass | Committed-code repeat fails SDK execution; frozen catalog/credential failure remains unexplained; encrypted model compliance and admitted live workflows remain unqualified |
 
 The complete `nix flake check --no-update-lock-file --print-build-logs` passes
 at `2fe41d9`, including the NVIDIA appraiser, acquisition, policy updater, API,
@@ -483,6 +483,51 @@ including exact names/JCS arguments, model, finish reason and unique call IDs.
 The service retains private networking/devices, empty capabilities, a readonly
 filesystem and unchanged worker limits. This replays retained inputs; it does
 not start SDK sessions, execute a model or establish encrypted model compliance.
+
+The [fifth coding harness](../../tests/opencode/coding-profile/candidate-5/README.md)
+retains two fresh diagnostic SDK captures and a separate passing SDK+codec VM
+capture. Both diagnostic SDKs complete ten original requests and six real tool
+rounds; their VM independent-oracle stages fail. Adding Bash alone does not fix
+the second failure. The oracle's parent service has read-only `/tmp`; the SDK's
+writable tmpfs exists only in its child mount namespace. The runner gives the
+oracle a clean pinned tool PATH and scratch space inside the already-writable
+capture tree. A negative VM probe confirms `/tmp` still rejects with `EROFS`.
+No service restriction, catalog timeout, stage deadline or worker limit changes.
+
+The passing fresh VM verifies all 15,759 original source entries and lock,
+then passes source/SDK/oracle stages in 20,601/12,927/267 ms. All ten independent
+oracles pass: six real serial rounds, two zero-exit shell verifiers, exact file
+artifacts, unchanged readonly inputs and two committed titles. All ten original
+fresh bodies then pass the actual codec and immutable schema worker; six
+synthetic encrypted calls and four texts pass real crypto/wire validation.
+The original captures, two new failed oracle attempts and historical harnesses
+remain digest-bound and separate.
+
+The frozen catalog/credential setup failure does not reproduce in these runs.
+New fixed setup checkpoints and elapsed/count diagnostics distinguish catalog
+listing from credential creation without exposing raw errors. A passing fresh
+run cannot establish the cause of the earlier unclassified failure. This is
+local synthetic compatibility progress, not encrypted-model compliance or
+completion of issue #6. Daemon wiring (#4), admitted-route evidence (#7), live
+authorization/budgets and the three-/twenty-workflow gates remain blocked.
+
+The committed-code repeat at `b98127d` fails source/SDK stages with
+40,339 ms/exit zero and 83,798 ms/exit one, without timeout. Oracles, the new
+post-capture native audit and codec execution do not run. Static checks pass
+41 Python executions, two Bun tests and the retained native ten-body audit.
+The driver asserts service success before exporting the failed capture; its
+setup checkpoint is lost. Failure-path export is corrected before further
+diagnosis. This failed repeat prevents claiming reliable fresh-VM qualification;
+the earlier passing capture and failed attempts remain separately recorded.
+
+A supported diagnostic test-script override against the exact unchanged
+`b98127d` VM/service then passes source/SDK/oracles in 24,665/67,952/961 ms and
+the native ten-body audit. That script does not execute the codec service.
+Its complete capture and oracle report are retained separately. The catalog
+takes 9,420 ms before credential creation under the unchanged ten-second
+bound. This does not establish the unclassified failure's cause or erase it.
+The driver now exports captures and emits closed setup metadata before
+asserting service success; a synthetic failure-path regression passes.
 
 Complete 503 responses with `X-Should-Retry: false` produce one attempt.
 Header and chunk timeouts each produce four attempts; missing `[DONE]` is

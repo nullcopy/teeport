@@ -8,8 +8,14 @@ encrypted transcript emulation or prove model compliance.
 The fourth candidate passes ten original requests and six real serial tool
 rounds. The first three candidates retain their failed captures. Fresh parent
 Nix contract checks and contained codec/crypto replay pass. Fresh SDK VM and
-encrypted model-compliance qualification remain separate: independent VM setup
-fails before any case or HTTP request, as recorded below.
+encrypted model-compliance qualification remain separate: the frozen independent
+VM setup fails before any case or HTTP request, as recorded below. The
+[fifth harness](candidate-5/README.md) retains fresh setup diagnostics and fixes
+the independent oracle's private scratch/tool environment. Its fresh VM passes
+ten original requests, six real tool rounds, all ten independent oracles and
+contained codec/crypto replay. It does not explain the earlier setup failure.
+Its committed-code repeat fails SDK execution before oracles; reliable fresh-VM
+qualification remains blocked.
 
 ## Preregistered cases
 
@@ -242,5 +248,6 @@ success-oracle methods fail. Captures are retained and process cleanup is
 confirmed. No retry follows this actual setup failure.
 
 The earlier host capture and synthetic codec replay remain valid within their
-scope; neither qualifies this fresh VM boundary. No fifth configured candidate
-is added, and no live model, inference or admission operation occurs.
+scope; neither qualifies the fresh VM boundary at that checkpoint. No fifth
+configured candidate is included in that checkpoint, and no live model,
+inference or admission operation occurs.
