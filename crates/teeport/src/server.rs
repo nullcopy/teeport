@@ -228,7 +228,7 @@ pub(crate) fn bind_all(addresses: &[SocketAddr]) -> Result<Vec<TcpListener>, Fai
     }
     Ok(result)
 }
-async fn shutdown_signal() {
+pub(crate) async fn shutdown_signal() {
     let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).ok();
     tokio::select! {
         _ = tokio::signal::ctrl_c() => (),
@@ -410,6 +410,8 @@ async fn connection(service: Arc<Service>, socket: TcpStream, peer: SocketAddr) 
         if error != Error::InternalError {
             if let Ok(response) = PreparedResponse::error(error, Some(Endpoint::Chat), &limits) {
                 let _ = write_fixed(&mut writer, &response, &limits).await;
+                #[cfg(test)]
+                if let Backend::Fixture(fixture) = &service.backend { fixture.failed_response(); }
             }
         }
     }

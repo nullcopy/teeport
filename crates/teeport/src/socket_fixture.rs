@@ -35,12 +35,27 @@ struct State {
     inference: AtomicUsize,
     released: AtomicUsize,
     done: Notify,
+    scenario: Scenario,
+}
+#[derive(Clone, Copy, PartialEq)]
+enum Scenario { Happy, Plaintext, MalformedCipher, InvalidProtected }
+impl Scenario {
+    fn from_environment() -> Self {
+        match std::env::var("TEEPORT_TEST_SCENARIO").as_deref().unwrap_or("happy") {
+            "happy" => Self::Happy, "plaintext" => Self::Plaintext,
+            "malformed-cipher" => Self::MalformedCipher, "invalid-protected" => Self::InvalidProtected,
+            _ => panic!("unsupported synthetic fixture scenario"),
+        }
+    }
 }
 pub(crate) struct FixtureBackend {
     address: SocketAddr,
     state: Arc<State>,
 }
 impl FixtureBackend {
+    pub fn failed_response(&self) {
+        if self.state.scenario != Scenario::Happy { self.state.done.notify_one(); }
+    }
     pub fn released(&self) {
         if self.state.released.fetch_add(1, Ordering::AcqRel) + 1 == self.state.plan.generations.len() {
             self.state.done.notify_one();
@@ -138,9 +153,10 @@ async fn upstream(listener: TcpListener, key: ReplyKey, state: Arc<State>) {
             let transcript = open_field(&key, request["messages"][1]["content"].as_str().unwrap(), field, &mut envelopes).unwrap();
             let parsed: Value = serde_json::from_str(transcript.plaintext()).unwrap();
             let rounds = parsed["messages"].as_array().unwrap().iter().filter(|m| m["role"] == "tool").count();
-            let matches = state.plan.generations.iter().enumerate().filter(|(_, g)|
+            let matches = state.plan.generations.iter().enumerate().filter(|(index, g)|
+                if state.scenario != Scenario::Happy { *index == 0 } else {
                 g.alias == model && g.tool_round == rounds
-                    && g.request_contains.as_ref().is_none_or(|s| transcript.plaintext().contains(s)))
+                    && g.request_contains.as_ref().is_none_or(|s| transcript.plaintext().contains(s)) })
                 .collect::<Vec<_>>();
             assert_eq!(matches.len(), 1, "fixture plan must select exactly one generation");
             let (index, generation) = matches[0];
@@ -153,8 +169,18 @@ async fn upstream(listener: TcpListener, key: ReplyKey, state: Arc<State>) {
             let recipient = text.lines().find_map(|s| s.strip_prefix("X-Venice-TEE-Model-Pub-Key: ")).unwrap();
             assert_eq!(recipient, key.public_key().to_hex());
             let reply = CanonicalPublicKey::from_hex(reply).unwrap();
-            let output = serde_json::to_string(&generation.output).unwrap();
-            let encrypted = seal_field(&reply, &output, field).unwrap();
+            let output = if state.scenario == Scenario::InvalidProtected {
+                r#"{"kind":"call","name":"unapproved_fixture_tool","arguments":{}}"#.to_owned()
+            } else { serde_json::to_string(&generation.output).unwrap() };
+            let encrypted = if state.scenario == Scenario::Plaintext { "synthetic_unencrypted_reply".to_owned() }
+                else {
+                    let mut encrypted = seal_field(&reply, &output, field).unwrap();
+                    if state.scenario == Scenario::MalformedCipher {
+                        let last = encrypted.pop().unwrap();
+                        encrypted.push(if last == '0' { '1' } else { '0' });
+                    }
+                    encrypted
+                };
             let event = json!({"model":model,"choices":[{"index":0,"delta":{"content":encrypted},"finish_reason":"stop"}]});
             ("text/event-stream", format!("data: {event}\n\ndata: [DONE]\n\n").into_bytes())
         };
@@ -180,7 +206,8 @@ async fn fixture(plan: Plan, port: u16) -> (Arc<Service>, Vec<TcpListener>, Arc<
     let upstream_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = upstream_listener.local_addr().unwrap();
     let state = Arc::new(State { used: Mutex::new(vec![false; plan.generations.len()]), plan,
-        evidence: AtomicUsize::new(0), inference: AtomicUsize::new(0), released: AtomicUsize::new(0), done: Notify::new() });
+        evidence: AtomicUsize::new(0), inference: AtomicUsize::new(0), released: AtomicUsize::new(0), done: Notify::new(),
+        scenario: Scenario::from_environment() });
     let task = tokio::spawn(upstream(upstream_listener, ReplyKey::generate().unwrap(), state.clone()));
     let mut toml = format!("schema_version=1\nlisten=[\"127.0.0.1:{port}\"]\npolicy_file=\"/etc/fixture-policy.json\"\npolicy_sha256=\"{}\"\n", "1".repeat(64));
     for alias in &state.plan.aliases {
@@ -201,25 +228,57 @@ async fn fixture(plan: Plan, port: u16) -> (Arc<Service>, Vec<TcpListener>, Arc<
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "external SDK runtime-plumbing fixture; requires qualified immutable schema helpers and healthy time"]
 async fn sdk_server() {
-    let path = std::env::var_os("TEEPORT_SDK_PLAN_PATH").expect("synthetic SDK fixture plan");
+    let path = std::env::var_os("TEEPORT_SDK_PLAN_PATH").or_else(|| std::env::var_os("TEEPORT_TEST_FIXTURE_PLAN"))
+        .expect("synthetic SDK fixture plan");
     let bytes = std::fs::read(path).unwrap();
     assert!(bytes.len() <= 1_048_576);
-    let plan: Plan = serde_json::from_slice(&bytes).unwrap();
+    let plan = load_plan(&bytes);
     let (service, listeners, state, upstream) = fixture(plan, 8787).await;
     println!("teeport_fixture_ready:runtime_plumbing_only");
     crate::server::run(service, listeners, async {
-        tokio::time::timeout(Duration::from_secs(180), state.done.notified()).await.expect("bounded SDK fixture completion");
+        tokio::time::timeout(Duration::from_secs(180), async {
+            tokio::select! {
+                _ = state.done.notified() => (),
+                _ = crate::server::shutdown_signal() => (),
+            }
+        }).await.expect("bounded SDK fixture completion");
     }).await.unwrap();
     upstream.abort();
-    let expected = state.plan.generations.len();
+    let expected = if state.scenario == Scenario::Happy { state.plan.generations.len() } else { 1 };
     assert_eq!(state.inference.load(Ordering::Acquire), expected);
     assert_eq!(state.evidence.load(Ordering::Acquire), expected);
-    assert_eq!(state.released.load(Ordering::Acquire), expected);
-    assert!(state.used.lock().unwrap().iter().all(|b| *b));
+    let released = if state.scenario == Scenario::Happy { expected } else { 0 };
+    assert_eq!(state.released.load(Ordering::Acquire), released);
+    if state.scenario == Scenario::Happy { assert!(state.used.lock().unwrap().iter().all(|b| *b)); }
     let result = json!({"schema_version":1,"qualification":"runtime_plumbing_only",
-        "inference_posts":expected,"evidence_gets":expected,"released":expected});
+        "inference_posts":expected,"evidence_gets":expected,"released":released});
     if let Some(path) = std::env::var_os("TEEPORT_SDK_RESULT_PATH") {
         std::fs::write(path, result.to_string()).unwrap();
     }
     println!("{result}");
+}
+
+fn load_plan(bytes: &[u8]) -> Plan {
+    if let Ok(plan) = serde_json::from_slice::<Plan>(bytes) { return plan; }
+    // Existing independently authored SDK coding-plan format. It remains test
+    // data, never a production policy or workload approval.
+    let plan: Value = serde_json::from_slice(bytes).unwrap();
+    assert_eq!(plan["schema"], 1);
+    assert_eq!(plan["synthetic"], true);
+    let mut generations = Vec::new();
+    for case in plan["cases"].as_array().unwrap() {
+        let marker = case["prompt"].as_str().unwrap().to_owned();
+        let rounds = case["rounds"].as_array().unwrap();
+        for (index, round) in rounds.iter().enumerate() {
+            generations.push(Generation { alias: "coding-main".into(), tool_round: index,
+                request_contains: Some(marker.clone()),
+                output: json!({"kind":"call","name":round["name"],"arguments":round["arguments"]}) });
+        }
+        generations.push(Generation { alias:"coding-main".into(), tool_round:rounds.len(),
+            request_contains:Some(marker.clone()), output:json!({"kind":"text","text":case["final"]}) });
+        generations.push(Generation { alias:"coding-title".into(), tool_round:0,
+            request_contains:Some(marker), output:json!({"kind":"text","text":case["title"]}) });
+    }
+    assert_eq!(plan["expected_posts"].as_u64().unwrap(), generations.len() as u64);
+    Plan { schema_version:1, aliases:vec!["coding-main".into(),"coding-title".into()], generations }
 }
