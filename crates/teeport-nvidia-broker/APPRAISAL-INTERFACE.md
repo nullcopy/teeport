@@ -39,3 +39,50 @@ The current protocol cannot produce the handle: all claimed CC-On or
 DevTools-off passes are rejected. A scoped mapping requires a reviewed new
 protocol implementation and authentic matching fixtures. NRAS remains a
 separate mode, not a fallback after local appraisal fails.
+
+## Immutable enrollment and isolated transport
+
+`nix/nvat/local-appraiser.nix` takes administrator-approved exact device IDs,
+RIM descriptors, an OCSP cache descriptor, a GPU appraisal-policy digest,
+launcher and isolated worker socket. It returns `{ helper, config, enrollment }`.
+The generated `teeport.nvidia.local-enrollment.v1` record contains immutable
+launcher/worker/config paths, exact digests, expected devices and
+`worker_socket`. It contains no evidence, inference credentials or private keys.
+
+The service loads it with:
+
+```text
+EnrolledBroker::new(enrollment_path, administrator_digest_pin)
+    .appraise(raw_official_evidence, fresh_challenge, lease, cancellation)
+```
+
+The record digest must be independently authenticated by the service's
+approved policy. `EnrolledBroker::enrollment_sha256()` exposes that trust-artifact
+identity. The embedded GPU appraisal-policy digest can be a separately approved
+subpolicy/mapping artifact referenced by the service policy; it must not contain
+the enrollment/helper digest and create a cyclic hash dependency.
+`expected_device_count()` and `policy_sha256()` let startup validation compare
+the enrollment with the approved route's remote-GPU count and GPU subpolicy.
+That remote-GPU count is not the gateway VM's locally attached GPU count.
+
+The endpoint must be a canonical root-owned socket below `/run/teeport-workers`
+in root-owned non-group/world-writable directories, with no other-user access.
+The broker requires root listening-peer credentials and nonblocking connect.
+The trusted systemd socket unit must run the exact pinned helper/config in its
+private network/device/filesystem/cgroup boundary, enforce at most 10 seconds
+wall time and at most 2 seconds kill/reap grace, and keep the connection until
+the launcher and descendants have terminated. Cancellation drains to EOF within
+that bound; replies outside the original 10-second UTC envelope cannot pass.
+The broker cannot authenticate a root-managed service definition by inspecting
+its socket, so that binding is part of administrator deployment policy.
+
+Parent integration needs `teeport-attestation` to depend on this broker and use
+the local branch for actual raw reports rather than parsing them as JWTs. Its
+private `VerifiedGpu` wrapper must obtain `findings.complete()`, compare nonce,
+policy/enrollment identities and expected count, then carry the conservative
+validity. Missing completion remains `RequiredClaimMissing`; no externally
+constructible boolean/result record is introduced. The parent's Cargo lockfile
+must add the existing pinned `libc` dependency to `teeport-nvidia-broker`.
+The lockfile change is only `"libc"` in that package's dependency list; no new
+package/version/checksum is introduced. Socket tests/clippy run in an isolated
+workspace copy with that lock entry, preserving parent-owned workspace files.

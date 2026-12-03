@@ -19,6 +19,9 @@ use teeport_foundation::clock::{sample_clock, ClockHealth};
 use teeport_helper::{Limits, Runner, MAX_REQUEST_BYTES};
 
 mod appraisal;
+mod enrollment;
+mod socket;
+pub use enrollment::EnrolledBroker;
 mod protocol;
 pub use appraisal::{
     AppraisalCode, AppraisalFindings, AppraisalValidity, AuthenticatedGpu, DeviceFindings,
@@ -171,6 +174,7 @@ impl DiagnosticFindings {
 pub struct Broker {
     runner: Runner,
     pins: AdminPins,
+    socket: Option<socket::SocketClient>,
 }
 impl Broker {
     /// Runner validates canonical immutable Nix paths. Their contents must match
@@ -215,7 +219,26 @@ impl Broker {
         {
             return Err(Error::Configuration);
         }
-        Ok(Self { runner, pins })
+        Ok(Self {
+            runner,
+            pins,
+            socket: None,
+        })
+    }
+
+    /// Use a root-configured isolated socket unit, bound by deployment to these
+    /// exact immutable launcher/worker/config inputs. The unit must enforce a
+    /// <=10s worker wall deadline and <=2s kill/reap grace.
+    pub fn new_socket(
+        launcher: PathBuf,
+        worker: PathBuf,
+        config: PathBuf,
+        pins: AdminPins,
+        socket: PathBuf,
+    ) -> Result<Self, Error> {
+        let mut broker = Self::new(launcher, worker, config, pins)?;
+        broker.socket = Some(socket::SocketClient::new(socket)?);
+        Ok(broker)
     }
 
     /// Synchronous bounded one-shot diagnostics; caller must retain this call
@@ -289,16 +312,19 @@ impl Broker {
         let launch = sample_clock().map_err(|_| Error::Time)?;
         let launch_health = launch.assess(Some(&before)).map_err(|_| Error::Time)?;
         check_end_time(&launch_health, &prepared.context.time, lease)?;
-        let reply = self
-            .runner
-            .run_cancellable(&prepared.bytes, cancelled)
-            .map_err(|e| {
-                if e == teeport_helper::Error::Cancelled {
-                    Error::Cancelled
-                } else {
-                    Error::Unavailable
-                }
-            })?;
+        let reply = if let Some(socket) = &self.socket {
+            socket.run(&prepared.bytes, cancelled)?
+        } else {
+            self.runner
+                .run_cancellable(&prepared.bytes, cancelled)
+                .map_err(|e| {
+                    if e == teeport_helper::Error::Cancelled {
+                        Error::Cancelled
+                    } else {
+                        Error::Unavailable
+                    }
+                })?
+        };
         check_cancelled(cancelled)?;
         // Parse inside the processing envelope before accepting the release
         // clock sample. The public wrappers do not expose raw protocol bytes.

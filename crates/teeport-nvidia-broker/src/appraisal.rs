@@ -133,7 +133,9 @@ impl DeviceFindings<'_> {
         self.0.missing_predicates.iter().map(String::as_str)
     }
     pub fn missing_checks(&self) -> impl Iterator<Item = Check> + '_ {
-        REQUIRED.into_iter().filter(|c| self.0.checks.get(*c) != Status::Pass)
+        REQUIRED
+            .into_iter()
+            .filter(|c| self.0.checks.get(*c) != Status::Pass)
     }
     pub fn references(&self) -> impl Iterator<Item = ReferenceFindings<'_>> {
         self.0.references.iter().map(ReferenceFindings)

@@ -7,6 +7,10 @@ let
   descriptor = value: builtins.isAttrs value &&
     builtins.attrNames value == [ "path" "sha256" ] &&
     pkgs.lib.hasPrefix "/nix/store/" (toString value.path) && hash value.sha256;
+  retain = value: value // {
+    path = if builtins.hasContext (toString value.path) then value.path
+      else builtins.storePath (toString value.path);
+  };
 in
 assert hash policySha256;
 assert builtins.elem purpose [ "production" "qualification" ];
@@ -20,10 +24,11 @@ assert builtins.length (pkgs.lib.unique (map (rim: rim.id) rims)) == builtins.le
 assert ocspCache == null || descriptor ocspCache;
 pkgs.writeText "teeport-nvidia-appraisal-config.json" (builtins.toJSON ({
   schema = "teeport.nvidia.config.v1";
-  inherit purpose rims;
+  inherit purpose;
+  rims = map (rim: rim // { artifact = retain rim.artifact; }) rims;
   sdk_revision = "14ac893d93b2a9e233bbade7971d51750ffeadd8";
   policy_sha256 = policySha256;
   nras_keys = [ ];
 } // pkgs.lib.optionalAttrs (ocspCache != null) {
-  ocsp_cache = ocspCache;
+  ocsp_cache = retain ocspCache;
 }))
