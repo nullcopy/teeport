@@ -337,15 +337,20 @@ fn whole_uncertainty_interval_must_fit_policy_validity() {
         Err(Error::TimeUntrusted)
     );
 }
-#[test]
-fn limited_profile_is_explicit_and_does_not_weaken_gpu_or_workload() {
+pub(crate) fn limited_value() -> serde_json::Value {
     let mut p = production_value();
     p["profile"] = serde_json::json!("legacy-operator-trusted-route-v1");
     p["gpu"]["minimum_relationship_scope"] = serde_json::json!("operator_trusted");
+    p["routes"][0]["serving_devices"] = serde_json::json!({"gpu_count":4});
     p["routes"][0]["required_properties"] =
         serde_json::json!(["cpu", "key_nonce", "workload", "gpu_state"]);
     p["routes"][0]["permitted_unknown_properties"] =
         serde_json::json!(["cpu_gpu_relationship", "confidential_serving_path"]);
+    p
+}
+#[test]
+fn limited_profile_is_explicit_and_does_not_weaken_gpu_or_workload() {
+    let p = limited_value();
     let parse = |v: &serde_json::Value| super::Policy::parse(&serde_json::to_vec(v).unwrap());
     assert!(parse(&p).is_ok());
     for (path, value) in [
@@ -372,5 +377,50 @@ fn limited_profile_is_explicit_and_does_not_weaken_gpu_or_workload() {
     let mut strict = production_value();
     strict["routes"][0]["permitted_unknown_properties"] =
         serde_json::json!(["cpu_gpu_relationship"]);
+    assert!(parse(&strict).is_err());
+}
+
+#[test]
+fn limited_serving_devices_are_required_closed_nonzero_and_distinct_from_local_topology() {
+    let p = limited_value();
+    let parse = |v: &serde_json::Value| super::Policy::parse(&serde_json::to_vec(v).unwrap());
+    for count in [1, 4, 256] {
+        let mut changed = p.clone();
+        changed["routes"][0]["serving_devices"]["gpu_count"] = serde_json::json!(count);
+        assert!(parse(&changed).is_ok());
+    }
+    for record in [
+        serde_json::json!(null),
+        serde_json::json!({}),
+        serde_json::json!({"gpu_count":0}),
+        serde_json::json!({"gpu_count":257}),
+        serde_json::json!({"gpu_count":1.5}),
+        serde_json::json!({"gpu_count":4,"attached":true}),
+    ] {
+        let mut changed = p.clone();
+        changed["routes"][0]["serving_devices"] = record;
+        assert!(parse(&changed).is_err());
+    }
+    let mut missing = p.clone();
+    missing["routes"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("serving_devices");
+    assert!(parse(&missing).is_err());
+    for record in [serde_json::json!(null), serde_json::json!({"gpu_count":4})] {
+        let mut strict = production_value();
+        strict["routes"][0]["serving_devices"] = record;
+        assert!(parse(&strict).is_err());
+    }
+    let mut absent_path = p.clone();
+    absent_path["workloads"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("serving_path_profile_sha256");
+    assert!(parse(&absent_path).is_ok());
+    absent_path["workloads"][0]["serving_path_profile_sha256"] = serde_json::json!(null);
+    assert!(parse(&absent_path).is_ok());
+    let mut strict = production_value();
+    strict["workloads"][0]["serving_path_profile_sha256"] = serde_json::json!(null);
     assert!(parse(&strict).is_err());
 }

@@ -224,6 +224,11 @@ impl BootBroker {
                 configuration: digest(&self.config)?,
                 collateral: digest(&reply.collateral_sha256)?,
             },
+            u64::from(
+                serde_json::from_str::<dstack_types::VmConfig>(vm_config)
+                    .map_err(|_| Error::MeasurementInvalid)?
+                    .num_gpus,
+            ),
         )
     }
 }

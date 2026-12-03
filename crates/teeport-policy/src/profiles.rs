@@ -30,8 +30,10 @@ pub(crate) struct Measurement {
     pub(crate) mr_aggregated: PolicyDigest,
     pub(crate) key_provider_info_sha256: PolicyDigest,
     pub(crate) expected_gpu_count: u64,
-    gpu_identity_binding: String,
+    #[serde(default)]
+    gpu_identity_binding: Option<String>,
     system_ready_event: String,
+    #[serde(default)]
     pub(crate) allowed_kms_roots: Vec<PolicyDigest>,
 }
 #[derive(Deserialize)]
@@ -118,17 +120,31 @@ pub(crate) fn checked(
 ) -> Result<(), Error> {
     match kind {
         ProfileKind::Measurement => {
+            let fields: serde_json::Value = decode(bytes)?;
+            let limited = match fields["schema"].as_str() {
+                Some("teeport.measurement.cpu-replay.v1") => true,
+                Some("teeport.measurement.v1") => false,
+                _ => return Err(Error::Invalid),
+            };
             let p: Measurement = decode(bytes)?;
             let _ = (&p.id, p.os_event_replay);
-            unique(&p.allowed_kms_roots, true)?;
-            if p.schema != "teeport.measurement.v1"
+            unique(&p.allowed_kms_roots, !limited)?;
+            if (!limited && p.schema != "teeport.measurement.v1")
+                || policy.is_some_and(|policy| {
+                    limited != (policy.profile() == "legacy-operator-trusted-route-v1")
+                })
                 || p.tee != "tdx"
                 || !["tdx-v4", "tdx-v5"].contains(&p.quote_format.as_str())
                 || !hex_nonzero(&p.mrtd, 96)
                 || p.rtmrs.iter().any(|r| !hex_nonzero(r, 96))
                 || p.td_attributes != "0000000000000000"
-                || !(1..=256).contains(&p.expected_gpu_count)
-                || p.gpu_identity_binding != "replayed-pre-system-ready-device-evidence"
+                || !(u64::from(!limited)..=256).contains(&p.expected_gpu_count)
+                || (!limited
+                    && p.gpu_identity_binding.as_deref()
+                        != Some("replayed-pre-system-ready-device-evidence"))
+                || (limited
+                    && (fields.get("gpu_identity_binding").is_some()
+                        || fields.get("allowed_kms_roots").is_some()))
                 || p.system_ready_event != "system-ready"
             {
                 return Err(Error::Invalid);
@@ -357,13 +373,7 @@ pub(crate) mod tests {
         assert!(validate_profile(ProfileKind::KeyCustody, &bytes(&value)).is_ok());
         let strict = crate::schema::tests::production();
         assert!(checked(ProfileKind::KeyCustody, &bytes(&value), Some(&strict)).is_err());
-        let mut limited = crate::schema::tests::production_value();
-        limited["profile"] = json!("legacy-operator-trusted-route-v1");
-        limited["gpu"]["minimum_relationship_scope"] = json!("operator_trusted");
-        limited["routes"][0]["required_properties"] =
-            json!(["cpu", "key_nonce", "workload", "gpu_state"]);
-        limited["routes"][0]["permitted_unknown_properties"] =
-            json!(["cpu_gpu_relationship", "confidential_serving_path"]);
+        let limited = crate::schema::tests::limited_value();
         let limited = Policy::parse(&bytes(&limited)).unwrap();
         assert!(checked(ProfileKind::KeyCustody, &bytes(&value), Some(&limited)).is_ok());
         let refs = references(ProfileKind::KeyCustody, &bytes(&value)).unwrap();
@@ -394,5 +404,58 @@ pub(crate) mod tests {
         let duplicate = format!("{{\"id\":\"duplicate\",{}", &raw[1..]);
         assert!(validate_profile(ProfileKind::KeyCustody, duplicate.as_bytes()).is_err());
         assert!(observed_custody(&self::bytes(ProfileKind::KeyCustody)).is_err());
+    }
+    #[test]
+    fn cpu_replay_profile_preserves_exact_measurements_without_inventing_attachment_or_kms() {
+        let mut value = values()[0].1.clone();
+        value["schema"] = json!("teeport.measurement.cpu-replay.v1");
+        value["expected_gpu_count"] = json!(0);
+        value
+            .as_object_mut()
+            .unwrap()
+            .remove("gpu_identity_binding");
+        value.as_object_mut().unwrap().remove("allowed_kms_roots");
+        let bytes = |p: &Value| serde_json::to_vec(p).unwrap();
+        let limited = Policy::parse(&bytes(&crate::schema::tests::limited_value())).unwrap();
+        let strict = crate::schema::tests::production();
+        assert!(checked(ProfileKind::Measurement, &bytes(&value), Some(&limited)).is_ok());
+        assert!(checked(ProfileKind::Measurement, &bytes(&value), Some(&strict)).is_err());
+        assert!(checked(
+            ProfileKind::Measurement,
+            &self::bytes(ProfileKind::Measurement),
+            Some(&limited)
+        )
+        .is_err());
+        let refs = references(ProfileKind::Measurement, &bytes(&value)).unwrap();
+        assert_eq!(refs.len(), 1);
+        assert!(refs[0].0 == crate::ArtifactKind::Verifier);
+        for key in value.as_object().unwrap().keys() {
+            let mut changed = value.clone();
+            changed.as_object_mut().unwrap().remove(key);
+            assert!(
+                validate_profile(ProfileKind::Measurement, &bytes(&changed)).is_err(),
+                "{key}"
+            );
+        }
+        for (key, replacement) in [
+            ("gpu_identity_binding", json!(null)),
+            (
+                "gpu_identity_binding",
+                json!("replayed-pre-system-ready-device-evidence"),
+            ),
+            ("allowed_kms_roots", json!([])),
+            ("expected_gpu_count", json!(257)),
+            ("expected_gpu_count", json!(-1)),
+            ("expected_gpu_count", json!(0.5)),
+            ("os_event_replay", json!("0".repeat(64))),
+            ("td_attributes", json!("0000000000000001")),
+        ] {
+            let mut changed = value.clone();
+            changed[key] = replacement;
+            assert!(
+                validate_profile(ProfileKind::Measurement, &bytes(&changed)).is_err(),
+                "{key}"
+            );
+        }
     }
 }

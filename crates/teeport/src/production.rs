@@ -196,7 +196,13 @@ impl Production {
                 };
                 let gpu = SignedGpuVerifier::new(&gpu_trust, &gpu_mapping)
                     .map_err(|_| Error::AdmissionDenied)?
-                    .verify(&tokens, &nonce.0, lower, upper, plan.expected_gpu_count)
+                    .verify(
+                        &tokens,
+                        &nonce.0,
+                        lower,
+                        upper,
+                        plan.declared_serving_gpu_count,
+                    )
                     .map_err(|_| Error::AdmissionDenied)?;
                 if cancelled.load(std::sync::atomic::Ordering::Acquire) {
                     return Err(Error::AdmissionDenied);
@@ -491,7 +497,7 @@ mod tests {
             tls_roots_sha256: "1".repeat(64).parse().unwrap(),
             gpu_trust_sha256: "2".repeat(64).parse().unwrap(),
             gpu_mapping_sha256: "3".repeat(64).parse().unwrap(),
-            expected_gpu_count: 4,
+            declared_serving_gpu_count: 4,
             quote_framing: teeport_attestation::QuoteFraming::Exact,
         }
     }

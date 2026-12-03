@@ -100,6 +100,14 @@ the entire execution/release lease in UTC and monotonic time. It never establish
 remote key issuance, age, rotation or forward secrecy. Nonempty custody KMS roots
 deny until an authenticated runtime-path proof is implemented. Strict custody
 remains `teeport.key-custody.v1`; it cannot use this local horizon as key lifetime.
+
+Limited measurements use `teeport.measurement.cpu-replay.v1` with the same exact
+CPU/boot pins but no `gpu_identity_binding` or `allowed_kms_roots` fields.
+`expected_gpu_count` is local quoted VM topology (0–256), matched against full
+boot findings. Limited routes separately require `serving_devices = {gpu_count}`
+(1–256); this declared count drives GPU appraisal and proves no attachment.
+Strict profiles reject both limited-only records. Limited workloads may omit or
+null the authenticated serving-path digest, but never workload or custody review.
 The framework delegates temporal enforcement to the production `timing` module;
 that module contains no route, evidence, credential or authorization constructor.
 

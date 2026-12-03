@@ -21,7 +21,7 @@ pub struct RoutePlan {
     pub tls_roots_sha256: PolicyDigest,
     pub gpu_trust_sha256: PolicyDigest,
     pub gpu_mapping_sha256: PolicyDigest,
-    pub expected_gpu_count: usize,
+    pub declared_serving_gpu_count: usize,
     pub quote_framing: teeport_attestation::QuoteFraming,
 }
 pub struct AdmissionChallenge {
@@ -310,7 +310,11 @@ impl InstalledPolicy {
             tls_roots_sha256: network.trust_bundle_sha256,
             gpu_trust_sha256: gpu.trust_bundle_sha256,
             gpu_mapping_sha256: gpu.claim_mapping_sha256,
-            expected_gpu_count: profile.expected_gpu_count as usize,
+            declared_serving_gpu_count: route
+                .serving_devices
+                .as_ref()
+                .map_or(profile.expected_gpu_count, |devices| devices.gpu_count)
+                as usize,
             quote_framing: route.quote_framing,
         })
     }
@@ -461,7 +465,7 @@ impl InstalledPolicy {
         let matched = matched.ok_or(Error::BindingMissing)?;
         if !binding.matches_request(permit.context_id(), &key, request.nonce, None)
             || gpu.nonce() != &request.nonce.0
-            || gpu.device_count() as u64 != matched.required_gpu_count()
+            || gpu.device_count() != plan.declared_serving_gpu_count
             || gpu.trust_sha256() != *plan.gpu_trust_sha256.as_bytes()
             || gpu.mapping_sha256() != *plan.gpu_mapping_sha256.as_bytes()
         {

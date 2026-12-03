@@ -155,7 +155,7 @@ pub(crate) struct Workload {
     pub(crate) container_image_sha256s: Vec<PolicyDigest>,
     pub(crate) measurement_profile_sha256: PolicyDigest,
     pub(crate) key_custody_profile_sha256: PolicyDigest,
-    pub(crate) serving_path_profile_sha256: PolicyDigest,
+    pub(crate) serving_path_profile_sha256: Option<PolicyDigest>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -174,6 +174,18 @@ pub(crate) struct Route {
     permitted_unknown_properties: Vec<String>,
     #[serde(default)]
     pub(crate) quote_framing: teeport_attestation::QuoteFraming,
+    #[serde(default, deserialize_with = "serving_devices")]
+    pub(crate) serving_devices: Option<ServingDevices>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ServingDevices {
+    pub(crate) gpu_count: u64,
+}
+fn serving_devices<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<ServingDevices>, D::Error> {
+    ServingDevices::deserialize(d).map(Some)
 }
 
 pub(crate) fn unique<T: Eq + std::hash::Hash>(items: &[T], nonempty: bool) -> Result<(), Error> {
@@ -356,8 +368,17 @@ impl Document {
                 return Err(Error::Invalid);
             }
             unique(&w.container_image_sha256s, true)?;
+            if self.profile == "legacy-confidential-v1" && w.serving_path_profile_sha256.is_none() {
+                return Err(Error::Invalid);
+            }
         }
         for r in &self.routes {
+            match (self.profile.as_str(), &r.serving_devices) {
+                ("legacy-confidential-v1", None) => (),
+                ("legacy-operator-trusted-route-v1", Some(devices))
+                    if (1..=256).contains(&devices.gpu_count) => {}
+                _ => return Err(Error::Invalid),
+            }
             if !identifier(&r.model, 256)
                 || r.protocol != "venice-legacy"
                 || !["legacy-address-nonce-v1", "legacy-address-spki-nonce-v2"]

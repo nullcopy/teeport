@@ -127,6 +127,15 @@ raw-report appraisal bridge, they return `verification_unavailable` and cannot
 authorize inference. No positive production route or workload/custody approval
 is enrolled by these parsers.
 
+Limited routes require `serving_devices: {"gpu_count": 1..256}` in policy.
+That declared serving count, not the CPU VM's local count, drives GPU appraisal.
+The `teeport.measurement.cpu-replay.v1` profile permits local
+`expected_gpu_count=0` for a gateway while retaining exact full boot/configuration
+checks. It omits invented GPU-binding/KMS fields. Workload and v2 custody reviews
+remain mandatory; an absent/null serving-path profile means unknown authenticated
+attachment/path, not success. Strict profile schemas and requirements remain
+unchanged.
+
 ### SDK socket fixture
 
 The ignored library test `socket_fixture::sdk_server` starts the actual local
