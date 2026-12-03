@@ -3,9 +3,13 @@
 #include "helper.cpp"
 #include <fstream>
 #include <iostream>
+#include <libxml/xmlerror.h>
+#include <xmlsec/errors.h>
 
 using namespace teeport_nvidia;
 unsigned checks = 0;
+void silent_xml(void*, const char*, ...) {}
+void silent_xmlsec(const char*, int, const char*, const char*, const char*, int, const char*) {}
 void check(bool condition) {
     if (!condition) throw std::runtime_error("policy_test_failed");
     ++checks;
@@ -19,6 +23,8 @@ int main() {
         auto options = std::make_shared<nv::SdkOptions>();
         options->logger = std::make_shared<Silent>();
         check(nv::init(options) == nv::Error::Ok);
+        xmlSetGenericErrorFunc(nullptr, silent_xml);
+        xmlSecErrorsSetCallback(silent_xmlsec);
         for (const auto* duplicate : {
             R"({"a":1,"a":2})", R"({"a":1,"\u0061":2})",
             R"({"x":[{"a":1,"\u0061":2}]})"})
