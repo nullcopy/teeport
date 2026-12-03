@@ -18,6 +18,7 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   # Synthetic compatibility and retained-failure checks are not deployment qualification.
   export PATH=${pkgs.lib.makeBinPath [ pkgs.bash ]}:$PATH
   python3 ${src}/tests/opencode/coding-profile/test_profile.py
+  python3 ${src}/tests/opencode/coding-profile/candidate-6/test_repeat.py
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-2 --failure-evidence
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-3 --failure-evidence

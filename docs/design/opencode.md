@@ -222,10 +222,12 @@ request/token/cost bounds that count ambiguous attempts.
 
 ## Qualification
 
-These are required future tests, not commands executed by this documentation
-assignment. Use synthetic content and test credentials until the separately
-authorized live gate. Fill placeholders from the release manifest rather than
-guessing versions, routes, budgets or test-runner filenames.
+The source inventory, synthetic transport and coding-VM checks provide scoped
+offline evidence, not live attestation or encrypted model-compliance results.
+Use synthetic content and test credentials until the separately authorized live
+gate. Fill route and policy values from the release manifest rather than guessing
+budgets or evidence provenance. The following procedures distinguish the
+remaining UI, actual-daemon and live boundaries.
 
 1. Provision a disposable NixOS VM or isolated user with no real accounts,
    ancestor/project configs, ambient provider variables, connected Console,
