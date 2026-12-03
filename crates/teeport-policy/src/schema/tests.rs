@@ -80,6 +80,42 @@ fn fixture_and_structural_production_parse_without_admission() {
     p["purpose"] = json!("production");
     assert!(parse(&p).is_err());
 }
+
+#[test]
+fn assumed_profile_requires_explicit_unknowns_and_no_invented_approval_references() {
+    let mut policy = production_value();
+    policy["profile"] = json!("legacy-route-assumed-v1");
+    policy["gpu"]["required"] = json!(false);
+    policy["gpu"]["minimum_relationship_scope"] = json!("unknown");
+    policy["routes"][0]["required_properties"] = json!(["cpu", "key_nonce", "workload"]);
+    policy["routes"][0]["permitted_unknown_properties"] = json!([
+        "gpu_state",
+        "cpu_gpu_relationship",
+        "confidential_serving_path",
+        "container_image_enforcement",
+        "key_custody",
+        "kms_root_authentication"
+    ]);
+    policy["routes"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("gpu_verifier_id");
+    for field in ["key_custody_profile_sha256", "serving_path_profile_sha256"] {
+        policy["workloads"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove(field);
+    }
+    assert!(parse(&policy).is_ok());
+    let mut silent = policy.clone();
+    silent["routes"][0]["permitted_unknown_properties"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
+    assert!(parse(&silent).is_err());
+    policy["profile"] = json!("legacy-confidential-v1");
+    assert!(parse(&policy).is_err());
+}
 #[test]
 fn complete_u64_epoch_domain_without_jcs_rounding() {
     let mut p = fixture();

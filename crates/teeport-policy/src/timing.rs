@@ -184,6 +184,11 @@ impl ExecutionTiming {
     /// Consume the temporal state at release. This does not reapply the initial
     /// challenge/dispatch TTL and cannot authorize partial or complete output.
     pub fn finish(self, current: ClockSample) -> Result<(), Error> {
+        self.check(current)
+    }
+
+    /// Recheck during bounded local replay without extending the fixed lease.
+    pub fn check(&self, current: ClockSample) -> Result<(), Error> {
         let health = health(&current, Some(&self.sample), self.uncertainty)?;
         if current.elapsed.monotonic_after >= self.deadline
             || !health.fits_validity(self.validity.not_before, self.validity.expires)

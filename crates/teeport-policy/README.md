@@ -1,6 +1,7 @@
 # teeport-policy
 
-Closed validation for `teeport.policy.v1` / `legacy-confidential-v1`.
+Closed validation for `teeport.policy.v1`, its strict
+`legacy-confidential-v1` contract and the distinct `legacy-route-assumed-v1`.
 Policy data and diagnostic success cannot authorize inference.
 
 ## Public interfaces
@@ -25,6 +26,11 @@ Policy data and diagnostic success cannot authorize inference.
   observations and validity bounds, not authenticated artifacts. These necessary
   checks cannot authorize dispatch/release or replace current floor, revocation,
   context and cancellation checks.
+- `AdmissionAuthority` generates fresh acquisitions and admits only actual
+  authenticated CPU/full-image/replay objects matched to its installed workload
+  policy and exact worker pins. The supported assumed route explicitly reports
+  unknown serving/GPU/custody properties; it does not authorize the stricter
+  confidential profile.
 
 Policy files must be root-owned regular files with no write bits. Ancestors must
 be root-owned and not group/other writable, except the exact ordinary root-owned
@@ -78,14 +84,36 @@ bounds do not replace evidence-acquisition limits.
 
 ## Admission integration boundary
 
-There is no exported `VerifiedEvidence`, `AdmittedRoute`, proof constructor,
-diagnostic-to-admission conversion or inference dispatch API. The lifecycle
-framework is test-only scaffolding compiled exclusively under `cfg(test)`.
-Distinct synthetic CPU, key/nonce, workload, GPU-state, CPU–GPU-relationship and
-confidential-serving-path markers exercise invariants, not actual authentication.
-No lifecycle handles or proof witnesses exist in production builds.
-The framework delegates temporal enforcement to the production `timing` module;
-that module contains no route, evidence, credential or authorization constructor.
+`AdmittedRoute` has private fields, no deserializer, no cloning and no public
+proof constructor. `AdmissionAuthority::begin` generates the nonce and unique
+acquisition itself. Credential-owned acquisition consumes it without an
+extraction/rebinding interface. Actual CPU/full-image/replay findings must match
+the selected approved workload, worker identity and all 64 legacy REPORTDATA
+bytes. A diagnostic report cannot construct admission.
+Both Intel and replay claim-mapping artifacts use `teeport.worker-manifest.v1`
+and pin the actual launcher, worker, launcher configuration, worker configuration
+and collateral. All five hashes are compared with the authenticated worker
+invocation; an unapproved launcher/configuration cannot manufacture findings by
+echoing a valid worker hash.
+
+The assumed profile requires CPU authenticity, key/nonce binding and approved
+workload measurements. GPU state, CPU–GPU attachment, confidential onward serving,
+container-image enforcement, key custody and KMS-root authentication are
+explicitly unknown, never established by the CPU objects. Enrollment requires
+independent approval for this complete unknown-property set. Parser support is
+not approval, live qualification or deployment authorization.
+
+Unknown custody/serving approval references may be absent only in the assumed
+profile. `teeport.measurement.cpu-replay.v1` retains exact quoted/replayed CPU
+reference fields while requiring expected GPU count zero, GPU identity binding
+`not-established` and no claimed KMS roots. The strict profile rejects these
+weaker records. No fabricated GPU, forwarding or custody approval digest is
+necessary or accepted as evidence.
+
+The private `cfg(test)` lifecycle framework retains its separate synthetic
+CPU/key/workload/GPU/relationship/serving markers as invariant tests, not actual
+authentication or a production proof source. Both paths use production `timing`;
+the timing module alone cannot authorize inference.
 
 The test-only framework consumes handles and leases once. Dispatch and release
 check context, account/request partition, key, challenge, evidence/verifier
@@ -96,11 +124,14 @@ required validity bounds strictly beyond its entire duration. Evidence expiry
 cannot silently shorten that budget. Release does not reapply the initial
 dispatch window, and expired/revoked/cancelled work cannot release output.
 
-The actual authenticated GPU/relationship/worker verification bridge, atomic
-runtime generation/cancellation coordination, production transport/release
-integration and independent/live qualification
-remain required. Structural approvals and private lifecycle fixtures do not
-complete those gates.
+The production adapter consumes admission at its first HTTP plaintext socket
+write and rechecks the fixed lease on later writes/flushes. The local daemon
+retains that lease through complete validation and each output socket poll.
+Current floor, clock, immutable context and cancellation are rechecked; the
+daemon's floor watcher invalidates active resource contexts on observed failure.
+Independent/live qualification and approval of every unknown remain separate
+required gates. Structural approvals and private lifecycle fixtures do not
+complete them.
 
 ### Offline slice oracle
 

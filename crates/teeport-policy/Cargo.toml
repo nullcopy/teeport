@@ -15,10 +15,11 @@ teeport-foundation = { path = "../teeport-foundation" }
 teeport-crypto = { path = "../teeport-crypto" }
 teeport-attestation = { path = "../teeport-attestation", features = ["measured-boot"] }
 teeport-runtime = { path = "../teeport-runtime" }
+teeport-codec = { path = "../teeport-codec" }
 hex.workspace = true
+rand_core.workspace = true
 
 [dev-dependencies]
 teeport-api = { path = "../teeport-api" }
-teeport-codec = { path = "../teeport-codec" }
 teeport-provider = { path = "../teeport-provider" }
 teeport-schema = { path = "../teeport-schema" }

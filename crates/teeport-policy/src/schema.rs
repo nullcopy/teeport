@@ -18,11 +18,11 @@ pub struct Policy {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Document {
     schema: String,
-    profile: String,
+    pub(crate) profile: String,
     epoch: u64,
     purpose: Purpose,
-    not_before: Timestamp,
-    expires_at: Timestamp,
+    pub(crate) not_before: Timestamp,
+    pub(crate) expires_at: Timestamp,
     provenance: Provenance,
     pub(crate) limits: Limits,
     intel: Intel,
@@ -99,19 +99,19 @@ pub(crate) enum Role {
 pub(crate) struct Network {
     pub(crate) id: Identifier,
     pub(crate) role: Role,
-    origin: String,
-    paths: Vec<PathTemplate>,
+    pub(crate) origin: String,
+    pub(crate) paths: Vec<PathTemplate>,
     pub(crate) trust_bundle_sha256: PolicyDigest,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PathTemplate {
-    path: String,
-    substitutions: Vec<Substitution>,
+pub(crate) struct PathTemplate {
+    pub(crate) path: String,
+    pub(crate) substitutions: Vec<Substitution>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Substitution {
+pub(crate) struct Substitution {
     name: Identifier,
     kind: SubstitutionKind,
     max_bytes: u64,
@@ -154,24 +154,24 @@ pub(crate) struct Workload {
     pub(crate) compose_sha256: PolicyDigest,
     pub(crate) container_image_sha256s: Vec<PolicyDigest>,
     pub(crate) measurement_profile_sha256: PolicyDigest,
-    pub(crate) key_custody_profile_sha256: PolicyDigest,
-    pub(crate) serving_path_profile_sha256: PolicyDigest,
+    pub(crate) key_custody_profile_sha256: Option<PolicyDigest>,
+    pub(crate) serving_path_profile_sha256: Option<PolicyDigest>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Route {
     pub(crate) id: Identifier,
-    model: String,
-    protocol: String,
+    pub(crate) model: String,
+    pub(crate) protocol: String,
     pub(crate) binding: String,
-    network_id: Identifier,
+    pub(crate) network_id: Identifier,
     pub(crate) workload_ids: Vec<Identifier>,
-    intel_verifier_id: Identifier,
+    pub(crate) intel_verifier_id: Identifier,
     pub(crate) measured_boot_verifier_id: Identifier,
-    gpu_verifier_id: Identifier,
+    gpu_verifier_id: Option<Identifier>,
     credential_scope: String,
-    required_properties: Vec<String>,
-    permitted_unknown_properties: Vec<String>,
+    pub(crate) required_properties: Vec<String>,
+    pub(crate) permitted_unknown_properties: Vec<String>,
 }
 
 pub(crate) fn unique<T: Eq + std::hash::Hash>(items: &[T], nonempty: bool) -> Result<(), Error> {
@@ -211,6 +211,30 @@ pub(crate) fn store_path(value: &str) -> bool {
 }
 
 impl Policy {
+    /// Selected mapping and executable pins for offline package matching.
+    pub fn worker_mappings(
+        &self,
+        route_id: &str,
+    ) -> Result<Vec<(PolicyDigest, PolicyDigest)>, Error> {
+        let route = self
+            .data
+            .routes
+            .iter()
+            .find(|route| route.id.as_str() == route_id)
+            .ok_or(Error::Invalid)?;
+        [&route.intel_verifier_id, &route.measured_boot_verifier_id]
+            .iter()
+            .map(|id| {
+                let verifier = self
+                    .data
+                    .verifier_profiles
+                    .iter()
+                    .find(|verifier| &verifier.id == *id)
+                    .ok_or(Error::Invalid)?;
+                Ok((verifier.claim_mapping_sha256, verifier.artifact_sha256))
+            })
+            .collect()
+    }
     /// Parses a closed policy for offline validation, never for authorization.
     pub fn parse(bytes: &[u8]) -> Result<Self, Error> {
         let data: Document = decode(bytes)?;
@@ -219,6 +243,9 @@ impl Policy {
     }
     pub fn epoch(&self) -> u64 {
         self.data.epoch
+    }
+    pub fn profile(&self) -> &str {
+        &self.data.profile
     }
     pub fn purpose(&self) -> Purpose {
         self.data.purpose
@@ -249,7 +276,8 @@ impl Document {
     }
     fn validate(&self) -> Result<(), Error> {
         if self.schema != "teeport.policy.v1"
-            || self.profile != "legacy-confidential-v1"
+            || !["legacy-confidential-v1", "legacy-route-assumed-v1"]
+                .contains(&self.profile.as_str())
             || self.epoch == 0
             || self.expires_at <= self.not_before
             || self.expires_at.0 - self.not_before.0 > Duration::from_secs(31 * 86400)
@@ -271,12 +299,17 @@ impl Document {
         if self.intel.tee != "tdx"
             || self.intel.tcb_statuses != ["UpToDate"]
             || self.intel.debug
-            || !self.gpu.required
+            || self.gpu.required != (self.profile == "legacy-confidential-v1")
             || self.gpu.cc_modes != ["on"]
             || !self.gpu.secure_boot
             || self.gpu.debug
             || self.gpu.devtools
-            || self.gpu.minimum_relationship_scope != "boot_bound"
+            || self.gpu.minimum_relationship_scope
+                != if self.profile == "legacy-confidential-v1" {
+                    "boot_bound"
+                } else {
+                    "unknown"
+                }
         {
             return Err(Error::Invalid);
         }
@@ -335,6 +368,12 @@ impl Document {
             }
         }
         for w in &self.workloads {
+            if self.profile == "legacy-confidential-v1"
+                && (w.key_custody_profile_sha256.is_none()
+                    || w.serving_path_profile_sha256.is_none())
+            {
+                return Err(Error::Invalid);
+            }
             let revision = w.source_revision.as_str();
             if !matches!(revision.len(), 40 | 64)
                 || !revision
@@ -371,7 +410,6 @@ impl Document {
                     &r.measured_boot_verifier_id,
                     VerifierKind::MeasuredBootHelper,
                 ),
-                (&r.gpu_verifier_id, VerifierKind::NvidiaHelper),
             ] {
                 if !self
                     .verifier_profiles
@@ -380,6 +418,17 @@ impl Document {
                 {
                     return Err(Error::Invalid);
                 }
+            }
+            if let Some(gpu) = &r.gpu_verifier_id {
+                if !self
+                    .verifier_profiles
+                    .iter()
+                    .any(|v| &v.id == gpu && v.kind == VerifierKind::NvidiaHelper)
+                {
+                    return Err(Error::Invalid);
+                }
+            } else if self.profile == "legacy-confidential-v1" {
+                return Err(Error::Invalid);
             }
             unique(&r.required_properties, true)?;
             unique(&r.permitted_unknown_properties, false)?;
@@ -397,13 +446,37 @@ impl Document {
                 "post_observation_runtime_continuity",
                 "legacy_authenticated_exchange",
             ];
-            if r.required_properties.len() != REQUIRED.len()
+            let assumed = self.profile == "legacy-route-assumed-v1";
+            let required: &[&str] = if assumed { &REQUIRED[..3] } else { &REQUIRED };
+            let mut unknown = UNKNOWN.to_vec();
+            if assumed {
+                unknown.extend([
+                    "gpu_state",
+                    "cpu_gpu_relationship",
+                    "confidential_serving_path",
+                    "container_image_enforcement",
+                    "key_custody",
+                    "kms_root_authentication",
+                ]);
+            }
+            if r.required_properties.len() != required.len()
                 || r.required_properties
                     .iter()
-                    .any(|p| !REQUIRED.contains(&p.as_str()))
+                    .any(|p| !required.contains(&p.as_str()))
                 || r.permitted_unknown_properties
                     .iter()
-                    .any(|p| !UNKNOWN.contains(&p.as_str()))
+                    .any(|p| !unknown.contains(&p.as_str()))
+                || (assumed
+                    && [
+                        "gpu_state",
+                        "cpu_gpu_relationship",
+                        "confidential_serving_path",
+                        "container_image_enforcement",
+                        "key_custody",
+                        "kms_root_authentication",
+                    ]
+                    .iter()
+                    .any(|property| !r.permitted_unknown_properties.iter().any(|p| p == property)))
             {
                 return Err(Error::Invalid);
             }

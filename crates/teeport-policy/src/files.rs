@@ -19,8 +19,10 @@ use teeport_foundation::{
 const MAX_LOCAL_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 const MAX_INVENTORY_BYTES: usize = 256 * 1024 * 1024;
 type ProfileSnapshots = Vec<(ProfileKind, PolicyDigest, Vec<u8>)>;
+type ClaimMappings = Vec<(PolicyDigest, Vec<u8>)>;
 
-#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Eq, Hash, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum ArtifactKind {
     Approval,
     TrustBundle,
@@ -33,6 +35,8 @@ pub enum ArtifactKind {
 
 /// Administrator-selected files in the immutable closure. Evidence cannot
 /// provide this inventory. Every reference is checked against exact file bytes.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArtifactReference {
     pub kind: ArtifactKind,
     pub sha256: PolicyDigest,
@@ -49,9 +53,31 @@ pub struct InstalledPolicy {
     // Exact checked profile bytes are retained, never reopened by an evidence
     // supplied path or replaced by an unpinned profile at appraisal time.
     profiles: ProfileSnapshots,
+    claim_mappings: ClaimMappings,
 }
 
 impl InstalledPolicy {
+    /// Offline authenticated distribution validation; it cannot construct an
+    /// installed policy or a route and does not require healthy running clocks.
+    pub fn check_files(
+        policy_path: &Path,
+        expected: PolicyDigest,
+        artifacts: &[ArtifactReference],
+    ) -> Result<Policy, Error> {
+        let bytes = read_trusted(
+            policy_path,
+            false,
+            teeport_foundation::policy::MAX_POLICY_BYTES,
+        )?;
+        let policy = production_snapshot(&bytes, expected)?;
+        validate_inventory(&policy, artifacts, |reference| {
+            if !reference.path.to_str().is_some_and(store_path) {
+                return Err(Error::FileUntrusted);
+            }
+            read_trusted(&reference.path, false, MAX_LOCAL_ARTIFACT_BYTES)
+        })?;
+        Ok(policy)
+    }
     /// Loads files without DNS, credentials, verification or inference. No
     /// in-memory floor record or config boolean can satisfy ownership checks.
     pub fn load(
@@ -67,7 +93,7 @@ impl InstalledPolicy {
         )?;
         let policy = production_snapshot(&bytes, expected)?;
         check_floor(floor_path, &policy, expected)?;
-        let profiles = validate_inventory(&policy, artifacts, |r| {
+        let (profiles, claim_mappings) = validate_inventory(&policy, artifacts, |r| {
             if !r.path.to_str().is_some_and(store_path) {
                 return Err(Error::FileUntrusted);
             }
@@ -82,6 +108,7 @@ impl InstalledPolicy {
             floor_path: floor_path.to_owned(),
             clock,
             profiles,
+            claim_mappings,
         })
     }
     pub fn policy(&self) -> &Policy {
@@ -89,6 +116,13 @@ impl InstalledPolicy {
     }
     pub fn digest(&self) -> PolicyDigest {
         self.digest
+    }
+    pub(crate) fn claim_mapping(&self, digest: PolicyDigest) -> Result<&[u8], Error> {
+        self.claim_mappings
+            .iter()
+            .find(|(pin, _)| *pin == digest)
+            .map(|(_, bytes)| bytes.as_slice())
+            .ok_or(Error::Invalid)
     }
 
     pub(crate) fn measurement_profile(
@@ -122,6 +156,12 @@ impl InstalledPolicy {
     }
 }
 
+/// Bounded descriptor-relative reading of administrator-controlled public data.
+/// This grants no evidence trust or inference authority.
+pub fn read_public(path: &Path, limit: usize) -> Result<Vec<u8>, Error> {
+    read_trusted(path, false, limit)
+}
+
 pub(crate) fn production_snapshot(bytes: &[u8], expected: PolicyDigest) -> Result<Policy, Error> {
     expected.verify_bytes(bytes)?;
     let policy = Policy::parse(bytes)?;
@@ -151,12 +191,13 @@ fn validate_inventory(
     policy: &Policy,
     artifacts: &[ArtifactReference],
     mut load: impl FnMut(&ArtifactReference) -> Result<Vec<u8>, Error>,
-) -> Result<ProfileSnapshots, Error> {
+) -> Result<(ProfileSnapshots, ClaimMappings), Error> {
     if artifacts.is_empty() || artifacts.len() > 256 {
         return Err(Error::ResourceLimit);
     }
     let mut seen = HashSet::new();
     let mut snapshots = Vec::new();
+    let mut claim_mappings = Vec::new();
     let mut references = Vec::new();
     let mut total = 0_usize;
     for r in artifacts {
@@ -182,6 +223,8 @@ fn validate_inventory(
             profiles::checked(kind, &bytes, Some(policy))?;
             references.extend(profiles::references(kind, &bytes)?);
             snapshots.push((kind, r.sha256, bytes));
+        } else if r.kind == ArtifactKind::ClaimMapping {
+            claim_mappings.push((r.sha256, bytes));
         }
     }
     let need = |kind, digest| {
@@ -220,14 +263,12 @@ fn validate_inventory(
             ArtifactKind::MeasurementProfile,
             w.measurement_profile_sha256,
         )?;
-        need(
-            ArtifactKind::KeyCustodyProfile,
-            w.key_custody_profile_sha256,
-        )?;
-        need(
-            ArtifactKind::ServingPathProfile,
-            w.serving_path_profile_sha256,
-        )?;
+        if let Some(digest) = w.key_custody_profile_sha256 {
+            need(ArtifactKind::KeyCustodyProfile, digest)?;
+        }
+        if let Some(digest) = w.serving_path_profile_sha256 {
+            need(ArtifactKind::ServingPathProfile, digest)?;
+        }
         // OS/compose/container hashes are remote reference measurements, not
         // local files whose presence could establish workload authenticity.
         let _ = (
@@ -236,7 +277,7 @@ fn validate_inventory(
             &w.container_image_sha256s,
         );
     }
-    Ok(snapshots)
+    Ok((snapshots, claim_mappings))
 }
 
 pub(crate) fn trusted_metadata(
@@ -506,7 +547,7 @@ mod tests {
                 .2
                 .clone())
         };
-        assert_eq!(validate_inventory(&policy, &refs, load).unwrap().len(), 3);
+        assert_eq!(validate_inventory(&policy, &refs, load).unwrap().0.len(), 3);
         refs.retain(|r| r.kind != ArtifactKind::TrustBundle);
         assert!(validate_inventory(&policy, &refs, load).is_err());
         // A helper path cannot select bytes other than its pinned artifact.

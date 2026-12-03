@@ -95,15 +95,27 @@ pub(crate) fn checked(
         ProfileKind::Measurement => {
             let p: Measurement = decode(bytes)?;
             let _ = (&p.id, p.os_event_replay);
-            unique(&p.allowed_kms_roots, true)?;
-            if p.schema != "teeport.measurement.v1"
+            let cpu_replay = p.schema == "teeport.measurement.cpu-replay.v1";
+            if cpu_replay
+                && policy.is_some_and(|policy| policy.profile() != "legacy-route-assumed-v1")
+            {
+                return Err(Error::Invalid);
+            }
+            unique(&p.allowed_kms_roots, !cpu_replay)?;
+            if (!cpu_replay && p.schema != "teeport.measurement.v1")
                 || p.tee != "tdx"
                 || !["tdx-v4", "tdx-v5"].contains(&p.quote_format.as_str())
                 || !hex_nonzero(&p.mrtd, 96)
                 || p.rtmrs.iter().any(|r| !hex_nonzero(r, 96))
                 || p.td_attributes != "0000000000000000"
-                || !(1..=256).contains(&p.expected_gpu_count)
-                || p.gpu_identity_binding != "replayed-pre-system-ready-device-evidence"
+                || if cpu_replay {
+                    p.expected_gpu_count != 0
+                        || p.gpu_identity_binding != "not-established"
+                        || !p.allowed_kms_roots.is_empty()
+                } else {
+                    !(1..=256).contains(&p.expected_gpu_count)
+                        || p.gpu_identity_binding != "replayed-pre-system-ready-device-evidence"
+                }
                 || p.system_ready_event != "system-ready"
             {
                 return Err(Error::Invalid);
@@ -213,6 +225,24 @@ pub(crate) mod tests {
     use serde_json::{json, Value};
     fn digest() -> String {
         "1".repeat(64)
+    }
+    #[test]
+    fn cpu_replay_profile_never_claims_gpu_or_kms_identity() {
+        let mut profile = values()[0].1.clone();
+        profile["schema"] = json!("teeport.measurement.cpu-replay.v1");
+        profile["expected_gpu_count"] = json!(0);
+        profile["gpu_identity_binding"] = json!("not-established");
+        profile["allowed_kms_roots"] = json!([]);
+        let bytes = serde_json::to_vec(&profile).unwrap();
+        assert!(validate_profile(ProfileKind::Measurement, &bytes).is_ok());
+        let strict = crate::schema::tests::production();
+        assert!(checked(ProfileKind::Measurement, &bytes, Some(&strict)).is_err());
+        profile["expected_gpu_count"] = json!(1);
+        assert!(validate_profile(
+            ProfileKind::Measurement,
+            &serde_json::to_vec(&profile).unwrap()
+        )
+        .is_err());
     }
     pub(crate) fn values() -> [(ProfileKind, Value); 3] {
         [
