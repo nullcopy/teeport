@@ -1,0 +1,85 @@
+{
+  "inspected_on": "2026-12-03",
+  "base_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "qualification": "source-review-only; no candidate SDK installation or release qualification",
+  "revisions": [
+    {
+      "ref": "v2.4.4",
+      "revision": "5b84793faccfc258d866080ae3d9bdc3586c6ae9",
+      "files": {
+        "packages/core/src/model-retry.ts": {
+          "sha256": "d0a21e28a02dc7db8ec13a2519a4aebdd5b7003688ffa7cd4fd25f56fc8ebd3c",
+          "identical_to_base": true
+        },
+        "packages/core/src/session/generate.ts": {
+          "sha256": "c26f4f79e9014a102f6f08ad2e5764bca9388d0e4c1388e8644bc2bfaa741e51",
+          "identical_to_base": true
+        },
+        "packages/core/src/session/runner/retry.ts": {
+          "sha256": "7d810092f26a00672b41b6279227a81ab58785dec0d5d031b4de5d68532f8df6",
+          "identical_to_base": true
+        },
+        "packages/core/src/session/title.ts": {
+          "sha256": "c76edacb05b71e6bebd474cbf8d650c4e10b3617df16cf0ca6bf14baeaa03c80",
+          "identical_to_base": true
+        },
+        "packages/schema/src/config.ts": {
+          "sha256": "d408ab606eef07f371311f83d10a2eb463dbdc4c9ecfb7d3c5555be7b32e09b5",
+          "identical_to_base": false
+        },
+        "packages/schema/src/provider.ts": {
+          "sha256": "7b88bcb3a36f53d952078f5a531f5360ee30bccda00a9d9ed7da261fefcbfdc4",
+          "identical_to_base": true
+        },
+        "packages/schema/src/config/agent.ts": {
+          "sha256": "8a06cebb98f92c4054aedecbfb9e1ac3098aaa35155f3cbcdcba55d3d2a46fc2",
+          "identical_to_base": true
+        },
+        "packages/schema/src/config/compaction.ts": {
+          "sha256": "ce46ea160a98ac1b7f2cbecf21107d3f6bb1c441134b66c8d1e6976576f4f545",
+          "identical_to_base": true
+        }
+      },
+      "finding": "No typed universal no-reexecution control; shared retry loop, buffered wrappers and title fallback remain."
+    },
+    {
+      "ref": "dev",
+      "revision": "1a8580d778bd8ebadd12a66ee0c36790b87ebadb",
+      "files": {
+        "packages/core/src/model-retry.ts": {
+          "sha256": "d0a21e28a02dc7db8ec13a2519a4aebdd5b7003688ffa7cd4fd25f56fc8ebd3c",
+          "identical_to_base": true
+        },
+        "packages/core/src/session/generate.ts": {
+          "sha256": "c26f4f79e9014a102f6f08ad2e5764bca9388d0e4c1388e8644bc2bfaa741e51",
+          "identical_to_base": true
+        },
+        "packages/core/src/session/runner/retry.ts": {
+          "sha256": "7d810092f26a00672b41b6279227a81ab58785dec0d5d031b4de5d68532f8df6",
+          "identical_to_base": true
+        },
+        "packages/core/src/session/title.ts": {
+          "sha256": "c76edacb05b71e6bebd474cbf8d650c4e10b3617df16cf0ca6bf14baeaa03c80",
+          "identical_to_base": true
+        },
+        "packages/schema/src/config.ts": {
+          "sha256": "d408ab606eef07f371311f83d10a2eb463dbdc4c9ecfb7d3c5555be7b32e09b5",
+          "identical_to_base": false
+        },
+        "packages/schema/src/provider.ts": {
+          "sha256": "7b88bcb3a36f53d952078f5a531f5360ee30bccda00a9d9ed7da261fefcbfdc4",
+          "identical_to_base": true
+        },
+        "packages/schema/src/config/agent.ts": {
+          "sha256": "8a06cebb98f92c4054aedecbfb9e1ac3098aaa35155f3cbcdcba55d3d2a46fc2",
+          "identical_to_base": true
+        },
+        "packages/schema/src/config/compaction.ts": {
+          "sha256": "ce46ea160a98ac1b7f2cbecf21107d3f6bb1c441134b66c8d1e6976576f4f545",
+          "identical_to_base": true
+        }
+      },
+      "finding": "No typed universal no-reexecution control; shared retry loop, buffered wrappers and title fallback remain."
+    }
+  ]
+}

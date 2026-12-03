@@ -92,3 +92,24 @@ an ambiguous send. Test intentional identical new requests separately.
 Session/project metadata or a request-body hash cannot distinguish those new
 requests from retries. No idempotency guarantee or deduplication scheme is
 inferred or introduced here.
+
+## Isolated upstream proposal and regression
+
+[`../reexecution/`](../reexecution/README.md) contains an upstream patch artifact
+against this pin, five policy regression tests and a real SDK fault matrix.
+The proposal's typed root policy is **not supported by the unmodified pin**;
+the shipped configuration and source pin are unchanged.
+
+Across session, buffered generation, manual/automatic/background compaction
+and title fallback, all five fault classes produce two baseline sends and one
+proposal send per logical operation. The baseline fixture deliberately stops a
+second retry with a terminal local error; it does not replace the four-attempt
+timeout observations above. Intentional byte-identical new requests each still
+dispatch separately. Source/dependency hashes, evidence and the title
+observation-window limitation are explicit in that directory.
+
+Source review of upstream V2 2.4.4 and the inspected `dev` revision finds the
+same retry implementation, buffered wrappers and title fallback. Those source
+reviews are not SDK qualification. The proposal still needs upstream review,
+complete provider/lifecycle coverage, full upstream tests, and a supported
+release before Teeport can repin and clear this blocker.
