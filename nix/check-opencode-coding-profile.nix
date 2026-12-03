@@ -7,10 +7,10 @@ let
     mkdir -p "$out"
     cat > decoder.ts <<'EOF'
     import { bodyFields } from "${transport.runtime}/packages/ai/src/protocols/openai-chat.ts"
-    import { Schema, JSONSchema } from "${transport.runtime}/packages/ai/node_modules/effect/dist/index.js"
+    import { Schema } from "${transport.runtime}/packages/ai/node_modules/effect/dist/index.js"
     const body = Schema.Struct(bodyFields)
     export const decode = Schema.decodeUnknownSync(body)
-    export const schema = JSONSchema.make(body)
+    export const schema = Schema.toJsonSchemaDocument(body)
     EOF
     bun build decoder.ts --target=bun --outfile="$out/decoder.mjs"
   '';

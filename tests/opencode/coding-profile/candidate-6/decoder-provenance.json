@@ -1,0 +1,24 @@
+{
+  "scope": "test-only-independent-native-request-audit",
+  "upstream_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "upstream_runtime_nar": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "effect_version": "4.1.0",
+  "bun_version": "1.4.4",
+  "source_sha256": {
+    "packages/ai/src/protocols/openai-chat.ts": "b832c244c08bb0272262d25dcb0a676ef54aa84fea974ad73fdb0a77e8755ce6",
+    "packages/ai/node_modules/effect/dist/Schema.js": "5c3a2e2763932a5a1bc47ed0606639b1194c23fcd0a21e83415a70b55f7e7d89"
+  },
+  "bundle": "/nix/store/px6hsv3wwsc4g6hmw8nr9ikygmc1s1zb-teeport-opencode-native-body-decoder/decoder.mjs",
+  "bundle_sha256": "8d003f7ba10053c4258ffa3e2237d7ba68086ce970905c8c94a1812fae8d497e",
+  "bundle_nar": "sha256-8nCibRBFOQ7EaYSm4OZJQIFnJR9aHmzTpvJMQLBwWz8=",
+  "equivalence": {
+    "identical_full_schema": true,
+    "original_bodies": 71,
+    "rejected_mutations": 284,
+    "sdk_sessions": 0,
+    "http_sends": 0
+  },
+  "preflight_failures": [
+    {"stage": "bundle-build", "classification": "effect-v4-export-name", "vm_executed": false}
+  ]
+}

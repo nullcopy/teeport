@@ -5,12 +5,12 @@ import { isDeepStrictEqual } from "node:util"
 globalThis.fetch = async () => { throw Error("offline-no-http") }
 const source = process.env.OPENCODE_TEST_SOURCE!
 const { bodyFields } = await import(pathToFileURL(source + "/packages/ai/src/protocols/openai-chat.ts").href)
-const { Schema, JSONSchema } = await import(pathToFileURL(source + "/packages/ai/node_modules/effect/dist/index.js").href)
+const { Schema } = await import(pathToFileURL(source + "/packages/ai/node_modules/effect/dist/index.js").href)
 const schema = Schema.Struct(bodyFields)
 const decode = Schema.decodeUnknownSync(schema)
 const bundled = await import(pathToFileURL(process.env.OPENCODE_TEST_BODY_DECODER!).href)
 const ensure = (v: unknown) => { if (!v) throw Error("decoder-equivalence") }
-ensure(isDeepStrictEqual(JSONSchema.make(schema), bundled.schema))
+ensure(isDeepStrictEqual(Schema.toJsonSchemaDocument(schema), bundled.schema))
 const sets = ["../fixtures", "../candidate-2/fixtures", "../candidate-3/fixtures",
   "../candidate-5/fixtures", "../../transport/fixtures"]
 let bodies = 0, mutations = 0
