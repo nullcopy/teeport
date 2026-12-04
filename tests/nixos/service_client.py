@@ -1,0 +1,162 @@
+"""Audit the actual packaged daemon without accounts or upstream inference."""
+
+import http.client
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import stat
+import subprocess
+import time
+
+
+def command(*arguments):
+    return subprocess.check_output(arguments, text=True).strip()
+
+
+def main():
+    credential = "teeport_vm_key_" + os.urandom(24).hex()
+    prompt = "teeport_vm_prompt_" + os.urandom(24).hex()
+    sentinels = [credential.encode(), prompt.encode()]
+
+    def request(method, path, *, host="127.0.0.1", headers=None, body=None):
+        connection = http.client.HTTPConnection(host, 8787, timeout=5)
+        connection.request(method, path, body, headers or {})
+        response = connection.getresponse()
+        result = response.read()
+        assert all(marker not in result for marker in sentinels), "response leaked input"
+        assert response.getheader("Cache-Control") == "no-store"
+        assert response.getheader("X-Content-Type-Options") == "nosniff"
+        assert response.getheader("Access-Control-Allow-Origin") is None
+        if response.status >= 400:
+            assert response.getheader("X-Should-Retry") == "false"
+        connection.close()
+        return response.status, result
+
+    for address in ["127.0.0.1", "::1"]:
+        status, body = request("GET", "/healthz", host=address)
+        assert status == 200 and json.loads(body) == {"status": "ok"}
+        status, body = request("GET", "/readyz", host=address)
+        assert status == 200 and json.loads(body) == {"status": "ready"}
+        status, body = request("GET", "/v1/models", host=address)
+        assert status == 401 and json.loads(body)["error"]["code"] == "missing_credential"
+        status, body = request("GET", "/v1/models", host=address,
+                               headers={"Authorization": "Bearer bad key"})
+        assert status == 401 and json.loads(body)["error"]["code"] == "invalid_credential"
+        status, body = request("GET", "/v1/models", host=address,
+                               headers={"Authorization": "Bearer " + credential})
+        assert status == 200 and json.loads(body)["object"] == "list"
+        status, _ = request("GET", "/healthz", host=address,
+                            headers={"Origin": "null"})
+        assert status == 403
+        status, _ = request("GET", "/healthz", host=address,
+                            headers={"Host": "localhost:8787"})
+        assert status == 403
+        status, _ = request("OPTIONS", "/v1/models", host=address)
+        assert status == 405
+
+    headers = {"Authorization": "Bearer " + credential, "Content-Type": "application/json"}
+    status, body = request("POST", "/v1/chat/completions", headers=headers, body=json.dumps({
+        "model": "not-enrolled", "messages": [{"role": "user", "content": prompt}],
+        "stream": True,
+    }))
+    assert status == 404 and json.loads(body)["error"]["code"] == "model_not_available"
+    status, _ = request("POST", "/v1/chat/completions", headers=headers, body=json.dumps({
+        "model": "not-enrolled", "messages": [{"role": "user", "content": prompt}],
+        "unsupported": prompt,
+    }))
+    assert status == 400
+
+    pid = command("systemctl", "show", "teeport", "-p", "MainPID", "--value")
+    process = Path("/proc") / pid
+    status = (process / "status").read_text()
+    assert int(status.split("Uid:\t", 1)[1].split()[0]) != 0
+    assert "CapEff:\t0000000000000000" in status
+    assert "NoNewPrivs:\t1" in status and "Seccomp:\t2" in status
+    assert "Umask:\t0077" in status
+    assert (process / "exe").readlink().as_posix().startswith("/nix/store/")
+    assert (process / "exe").readlink().name == "teeport"
+    assert (process / "ns/net").readlink() == Path("/proc/1/ns/net").readlink()
+    # Non-dumpable processes expose sensitive proc entries as root-owned.
+    assert (process / "environ").stat().st_uid == 0, "daemon remains dumpable"
+    assert command("systemctl", "show", "teeport", "-p", "LimitCORE", "--value") == "0"
+    for setting in ["StateDirectory", "CacheDirectory", "LoadCredential", "EnvironmentFiles"]:
+        assert command("systemctl", "show", "teeport", "-p", setting, "--value") == ""
+    assert command("systemctl", "show", "teeport.slice", "-p", "MemoryMax", "--value") == "2147483648"
+    assert command("systemctl", "show", "teeport.slice", "-p", "TasksMax", "--value") == "128"
+    assert "teeport.slice/teeport.service" in (process / "cgroup").read_text()
+    listeners = command("ss", "-lntp")
+    ours = [line for line in listeners.splitlines() if f"pid={pid}," in line]
+    assert len(ours) == 2, "listener set widened or partially bound"
+    assert all("127.0.0.1:8787" in line or "[::1]:8787" in line for line in ours)
+
+    floor = Path("/var/lib/teeport-policy/floor.json")
+    original_floor = floor.read_bytes()
+    assert floor.stat().st_uid == 0 and stat.S_IMODE(floor.stat().st_mode) == 0o444
+    assert json.loads(original_floor)["schema_version"] == 1
+
+    def audit():
+        journal = command("journalctl", "--no-pager", "-o", "cat").encode()
+        assert all(marker not in journal for marker in sentinels), "journal leaked input"
+        for name in ["cmdline", "environ"]:
+            data = (process / name).read_bytes()
+            assert all(marker not in data for marker in sentinels), "process metadata leaked input"
+        for directory in [process / "root/tmp", process / "root/var/tmp",
+                          Path("/var/lib/teeport-policy")]:
+            for item in directory.rglob("*"):
+                if item.is_file():
+                    data = item.read_bytes()
+                    assert all(marker not in data for marker in sentinels), "writable path retained input"
+        assert not Path("/var/lib/teeport").exists()
+        assert not Path("/var/cache/teeport").exists()
+
+    audit()
+    # Keep an incomplete request open while stopping the real daemon.
+    with socket.create_connection(("127.0.0.1", 8787), timeout=5) as pending:
+        pending.sendall(b"POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:8787\r\n"
+                        b"Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n{")
+        started = time.monotonic()
+        subprocess.run(["systemctl", "stop", "teeport"], check=True, timeout=12)
+        assert time.monotonic() - started < 11
+        try:
+            assert pending.recv(4096) == b"", "shutdown left a pending request alive"
+        except ConnectionResetError:
+            pass
+    assert not process.exists(), "shutdown left daemon process alive"
+    assert floor.read_bytes() == original_floor
+    subprocess.run(["systemctl", "start", "teeport"], check=True, timeout=30)
+    new_pid = command("systemctl", "show", "teeport", "-p", "MainPID", "--value")
+    assert new_pid != pid
+    process = Path("/proc") / new_pid
+    for _ in range(100):
+        try:
+            if request("GET", "/readyz")[0] == 200:
+                break
+        except (OSError, http.client.HTTPException):
+            pass
+        time.sleep(0.05)
+    else:
+        raise AssertionError("daemon did not become ready after restart")
+    audit()
+    # The VM leaves piped core collection enabled to test the process protection.
+    os.kill(int(new_pid), signal.SIGABRT)
+    for _ in range(200):
+        restarted = command("systemctl", "show", "teeport", "-p", "MainPID", "--value")
+        if restarted not in ["0", new_pid]:
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError("bounded failure restart did not occur")
+    process = Path("/proc") / restarted
+    assert command("journalctl", "--no-pager", "-o", "cat", "COREDUMP_UNIT=teeport.service") in [
+        "", "-- No entries --"
+    ], "core collector received daemon memory"
+    assert not list(Path("/var/lib/systemd/coredump").glob("*"))
+    assert floor.read_bytes() == original_floor
+    audit()
+    print("Packaged daemon bind/auth/hardening/secret/lifecycle/core invariants passed")
+
+
+if __name__ == "__main__":
+    main()

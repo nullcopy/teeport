@@ -1,0 +1,53 @@
+{
+  reviewedPolicyFile,
+  runtimeFile,
+  reviewedRouteId,
+  reviewedTokenLimits,
+  tokenEstimator,
+  attestationConfig,
+  nvidiaPackage,
+}:
+{ lib, ... }:
+let
+  policy = builtins.fromJSON (
+    builtins.unsafeDiscardStringContext (builtins.readFile reviewedPolicyFile)
+  );
+  selected = builtins.filter (route: route.id == reviewedRouteId) policy.routes;
+  sort = lib.sort builtins.lessThan;
+  route = builtins.head selected;
+in
+assert policy.purpose == "production";
+assert policy.profile == "legacy-operator-trusted-route-v1";
+assert builtins.length selected == 1;
+assert
+  sort route.required_properties == sort [
+    "cpu"
+    "key_nonce"
+    "workload"
+    "gpu_state"
+  ];
+assert lib.all (property: builtins.elem property route.permitted_unknown_properties) [
+  "cpu_gpu_relationship"
+  "confidential_serving_path"
+];
+assert policy.gpu.required && policy.gpu.minimum_relationship_scope == "operator_trusted";
+{
+  imports = [ ./modules/teeport.nix ];
+  infra.teeport = {
+    enable = true;
+    policyFile = reviewedPolicyFile;
+    inherit runtimeFile;
+    inherit attestationConfig nvidiaPackage;
+    routes = [
+      {
+        alias = "coder";
+        protocol = "venice-legacy";
+        policy_route = reviewedRouteId;
+        context_tokens = reviewedTokenLimits.context;
+        input_tokens = reviewedTokenLimits.input;
+        output_tokens = reviewedTokenLimits.output;
+        token_estimator = tokenEstimator;
+      }
+    ];
+  };
+}

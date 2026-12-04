@@ -1,0 +1,124 @@
+# Deployment integration examples
+
+These are reviewable integration inputs, not changes to another repository or
+an installed host. No credentials, live inference, or automatic route enrollment
+are involved.
+
+## Ownership
+
+| Owner | Public configuration |
+| --- | --- |
+| `nullcopy/infra` | Teeport input pin, host opt-in, immutable policy and verifier artifacts, durable floor, service resources |
+| `nullcopy/dotfiles` | Stock OpenCode package pin, custom provider, explicit default/agent/compaction model routing |
+| Operator | Independent route enrollment, accepted-risk review, interactive OpenCode account selection |
+
+Teeport must run beside the OpenCode **server**, not only its remote UI.
+The daemon has no account configuration. Use OpenCode `/connect`; its account
+and conversation database remain trusted plaintext state owned by OpenCode.
+
+## Infra wrapper
+
+`infra/modules/teeport.nix` follows the local opt-in module and `specialArgs`
+pattern in `nullcopy/infra`. Add a reviewed immutable Teeport flake revision to
+that repository's inputs/lockfile, add `teeport` to the existing `specialArgs`,
+and import the wrapper only on the intended OpenCode-server host.
+
+Set `infra.teeport.enable`, `policyFile`, `runtimeFile`, `routes`, `attestationConfig`, and
+`nvidiaPackage` from the independently reviewed enrollment. Route selections
+must name that policy's exact route identifiers and justified token estimator
+and budgets. Do not copy a discovered quote into a trusted policy or replace a
+missing pin with a placeholder. The wrapper neither opens the firewall nor
+creates a reverse proxy.
+
+Preserve `/var/lib/teeport-policy` across reboots and application rollbacks.
+The root-only networkless updater initializes or monotonically advances the
+public floor before the unprivileged daemon starts. A lower policy epoch or
+same-epoch/different-digest rollback must leave the daemon stopped. Restore the
+current reviewed policy; never delete the floor to make an old generation run.
+
+The daemon needs outbound DNS/HTTPS for reviewed verification and inference.
+Do not apply `PrivateNetwork` or loopback-only egress to the daemon. Each
+one-shot verifier has a separate network-denied service and private framed IPC.
+The shared `teeport.slice` bounds aggregate daemon and worker resources.
+
+### Explicitly enrolled usable route
+
+`infra/enrolled-route.nix` is a host-module function with **required inputs**:
+the reviewed public policy file, its exact route ID, reviewed token limits and
+estimator, public runtime inventory and attestation launch configuration, and
+production NVIDIA helper.
+It exposes the selected route as `coder`; it does not leave an enabled daemon
+with an empty selection or a disabled-only OpenCode catalog.
+
+The function requires the explicit `legacy-operator-trusted-route-v1` profile.
+Its required properties are `cpu`, `key_nonce`, `workload`, and `gpu_state`.
+`cpu_gpu_relationship` and `confidential_serving_path` must remain visible
+permitted unknowns; the GPU relationship scope is `operator_trusted`. This is
+operator trust in the attachment and serving route, **not** cryptographic proof
+of either. CPU signatures/TCB/debug rejection, fresh challenge/key binding,
+independent workload reference pins, authenticated NVIDIA device state,
+freshness, revocation, origin/TLS, encryption, limits, and dispatch/release
+rechecks remain mandatory.
+
+Pin `runtime.schema_launcher` to
+`config.services.teeport.workers.schemaLauncher` and `schema_worker` to the
+packaged schema binary. Pin `attestation_helper.launcher` to
+`config.services.teeport.workers.admissionLauncher`, its worker to packaged
+`teeport-admission-worker`, and its launch record to
+`config.services.teeport.workers.admissionConfigFile`. These read-only module
+values select framed socket clients, not direct verifier processes inside the
+daemon's networked unit. The runtime inventory and launch records contain only
+immutable public artifacts and exact-byte SHA-256 values.
+
+Supply the public policy/artifacts from the independently reviewed enrollment,
+not current endpoint discovery. This repository cannot invent the user's
+approved measurements, image/config digests, reviewer provenance, collateral
+validity, or helper identity. Missing inputs stop evaluation/startup; there is
+no example quote promoted to trust, production fixture flag, skip-verification
+option, or automatic policy enrollment. Policy presence and model-list
+membership still do not imply fresh admission.
+
+## Dotfiles provider and routing
+
+`dotfiles/modules/opencode.nix` is an **attribute-set function**, not a second
+Home Manager module. Import it into the existing `opencodeConfig` binding and
+merge its result there. Keep the existing single writer of
+`xdg.configFile."opencode/opencode.json"`; leave the separate `cli.json` owner and
+unrelated MCP settings intact. Remove obsolete direct-provider model references
+from that binding rather than enabling both routes as fallbacks.
+
+Pass the enrolled local `routeAlias` and the route's reviewed **usable decoded**
+`decodedLimits = { context = ...; input = ...; output = ...; }`. These are not
+guessed upstream catalog limits: encrypted framing and complete transcript
+overhead must fit Teeport's stricter limits. No key, Authorization header,
+provider environment entry, plugin, or database edit belongs in this function.
+
+The settings target unmodified OpenCode V2 2.4.3, source revision
+`81e5d488bcc24575cf27c8fd5754b70f598ff27b`. Keep the stock binary and SDK unpatched.
+Do not assume the consuming repository's `pkgs.opencode` matches that pin:
+check its effective source/version and run the stock schema/transport checks.
+No unsupported retry-disable field is supplied. Teeport sends no automatic
+inference retry, but OpenCode can retry ambiguous timeouts/transport loss as
+new billable requests. Neither these timeouts nor project provider policy
+eliminates that accepted residual risk.
+
+The default, build, plan, general, explore, compaction, title, and summary routes
+all select Teeport. Audit custom agents/commands, managed/global/project config,
+existing session selections, and higher-authority policy as well. Project
+provider policy is not a process sandbox; tools, MCP, web search, and other
+applications can still send content independently.
+
+## Sources consulted
+
+The integration examples were checked against these read-only repository views:
+
+- `nullcopy/infra`: its `flake.nix` uses a `specialArgs` attribute set and host
+  imports; `modules/obscura.nix` uses `infra.<service>.enable`. No
+  `modules/teeport.nix` exists at the inspected revision
+  `a2cb6a832f7f47129cf65975fa84c223f7888b7e`.
+- `nullcopy/dotfiles` revision
+  `45f4d8c6a33c642562c5618cacca6ce2ee583980`: the module owns its
+  `opencodeConfig` binding, the generated `opencode.json`, and separate
+  `cli.json`. Resolve and review the current consuming revision before applying.
+
+No consuming repository field beyond those inspected patterns is assumed.

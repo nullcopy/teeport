@@ -390,7 +390,8 @@ def validate_inventory(manifest, inventory):
     for item in inventory["packages"]:
         source = item.get("source")
         if source in (None, "workspace"):
-            require(item["name"].startswith("teeport-"), "inventory_workspace")
+            require(item["name"] == "teeport" or item["name"].startswith("teeport-"),
+                    "inventory_workspace")
             continue  # Local Teeport licensing is owned by the release package.
         key = item["name"] + "@" + item["version"]
         require(key not in seen, "inventory_duplicate")
