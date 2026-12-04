@@ -53,15 +53,7 @@ pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
         .verify_bytes(&bytes)
         .map_err(|_| Failure::Config)?;
     let policy = Policy::parse(&bytes).map_err(|_| Failure::Config)?;
-    for route in &config.routes {
-        if route.token_estimator.as_str() != "utf8-bytes-v1"
-            || !policy
-                .route_ids()
-                .any(|id| id == route.policy_route.as_str())
-        {
-            return Err(Failure::Config);
-        }
-    }
+    validate_routes(config, &policy)?;
     if let Some(runtime) = &config.runtime {
         if runtime.gpu_helpers.len() > 16
             || runtime.gpu_helpers.iter().enumerate().any(|(n, helper)| {
@@ -150,6 +142,17 @@ pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
         return Err(Failure::Config);
     }
     Ok(policy)
+}
+
+pub(crate) fn validate_routes(config: &Config, policy: &Policy) -> Result<(), Failure> {
+    config
+        .validate_route_references(
+            &policy.reviewed_route_limits(),
+            &[teeport_foundation::tokens::TOKEN_ESTIMATOR
+                .parse()
+                .map_err(|_| Failure::Config)?],
+        )
+        .map_err(|_| Failure::Config)
 }
 
 fn required_memory(
