@@ -1,17 +1,32 @@
-# Real isolated native-worker transport, not healthy-clock or route admission.
-{ pkgs, rustPlatform, src, native, launcher }:
+# Transport/resource qualification only; production appraisal has its own VM.
+{
+  pkgs,
+  rustPlatform,
+  src,
+  helper,
+  launcher,
+  schemaWorker,
+  supervisor ? import ../worker-ipc.nix { inherit pkgs; },
+}:
 let
-  helper = import ./offline-helper.nix { inherit pkgs native; };
+  probe = pkgs.runCommandCC "teeport-gpu-socket-cleanup-probe" { } ''
+    mkdir -p "$out/bin"
+    $CC -std=c11 -O2 -Wall -Wextra -Werror \
+      ${../../tests/nixos/gpu_socket_probe.c} -o "$out/bin/probe"
+  '';
   tests = rustPlatform.buildRustPackage {
     pname = "teeport-nvidia-socket-transport-tests";
     version = "0.1.0";
     inherit src;
     cargoLock = import ../cargo-lock.nix;
     nativeBuildInputs = [ pkgs.jq ];
+    strictDeps = true;
     doCheck = false;
     buildPhase = ''
+      runHook preBuild
       cargo test --locked --offline --release -p teeport-nvidia-broker --lib \
         --no-run --message-format=json > artifacts.json
+      runHook postBuild
     '';
     installPhase = ''
       mkdir -p "$out/bin"
@@ -21,86 +36,142 @@ let
       cp "$(cat paths)" "$out/bin/socket-tests"
     '';
   };
-in pkgs.testers.runNixOSTest {
-  name = "teeport-native-nvidia-socket";
-  nodes.machine = { ... }: {
-    virtualisation.memorySize = 1536;
-    users.groups.teeport-workers = { };
-    users.users.client = { isSystemUser = true; group = "teeport-workers"; };
-    systemd.tmpfiles.rules = [ "d /run/teeport-workers 0750 root teeport-workers -" ];
-    systemd.sockets.nvidia = {
-      wantedBy = [ "sockets.target" ];
-      socketConfig = {
-        ListenStream = "/run/teeport-workers/nvidia.sock";
-        Accept = true;
-        SocketUser = "root";
-        SocketGroup = "teeport-workers";
-        SocketMode = "0660";
-        MaxConnections = 1;
-        Backlog = 1;
-        RemoveOnStop = true;
-      };
+  socket = name: {
+    wantedBy = [ "sockets.target" ];
+    socketConfig = {
+      ListenStream = "/run/teeport-workers/${name}.sock";
+      Accept = true;
+      SocketUser = "root";
+      SocketGroup = "teeport-workers";
+      SocketMode = "0660";
+      MaxConnections = 1;
+      Backlog = 1;
+      RemoveOnStop = true;
     };
-    systemd.services."nvidia@".serviceConfig = {
-      ExecStart = "${launcher} ${helper}/bin/teeport-nvidia-offline ${helper.config}";
-      StandardInput = "socket";
-      StandardOutput = "socket";
-      StandardError = "null";
-      DynamicUser = true;
-      NoNewPrivileges = true;
-      CapabilityBoundingSet = "";
-      AmbientCapabilities = "";
+  };
+  isolated = (import ../confinement.nix) // {
+    Type = "exec";
+    StandardInput = "socket";
+    StandardOutput = "inherit";
+    StandardError = "null";
+    PrivateNetwork = true;
+    ProtectProc = "invisible";
+    ProcSubset = "pid";
+    RestrictAddressFamilies = [ "AF_UNIX" ];
+    IPAddressDeny = "any";
+    SystemCallFilter = [
+      "@system-service adjtimex"
+      "~@network-io clock_settime clock_settime64 settimeofday clock_adjtime clock_adjtime64"
+    ];
+    MemoryMax = "1G";
+    TasksMax = 64;
+    LimitNOFILE = 64;
+    RuntimeMaxSec = "10s";
+    TimeoutStopSec = "2s";
+  };
+  testService = name: environment: {
+    requires = [
+      "nvidia.socket"
+      "nvidia-probe.socket"
+    ];
+    after = [
+      "nvidia.socket"
+      "nvidia-probe.socket"
+    ];
+    inherit environment;
+    serviceConfig = {
+      User = "client";
+      Group = "teeport-workers";
+      Type = "oneshot";
+      ExecStart = "${tests}/bin/socket-tests socket::tests::${name} --exact --ignored --nocapture";
+      TimeoutStartSec = "40s";
+      TimeoutStopSec = "2s";
+      KillMode = "control-group";
       PrivateNetwork = true;
       PrivateDevices = true;
       ProtectSystem = "strict";
       ProtectHome = true;
-      ProtectProc = "invisible";
-      ProcSubset = "pid";
-      RestrictAddressFamilies = [ "AF_UNIX" ];
-      IPAddressDeny = "any";
-      RestrictNamespaces = true;
-      RestrictSUIDSGID = true;
-      RestrictRealtime = true;
-      MemoryDenyWriteExecute = true;
-      ProtectControlGroups = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
-      ProtectKernelLogs = true;
-      TemporaryFileSystem = "/tmp:rw,size=16M,mode=1777";
-      LimitCORE = 0;
-      LimitNOFILE = 64;
+      NoNewPrivileges = true;
+      CapabilityBoundingSet = "";
+      ReadWritePaths = [ "/run/teeport-gpu-socket-probe" ];
       MemoryMax = "1G";
       TasksMax = 64;
-      Type = "exec";
-      RuntimeMaxSec = 10;
-      TimeoutStopSec = 2;
-      KillMode = "control-group";
-      SendSIGKILL = true;
+      LimitCORE = 0;
     };
-    systemd.services.socket-appraisal-test = {
-      requires = [ "nvidia.socket" ];
-      after = [ "nvidia.socket" ];
-      environment = {
-        TEEPORT_TEST_NVIDIA_WORKER = "${helper}/bin/teeport-nvidia-offline";
-        TEEPORT_TEST_NVIDIA_CONFIG = helper.config;
-        TEEPORT_TEST_NVIDIA_ASSETS = "${helper.assets}";
-        TEEPORT_TEST_NVIDIA_SOCKET = "/run/teeport-workers/nvidia.sock";
-      };
-      serviceConfig = {
-        User = "client";
-        Group = "teeport-workers";
-        Type = "oneshot";
-        ExecStart = "${tests}/bin/socket-tests socket::tests::isolated_socket_reaches_real_native_appraisal_without_clock_or_admission_claim --exact --ignored --nocapture";
-        TimeoutStartSec = 20;
-      };
+  };
+  probeEnvironment = {
+    TEEPORT_TEST_NVIDIA_PROBE_SOCKET = "/run/teeport-workers/nvidia-probe.sock";
+    TEEPORT_TEST_NVIDIA_PROBE_PIDS = "/run/teeport-gpu-socket-probe/pids";
+  };
+in
+pkgs.testers.runNixOSTest {
+  name = "teeport-native-nvidia-socket";
+  nodes.machine = { ... }: {
+    virtualisation = {
+      memorySize = 3072;
+      cores = 2;
     };
+    documentation.enable = false;
+    users.groups.teeport-workers = { };
+    users.users.client = {
+      isSystemUser = true;
+      group = "teeport-workers";
+    };
+    systemd.tmpfiles.rules = [
+      "d /run/teeport-workers 0750 root teeport-workers -"
+      "d /run/teeport-gpu-socket-probe 0775 root teeport-workers -"
+    ];
+    systemd.sockets.nvidia = socket "nvidia";
+    systemd.sockets.nvidia-probe = socket "nvidia-probe";
+    systemd.services."nvidia@".serviceConfig = isolated // {
+      ExecStart = "${supervisor}/bin/worker-ipc ${launcher} ${helper}/bin/teeport-nvidia-offline ${helper.config}";
+    };
+    systemd.services."nvidia-probe@".serviceConfig = isolated // {
+      ExecStart = "${supervisor}/bin/worker-ipc ${launcher} ${probe}/bin/probe";
+      SupplementaryGroups = [ "teeport-workers" ];
+      ReadWritePaths = [ "/run/teeport-gpu-socket-probe" ];
+      MemoryMax = "256M";
+      # Only this adversarial probe outlives the broker's 10s processing budget,
+      # exercising its cancellation byte rather than an earlier unit timeout.
+      RuntimeMaxSec = "12s";
+    };
+    systemd.services.socket-appraisal-test =
+      testService "isolated_socket_reaches_real_native_appraisal_without_clock_or_admission_claim"
+        {
+          TEEPORT_TEST_NVIDIA_WORKER = "${helper}/bin/teeport-nvidia-offline";
+          TEEPORT_TEST_NVIDIA_CONFIG = toString helper.config;
+          TEEPORT_TEST_NVIDIA_ASSETS = toString helper.assets;
+          TEEPORT_TEST_NVIDIA_SOCKET = "/run/teeport-workers/nvidia.sock";
+        };
+    systemd.services.socket-cleanup-test = testService "isolated_supervisor_retains_cleanup_barrier_until_descendants_are_reaped" probeEnvironment;
+    systemd.services.socket-shared-slot-test =
+      testService "isolated_gpu_socket_and_schema_runner_share_one_actual_helper_slot"
+        (
+          probeEnvironment
+          // {
+            TEEPORT_TEST_NVIDIA_LAUNCHER = toString launcher;
+            TEEPORT_TEST_NVIDIA_SCHEMA_WORKER = toString schemaWorker;
+            TEEPORT_TEST_NVIDIA_PROBE_WORKER = "${probe}/bin/probe";
+          }
+        );
   };
   testScript = ''
     machine.start()
+    machine.wait_for_unit("multi-user.target")
+    machine.succeed("udevadm settle --timeout=30")
     machine.wait_for_unit("nvidia.socket")
-    machine.succeed("systemctl start socket-appraisal-test.service")
-    machine.succeed("test \"$(systemctl show socket-appraisal-test -p Result --value)\" = success")
+    machine.wait_for_unit("nvidia-probe.socket")
+    for name, runs in [("socket-appraisal-test", 5), ("socket-cleanup-test", 1),
+                       ("socket-shared-slot-test", 1)]:
+        for _ in range(runs):
+            status, output = machine.execute(f"systemctl start {name}.service")
+            log = machine.succeed(f"journalctl -u {name}.service --no-pager")
+            print(log)
+            assert status == 0, output
+            assert "1 passed; 0 failed" in log
+            assert machine.succeed(f"systemctl show {name}.service -p Result --value").strip() == "success"
+            machine.wait_until_succeeds("test -z \"$(systemctl list-units --state=active,activating --no-legend 'nvidia@*.service' 'nvidia-probe@*.service')\"")
     machine.succeed("test -S /run/teeport-workers/nvidia.sock")
-    print(machine.succeed("journalctl -u socket-appraisal-test.service --no-pager"))
+    print("native_transport=true cleanup_barrier=true shared_helper_slot=true admission=false")
   '';
 }

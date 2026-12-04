@@ -20,6 +20,7 @@ the heavyweight interactive shell is not needed to run the checks.
 | `deployment-service` | Actual packaged `bin/teeport`, root-only floor initialization/rotation/substitution/rollback/reboot, IPv4/IPv6, Host/Origin/auth, diagnostics, aggregate limits, secret sentinels, shutdown/restart and piped-core exclusion |
 | `deployment-enabled-route` | Actual packaged `check-config` with a selected route, direct isolated admission config, five-pin Intel/replay manifest, public collateral and image records; missing/substituted helper and collateral pins deny |
 | `deployment-gpu-enrolled` | Production-purpose enrollment, actual module socket/supervisor/native worker, genuine archived-report signature pass, typed partial-claim denial, production-selector denial with zero upstream connections |
+| `nvidia-socket-transport` | Repeated native transport, completion/cancellation/deadline/failed-exit/truncation cleanup, descendant reaping and actual shared GPU/schema helper slot |
 | `deployment-examples` | Public stock-provider routing, enabled explicit alias, no key/unsupported retry option, disabled host opt-in |
 
 `startup-fixture.nix` installs synthetic public approval records solely to exercise
@@ -39,6 +40,11 @@ Both ignored Rust targets must execute: real-native appraisal establishes a
 signature pass before the typed wrapper denies missing state; the production
 selector independently denies dispatch to an actual TCP listener. The daemon
 does not start, and no fixture becomes an approved GPU mapping or usable route.
+The separate transport VM has no production-enrollment or NTP option. It uses
+the packaged supervisor and a disposable process-tree probe. Only that adversarial
+probe has a 12-second unit wall bound so the broker's own 10-second deadline can
+trigger cancellation first; native GPU worker units retain the 10-second bound
+and 2-second cleanup grace.
 
 The actual-socket encrypted SDK fixture is a separate `cfg(test)` executable,
 packaged by `nix/service-fixture.nix`. It must not replace `bin/teeport`.

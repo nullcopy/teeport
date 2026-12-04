@@ -221,6 +221,13 @@
           module = self.nixosModules.default;
           package = teeport;
         };
+        nvidia-socket-transport = import ./nix/nvat/socket-appraisal-vm.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+          helper = nvidiaOffline;
+          launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+          schemaWorker = "${schemaResources.workers}/bin/teeport-schema-worker";
+        };
         deployment-examples = import ./nix/check-deployment-examples.nix {
           inherit pkgs;
           module = self.nixosModules.default;
