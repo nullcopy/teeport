@@ -189,6 +189,23 @@ in
       }
       {
         assertion =
+          runtime == null
+          || !(runtime ? gpu_helpers)
+          || (
+            builtins.length runtime.gpu_helpers <= 1
+            && lib.all (
+              helper:
+              cfg.workers.nvidiaPackage != null
+              && helper.launcher.path == toString cfg.workers.nvidiaLauncher
+              && helper.worker.path == "${cfg.workers.nvidiaPackage}/bin/teeport-nvidia-offline"
+              && helper.configuration.path == toString cfg.workers.nvidiaPackage.config
+              && helper.worker_socket == "/run/teeport-workers/nvidia.sock"
+            ) runtime.gpu_helpers
+          );
+        message = "teeport: GPU runtime records must pin this module's single isolated NVIDIA socket, launcher, worker and configuration.";
+      }
+      {
+        assertion =
           cfg.settings.routes == [ ]
           || (
             runtime != null

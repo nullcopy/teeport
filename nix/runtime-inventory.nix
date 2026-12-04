@@ -8,6 +8,7 @@
   admissionWorker ? null,
   admissionConfig ? null,
   intelCollateral ? null,
+  gpuHelpers ? [ ],
 }:
 let
   inputs = pkgs.writeText "teeport-public-runtime-inputs.json" (
@@ -19,6 +20,7 @@ let
       admission_worker = if admissionWorker == null then null else toString admissionWorker;
       admission_config = if admissionConfig == null then null else toString admissionConfig;
       intel_collateral = if intelCollateral == null then null else toString intelCollateral;
+      gpu_helpers = map (helper: builtins.mapAttrs (_: value: toString value) helper) gpuHelpers;
     }
   );
 in

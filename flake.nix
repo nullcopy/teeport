@@ -146,6 +146,7 @@
     {
       lib.mkRuntimeInventory = import ./nix/runtime-inventory.nix;
       lib.mkAdmissionConfig = import ./nix/admission-config.nix;
+      lib.mkGpuWorkerManifest = import ./nix/gpu-worker-manifest.nix;
       lib.mkWorkerManifest = import ./nix/worker-manifest.nix;
       nixosModules.default = import ./nix/module.nix { teeportPackage = teeport; };
       packages.${system} = {
@@ -211,6 +212,7 @@
         };
         worker-ipc = import ./nix/worker-ipc.nix { inherit pkgs; };
         worker-manifest = import ./nix/check-worker-manifest.nix { inherit pkgs; };
+        gpu-worker-manifest = import ./nix/check-gpu-worker-manifest.nix { inherit pkgs; };
         deployment-examples = import ./nix/check-deployment-examples.nix {
           inherit pkgs;
           module = self.nixosModules.default;
