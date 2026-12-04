@@ -166,10 +166,10 @@ pkgs.testers.runNixOSTest {
                        ("socket-shared-slot-test", 1)]:
         for _ in range(runs):
             status, output = machine.execute(f"systemctl start {name}.service")
-            log = machine.succeed(f"journalctl -u {name}.service --no-pager")
-            print(log)
+            journal_text = machine.succeed(f"journalctl -u {name}.service --no-pager")
+            print(journal_text)
             result = machine.succeed(f"systemctl show {name}.service -p Result --value").strip()
-            if status != 0 or "1 passed; 0 failed" not in log or result != "success":
+            if status != 0 or "1 passed; 0 failed" not in journal_text or result != "success":
                 failures.append(name)
                 print(output)
             machine.wait_until_succeeds("test -z \"$(systemctl list-units --state=active,activating --no-legend 'nvidia@*.service' 'nvidia-probe@*.service')\"")
