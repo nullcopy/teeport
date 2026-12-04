@@ -1,0 +1,101 @@
+{
+  "schema": "teeport.nixos-qualification.v1",
+  "source_commit": "871bab015496c1492e706fe4dd8491db7c8ea593",
+  "overall": "failed",
+  "passed_targets": 0,
+  "failed_targets": 2,
+  "jobs": 1,
+  "cores": 2,
+  "build_timeout_ms": 7200000,
+  "keep_failed": true,
+  "keep_going": true,
+  "internal_security_deadlines_changed": false,
+  "log": "/home/nullcopy/.local/share/opencode/shell/b89cfcd658724d1edc8bb05dbd1fcfab25f5919b/sh_242928d67001uVikXLG7ZClGym.out",
+  "sanitized_summary": "871bab0-continuation.txt",
+  "native_bootstrap": {
+    "status": "reused_genuine_pinned_source_build",
+    "out": "/nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0",
+    "substituted_prebuilt_sdk": false,
+    "scope": "Build proof only."
+  },
+  "checks": {
+    "deployment-gpu-enrolled": {
+      "status": "failed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/vbymgh7ck220mc1aicslaqn1sjn69prc-vm-test-run-teeport-enrolled-gpu-production-bridge.drv",
+      "expected_output_not_realized": "/nix/store/smbwp0xbvw64c3fp3436sf170gnjgp0l-vm-test-run-teeport-enrolled-gpu-production-bridge",
+      "driver": "/nix/store/7raarjibxjhzgj5c29q0fp6dm24zh02f-nixos-test-driver-teeport-enrolled-gpu-production-bridge",
+      "retained_build": "/nix/var/nix/builds/nix-3953506-547657150/build",
+      "historical_clock_setup": {
+        "status": "passed_in_vm",
+        "epoch": 1646096400,
+        "utc": "2022-03-01T01:00:00Z",
+        "epoch_file": "/nix/store/xsy2a0xx2yxxczgs3dwmg6zydh27ffpk-teeport-archived-gpu-certificate-clock",
+        "controlled_archive_only": true,
+        "authentic_freshness": false
+      },
+      "stage": "After VM boot, worker socket activation and successful historical clock setup; before either Rust test service.",
+      "failed_command": "systemctl show teeport-nvidia-worker@.service -p RuntimeMaxUSec --value",
+      "command_exit": 1,
+      "error": "Unit name teeport-nvidia-worker@.service is neither a valid invocation ID nor unit name.",
+      "native_signature_test_executed": false,
+      "production_selector_test_executed": false,
+      "partial_claim_zero_admission_qualified": false
+    },
+    "deployment-service": {
+      "status": "failed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/snpxkfgrvp4nf4wxb9nmc8x9j9nsl6hz-vm-test-run-teeport-deployment-service.drv",
+      "expected_output_not_realized": "/nix/store/j22ki4a304jbwfk945y9c93j5q6ap5r9-vm-test-run-teeport-deployment-service",
+      "driver": "/nix/store/qn34mwi0gihwwhnizdrmnqlq7fszpghc-nixos-test-driver-teeport-deployment-service",
+      "retained_build": "/nix/var/nix/builds/nix-3953506-547657140/build",
+      "service_client": {
+        "status": "passed_executed",
+        "path": "/nix/store/p4vcn298w2k57bmzn3wcy01jg1s2cnpi-service_client.py",
+        "command_seconds": 10.03,
+        "scope": [
+          "actual packaged daemon auth, Host/Origin and loopback checks",
+          "unprivileged config validation and incomplete-evidence diagnosis",
+          "malformed admission-worker output suppression",
+          "non-dumpability, zero core limit and typed empty state/credential arrays",
+          "aggregate memory/tasks, cgroup and listener bounds",
+          "sentinel audits including the pending authenticated request",
+          "pre-stop peek, exact fixed-408-or-empty closure and PID absence within the original total 11-second deadline",
+          "restart, readiness, SIGABRT restart, piped-core exclusion and floor preservation"
+        ],
+        "stdout_printed_by_vm_driver": false,
+        "observed_shutdown_response_class": "not_available_in_host_log",
+        "exact_shutdown_elapsed_seconds": null
+      },
+      "passed_after_client": [
+        "unprivileged floor advance denied",
+        "root floor advance succeeded",
+        "substituted next-policy digest denied",
+        "old policy-floor unit restart denied",
+        "old daemon policy startup denied",
+        "listener absent and pre-reboot floor snapshot obtained"
+      ],
+      "stage": "After machine.reboot(), wait_for_unit multi-user.target attempted to reconnect; guest reached kernel restart, then the driver raised Shell disconnected.",
+      "error": "RuntimeError: Shell disconnected",
+      "post_reboot_floor_comparison_executed": false,
+      "post_reboot_startup_denial_executed": false,
+      "full_floor_reboot_lifecycle_qualified": false,
+      "offline_driver_observation": "Pinned QemuMachine.start defaults allow_reboot to false. The fixture calls machine.start() without an override; reboot() documents allow_reboot=True for reconnection."
+    }
+  },
+  "scope": {
+    "only_two_remaining_targets_requested": true,
+    "transport_or_selected_route_rerun": false,
+    "prior_failed_runs_regraded": false,
+    "fresh_hardware_evidence": false,
+    "authentic_current_freshness": false,
+    "approved_route_admission": false,
+    "live_inference": false,
+    "host_deployment": false,
+    "sdk_vm_run_by_this_continuation": false,
+    "independent_source_review_result": "not_recorded_by_this_run",
+    "legal_clearance": false
+  }
+}

@@ -1,0 +1,42 @@
+Frozen source commit: 871bab015496c1492e706fe4dd8491db7c8ea593
+Single authorized two-target continuation; jobs=1, cores=2, timeout=7200000ms.
+--keep-failed --keep-going; no internal deadline changes.
+Overall FAILED: both VMs actually executed; neither VM result was cached.
+No automatic rerun or changes to the frozen source.
+
+ENROLLED GPU: FAILED
+Boot and worker socket activation succeeded.
+Controlled historical healthy-clock setup succeeded at epoch 1646096400:
+2022-03-01T01:00:00Z. This is not authentic freshness/current NTP.
+Next command:
+  systemctl show teeport-nvidia-worker@.service -p RuntimeMaxUSec --value
+Exit 1:
+  Unit name teeport-nvidia-worker@.service is neither a valid invocation ID nor unit name.
+Neither real-native Rust target nor production selector started.
+No genuine signature/partial-claim/zero-upstream qualification occurred.
+
+SERVICE: FAILED
+Actual packaged service_client.py completed successfully in 10.03s.
+Its original assertions include typed state/credential absence, privacy audits,
+authenticated pre-stop pending-body check, exact fixed-408-or-empty closure,
+PID absence within the shared total 11-second deadline, restart/readiness,
+SIGABRT restart, piped-core exclusion and policy-floor preservation.
+The VM driver's successful machine.succeed return was not printed: no exact
+shutdown byte count, response branch or elapsed shutdown time is claimed here.
+The 10.03s figure covers the whole client command, not just shutdown.
+
+Then passed: nonroot floor-advance denial, root floor advance, substituted
+policy-digest denial, old policy-floor restart denial, old daemon startup denial,
+listener absence and pre-reboot floor snapshot.
+Guest reboot was requested and reached kernel restart.
+Driver then failed while waiting for multi-user.target:
+  RuntimeError: Shell disconnected
+Post-reboot floor comparison and startup/listener-denial assertions NOT reached.
+Offline pinned-driver observation: start() defaults allow_reboot=False; reboot()
+documents allow_reboot=True for reconnection. Fixture used machine.start().
+
+Exact drv/driver/expected-output/retained-build paths are in adjacent JSON.
+Retained build internals were not read.
+Genuine cached NVAT source build reused; no SDK/fork substitution.
+No transport/selected-route rerun, SDK VM, host deployment, inference, fresh
+hardware, approved admission, earlier-result regrade or legal clearance.
