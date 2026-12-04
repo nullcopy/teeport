@@ -40,6 +40,13 @@ The daemon needs outbound DNS/HTTPS for reviewed verification and inference.
 Do not apply `PrivateNetwork` or loopback-only egress to the daemon. Each
 one-shot verifier has a separate network-denied service and private framed IPC.
 The shared `teeport.slice` bounds aggregate daemon and worker resources.
+Runtime-enabled defaults reserve 3 GiB with `MemoryHigh` at 2.5 GiB. The checked
+reservation adds 768 MiB to the foundation's 256 MiB schema-worker reservation:
+one shared helper slot can therefore hold a full 1 GiB boot verifier. The runtime
+must hold that slot across schema, full-boot, and GPU work, including cleanup. Separate
+worker cgroups do not make their memory free. Smaller budgets require explicitly
+reduced limits that still pass the complete reservation plus headroom arithmetic;
+raising concurrency can also make 3 GiB insufficient.
 
 ### Explicitly enrolled usable route
 
@@ -69,6 +76,16 @@ packaged schema binary. Pin `attestation_helper.launcher` to
 values select framed socket clients, not direct verifier processes inside the
 daemon's networked unit. The runtime inventory and launch records contain only
 immutable public artifacts and exact-byte SHA-256 values.
+
+`teeport.lib.mkWorkerManifest` binds the reviewed launcher, worker, launch record,
+configuration, and collateral exact-byte digests in `teeport.worker-manifest.v1`.
+Enroll that public manifest's digest in the Intel/replay verifier
+`claim_mapping_sha256` slots and include it as a `claim-mapping` runtime artifact.
+Hashing only the worker does not authenticate its invocation. No helper
+configuration may embed the digest of the root policy that references that
+configuration/manifest; the policy is bound dynamically in each admission
+context. An independent helper appraisal-policy identity is not the root
+authorization policy's digest.
 
 Supply the public policy/artifacts from the independently reviewed enrollment,
 not current endpoint discovery. This repository cannot invent the user's

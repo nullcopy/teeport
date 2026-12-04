@@ -2,6 +2,7 @@
   lib,
   rustPlatform,
   src,
+  notices,
 }:
 
 rustPlatform.buildRustPackage {
@@ -55,7 +56,12 @@ rustPlatform.buildRustPackage {
       "$out/share/teeport/contracts/"
     install -Dm444 tests/opencode/stock/opencode.json \
       "$out/share/teeport/examples/opencode.json"
+    ln -s ${notices} "$out/share/licenses/teeport/upstream"
   '';
+  passthru = {
+    thirdPartyNotices = notices;
+    legalClearance = false;
+  };
   meta = {
     description = "Loopback legacy encrypted inference relay";
     mainProgram = "teeport";

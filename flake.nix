@@ -30,10 +30,25 @@
         inherit (pkgs) lib;
         inherit rustPlatform;
         src = pkgs.lib.cleanSource self;
+        notices = import ./nix/licenses {
+          inherit pkgs;
+          inventory = dependencyInventory;
+        };
       };
       serviceFixture = import ./nix/service-fixture.nix {
         inherit pkgs rustPlatform;
         src = pkgs.lib.cleanSource self;
+      };
+      startupFixture = import ./tests/nixos/startup-fixture.nix {
+        inherit pkgs;
+        package = teeport;
+        schemaLauncher = "${
+          import ./nix/worker-ipc.nix {
+            inherit pkgs;
+            worker = "${teeport}/bin/teeport-schema-worker";
+            socket = "/run/teeport-workers/schema.sock";
+          }
+        }/bin/worker-ipc";
       };
       clockProbe = rustPlatform.buildRustPackage {
         pname = "teeport-clock-probe";
@@ -130,6 +145,7 @@
     in
     {
       lib.mkRuntimeInventory = import ./nix/runtime-inventory.nix;
+      lib.mkWorkerManifest = import ./nix/worker-manifest.nix;
       nixosModules.default = import ./nix/module.nix { teeportPackage = teeport; };
       packages.${system} = {
         inherit teeport;
@@ -156,7 +172,19 @@
         ];
       };
       checks.${system} = {
+        deployment-package = import ./nix/check-package.nix {
+          inherit pkgs;
+          package = teeport;
+          src = pkgs.lib.cleanSource self;
+        };
+        deployment-service = import ./tests/nixos/service.nix {
+          inherit pkgs;
+          inherit (startupFixture) policyFile runtimeFile;
+          module = self.nixosModules.default;
+          package = teeport;
+        };
         worker-ipc = import ./nix/worker-ipc.nix { inherit pkgs; };
+        worker-manifest = import ./nix/check-worker-manifest.nix { inherit pkgs; };
         deployment-examples = import ./nix/check-deployment-examples.nix {
           inherit pkgs;
           module = self.nixosModules.default;
@@ -180,6 +208,13 @@
           native = nvatNative;
         };
         opencode-transport = opencodeTransport;
+        opencode-daemon = import ./nix/check-opencode-daemon.nix {
+          inherit pkgs;
+          src = pkgs.lib.cleanSource self;
+          transport = opencodeTransport;
+          workers = schemaResources.workers;
+          fixtureExecutable = serviceFixture.testExecutable;
+        };
         opencode-coding-profile = opencodeCoding;
         opencode-coding-sdk-vm = import ./nix/check-opencode-coding-profile-codec.nix {
           inherit pkgs rustPlatform;

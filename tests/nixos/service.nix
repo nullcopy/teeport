@@ -7,7 +7,7 @@
   workerSettings ? { },
 }:
 let
-  policy = builtins.fromJSON (builtins.readFile policyFile);
+  policy = builtins.fromJSON (builtins.unsafeDiscardStringContext (builtins.readFile policyFile));
   nextPolicy = pkgs.writeText "teeport-vm-next-policy.json" (
     builtins.toJSON (policy // { epoch = policy.epoch + 1; })
   );
@@ -48,7 +48,7 @@ pkgs.testers.runNixOSTest {
   nodes.machine = { lib, ... }: {
     imports = [ module ];
     virtualisation = {
-      memorySize = 3072;
+      memorySize = 4096;
       cores = 2;
     };
     documentation.enable = false;
