@@ -259,8 +259,9 @@ Persistence failures still reject after successful close; close failures reject,
 and both fixed failure records remain when both operations fail. A nested
 cleanup boundary also prevents a checkpoint callback from skipping close.
 Best-effort diagnostic writes do not suppress resource failures.
-This independent fix is not established as the timeout cause and has no VM
-execution evidence. All 160/180/30/10-second bounds and the termination oracle remain.
+This independent fix is not established as the timeout cause. The scoped
+happy-only execution below observes it without qualifying the full check.
+All 160/180/30/10-second bounds and the termination oracle remain.
 
 ## Prepared happy-only diagnostic
 
@@ -276,3 +277,31 @@ natural process exit and no pending native/capture reads.
 Preparation or mocked-machine unit tests are not execution evidence. Starting
 this diagnostic requires separate approval; it is not a full four-scenario
 qualification or a regrade of either retained failed run.
+
+## Executed happy-only lifecycle diagnostic
+
+`evidence/happy-diagnostic-55f4c9b.json` records one approved fresh execution of
+the frozen 289-file harness, including exception-safe cleanup. The complete
+file map/digest and immutable fixture, SDK, worker and driver hashes match
+before launch. Captures and fixed metadata export before assertions.
+
+The diagnostic **passes** all six original happy oracles and observes natural
+zero SDK/fixture exits, completed SDK close and main return. It performs ten
+native requests, ten encrypted POSTs and ten evidence GETs, six tool rounds,
+two committed titles and two successful shell verifiers. Privacy violations,
+pending native-header requests and pending capture reads are zero. No timeout
+or kernel OOM is observed; MainPID is zero and the guest clock resets.
+
+The source/SDK-scenario/oracle durations are `36162/120577/676` ms. Fixed
+lifecycle markers measure dynamic SDK import at 85,536 ms, SDK creation at
+2,077 ms, response-capture drain at 3 ms, final persistence at 30 ms and
+`sdk.close()` at 6,203 ms, followed by natural process exit. The single catalog
+observation is 86 ms; it is not a global SDK-startup measurement. Internal
+owned-request counts and cancellation-versus-runtime-disposal durations are
+not instrumented or inferred.
+
+This is neither a full four-scenario qualification nor a retry/regrade of
+earlier failures. It does not establish why the earlier SDK process timed out
+or why the original invalid-protected client failed. The parent reports that
+heavy VM/build work is held during this diagnostic; no prior-load causation
+is inferred from that condition. No additional run is queued.
