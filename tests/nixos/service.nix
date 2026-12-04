@@ -229,7 +229,7 @@ pkgs.testers.runNixOSTest {
     };
   };
   testScript = ''
-    machine.start()
+    machine.start(allow_reboot=${if configurationOnly then "False" else "True"})
     machine.wait_for_unit("multi-user.target")
     machine.succeed("udevadm settle")
     machine.succeed("${pkgs.python3}/bin/python3 ${./setup_clock.py} ${policyFile} ${probes}/bin/healthy-clock")
@@ -259,7 +259,7 @@ pkgs.testers.runNixOSTest {
     for expected in ["raw query available", "raw adjustment denied",
                      "clock_adjtime denied", "clock_settime denied", "RTC devices hidden"]:
         assert expected in clock, expected
-    machine.succeed("${pkgs.python3}/bin/python3 ${./service_client.py}")
+    print(machine.succeed("${pkgs.python3}/bin/python3 ${./service_client.py}"))
     machine.fail("runuser -u nobody -- ${package}/bin/teeport advance-policy-floor --config ${nextConfig}")
     machine.succeed("systemctl stop teeport.service")
     machine.succeed("${package}/bin/teeport advance-policy-floor --config ${nextConfig}")
