@@ -1,0 +1,44 @@
+Frozen source commit: 5f4faa918b9878b930efee659eacfa7e68e31ec1
+Scope: four approved targets; jobs=1, cores=2, build timeout=7200000ms.
+Internal worker/service/request/security deadlines were unchanged.
+Overall result: FAILED.
+
+NATIVE BOOTSTRAP
+Genuine pinned native SDK reached [100%] Built target nvat.
+Install and fixup completed.
+Regorus compiled with pinned Rust 1.88.0.
+Output: /nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0
+No prebuilt SDK/fork substitution; no hardware qualification.
+
+ENROLLED GPU DRIVER BUILD
+error[invalid-assignment]: str is not assignable to AbstractLogger
+Assignment: log = machine.succeed(...)
+error[unsupported-operator]: "1 passed; 0 failed" not in log
+VM NOT LAUNCHED. Neither required GPU target executed.
+
+NATIVE SOCKET DRIVER BUILD
+Same typed logger-name collision.
+VM NOT LAUNCHED. Cleanup/shared-slot assertions did not execute.
+
+SERVICE VM
+policy_floor_initialized
+config_valid
+loopback listen reached
+raw query available
+raw adjustment denied
+clock_adjtime denied
+clock_settime denied
+RTC devices hidden
+Actual process /proc/environ root-ownership assertion passed.
+Failure: empty systemctl-property display assertion.
+The original assertion omitted which property failed.
+Full floor/lifecycle/core-pipe qualification NOT completed.
+
+SELECTED ROUTE VM
+Positive packaged check-config as nobody: config_invalid, exit 2.
+Token-widening and other mutation assertions NOT reached.
+No inference or admitted route.
+
+Full retained host log and exact driver/output paths are in the adjacent JSON.
+Original failures remain failures; offline diagnosis and later fixes do not
+retroactively qualify these VMs.

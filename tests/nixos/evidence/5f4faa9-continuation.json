@@ -1,0 +1,80 @@
+{
+  "schema": "teeport.nixos-qualification.v1",
+  "source_commit": "5f4faa918b9878b930efee659eacfa7e68e31ec1",
+  "overall": "failed",
+  "jobs": 1,
+  "cores": 2,
+  "build_timeout_ms": 7200000,
+  "internal_security_deadlines_changed": false,
+  "log": "/home/nullcopy/.local/share/opencode/shell/b89cfcd658724d1edc8bb05dbd1fcfab25f5919b/sh_2425302c2001FCPIrRcE3pH4Qw.out",
+  "sanitized_summary": "5f4faa9-continuation.txt",
+  "native_bootstrap": {
+    "status": "built_from_pinned_sources",
+    "drv": "/nix/store/cy03ykf0y5sndgsnvl3zim0dd6h0mvh8-teeport-nvat-native-2.1.0.drv",
+    "out": "/nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0",
+    "regorus_rust_version": "1.88.0",
+    "substituted_prebuilt_sdk": false,
+    "previous_54_percent_interruption_regraded": false
+  },
+  "checks": {
+    "deployment-gpu-enrolled": {
+      "status": "driver_build_failed_before_vm",
+      "vm_executed": false,
+      "cached_vm_result": false,
+      "drv": "/nix/store/gkavh5xnq63p1r8w42i80bn7rfx0vy8c-vm-test-run-teeport-enrolled-gpu-production-bridge.drv",
+      "expected_output_not_realized": "/nix/store/ahda7h34m18mx8gr2jpfi0043mad6zyh-vm-test-run-teeport-enrolled-gpu-production-bridge",
+      "failed_driver": "/nix/store/xnp7ihs0r46n5hazfwilp96lirz21din-nixos-test-driver-teeport-enrolled-gpu-production-bridge.drv",
+      "retained_build": "/nix/var/nix/builds/nix-3757462-931391807/build",
+      "error": "Python variable log shadows the predefined typed AbstractLogger."
+    },
+    "nvidia-socket-transport": {
+      "status": "driver_build_failed_before_vm",
+      "vm_executed": false,
+      "cached_vm_result": false,
+      "drv": "/nix/store/78i58914gcf14aq77kg6919kk414irvd-vm-test-run-teeport-native-nvidia-socket.drv",
+      "expected_output_not_realized": "/nix/store/svlad1p1prg9s6yfic3yjhxx3b0qbswj-vm-test-run-teeport-native-nvidia-socket",
+      "failed_driver": "/nix/store/r85nilw63rw1wjrp1r74nrfzqqpqr7p6-nixos-test-driver-teeport-native-nvidia-socket.drv",
+      "retained_build": "/nix/var/nix/builds/nix-3757462-931391836/build",
+      "error": "Python variable log shadows the predefined typed AbstractLogger."
+    },
+    "deployment-service": {
+      "status": "failed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/f259pxx3prhj6h18bmfmjdm2f6fbwsbz-vm-test-run-teeport-deployment-service.drv",
+      "expected_output_not_realized": "/nix/store/mqgv4maksy7x17p5f443a4wnb7qxn7xf-vm-test-run-teeport-deployment-service",
+      "retained_build": "/nix/var/nix/builds/nix-3757462-931391823/build",
+      "passed_before_failure": [
+        "policy floor initialization",
+        "packaged config validation and daemon listen",
+        "clock query available and adjustment denied",
+        "HTTP/auth/origin checks",
+        "malformed admission-worker findings suppressed",
+        "non-dumpable daemon environ root ownership",
+        "zero core limit"
+      ],
+      "error": "An empty-display assertion for StateDirectory, CacheDirectory, LoadCredential or EnvironmentFiles failed. The original assertion did not identify the property or its value.",
+      "full_lifecycle_qualified": false
+    },
+    "deployment-enabled-route": {
+      "status": "failed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/2fmnpk4bljngavazxsf6cjph7dx0yanq-vm-test-run-teeport-deployment-enabled-route-config.drv",
+      "expected_output_not_realized": "/nix/store/xy90p1sjim5s03b4ym076767cw92ywl3-vm-test-run-teeport-deployment-enabled-route-config",
+      "retained_build": "/nix/var/nix/builds/nix-3757462-931391818/build",
+      "error": "Positive selected-route check-config returned config_invalid before mutation assertions.",
+      "offline_diagnosis": "The limited fixture used a strict measurement schema. Changing only its synthetic measurement to cpu-replay.v1 and removing strict attachment fields made the actual packaged offline checker return config_valid.",
+      "mutation_checks_executed": false
+    }
+  },
+  "scope": {
+    "gpu_signature_or_selector_vm_executed": false,
+    "intended_gpu_clock": "Controlled historical kernel-clock fixture at certificate-interval midpoint; not genuine current NTP or authentic freshness.",
+    "fresh_hardware_evidence": false,
+    "approved_route_admission": false,
+    "live_inference": false,
+    "sdk_vm_run": false,
+    "prior_failed_runs_regraded": false
+  }
+}

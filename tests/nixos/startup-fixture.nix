@@ -73,24 +73,28 @@ let
   jsonFile =
     name: value:
     "${pkgs.writeTextDir "share/teeport-startup/${name}.json" (builtins.toJSON value)}/share/teeport-startup/${name}.json";
-  measurement = jsonFile "measurement" {
-    schema = "teeport.measurement.v1";
-    id = "synthetic-measurement";
-    tee = "tdx";
-    quote_format = "tdx-v4";
-    mrtd = pkgs.lib.concatStrings (builtins.genList (_: "11") 48);
-    rtmrs = builtins.genList (_: pkgs.lib.concatStrings (builtins.genList (_: "22") 48)) 4;
-    td_attributes = "0000000000000000";
-    os_event_replay = workerDigest;
-    vm_config_sha256 = noteDigest;
-    mr_system = noteDigest;
-    mr_aggregated = noteDigest;
-    key_provider_info_sha256 = noteDigest;
-    expected_gpu_count = 1;
-    gpu_identity_binding = "replayed-pre-system-ready-device-evidence";
-    system_ready_event = "system-ready";
-    allowed_kms_roots = [ noteDigest ];
-  };
+  measurement = jsonFile "measurement" (
+    {
+      schema = if limitedRoute then "teeport.measurement.cpu-replay.v1" else "teeport.measurement.v1";
+      id = "synthetic-measurement";
+      tee = "tdx";
+      quote_format = "tdx-v4";
+      mrtd = pkgs.lib.concatStrings (builtins.genList (_: "11") 48);
+      rtmrs = builtins.genList (_: pkgs.lib.concatStrings (builtins.genList (_: "22") 48)) 4;
+      td_attributes = "0000000000000000";
+      os_event_replay = workerDigest;
+      vm_config_sha256 = noteDigest;
+      mr_system = noteDigest;
+      mr_aggregated = noteDigest;
+      key_provider_info_sha256 = noteDigest;
+      expected_gpu_count = 1;
+      system_ready_event = "system-ready";
+    }
+    // pkgs.lib.optionalAttrs (!limitedRoute) {
+      gpu_identity_binding = "replayed-pre-system-ready-device-evidence";
+      allowed_kms_roots = [ noteDigest ];
+    }
+  );
   custody = jsonFile "custody" {
     schema = "teeport.key-custody.v1";
     id = "synthetic-custody";

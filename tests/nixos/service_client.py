@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import socket
@@ -114,7 +115,14 @@ def main():
     assert (process / "environ").stat().st_uid == 0, "daemon remains dumpable"
     assert command("systemctl", "show", "teeport", "-p", "LimitCORE", "--value") == "0"
     for setting in ["StateDirectory", "CacheDirectory", "LoadCredential", "EnvironmentFiles"]:
-        assert command("systemctl", "show", "teeport", "-p", setting, "--value") == ""
+        value = command(
+            "busctl", "--system", "--no-pager", "get-property",
+            "org.freedesktop.systemd1",
+            "/org/freedesktop/systemd1/unit/teeport_2eservice",
+            "org.freedesktop.systemd1.Service", setting,
+        )
+        # Require an empty typed D-Bus array, not systemctl's display rendering.
+        assert re.fullmatch(r"(as|a\([sb]+\)) 0", value), f"unexpected nonempty or untyped {setting}"
     assert command("systemctl", "show", "teeport.slice", "-p", "MemoryMax", "--value") == "3221225472"
     assert command("systemctl", "show", "teeport.slice", "-p", "TasksMax", "--value") == "128"
     assert "teeport.slice/teeport.service" in (process / "cgroup").read_text()
