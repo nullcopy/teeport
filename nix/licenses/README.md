@@ -198,21 +198,18 @@ deployment notice inventory, or a legal qualification check.
 The 496-package candidate inventory passes exact source and feature validation.
 All 29 offline notice tests and three local-name exemption tests pass against
 507 registry archives, 527 package records, and 482 root external packages.
-The current closure's complete notice materialization requires a successful
-`license-notices` check.
+The `license-notices` Nix check passes and materializes 9,775 notice, declaration
+and header files (11,333,500 bytes), bound to the exact candidate lock above.
 The separate inventory tests cover local-name exemptions and reject external
 packages masquerading as local Teeport packages.
 
-The 504-archive snapshot's 29 offline tests and standalone Nix build passed,
-including exact root rustix stdio feature acceptance and rejection of missing
-or additional unreviewed features. Snapshot collector tests include
+Tests include exact root rustix stdio feature acceptance and rejection of missing
+or additional unreviewed features. Collector tests include
 same-length source replacements after verification through git, supplemental
 and archive materialization paths, plus mutation, symlink, traversal,
-nonregular-file and size-limit rejection. The full
-cached-input run also checked an all-feature dependency inventory. Nix and
-that offline run produced identical bytes for all 9,764 notice, declaration and
-header files (11,318,632 bytes). The receipts differ only in whether a separate
-inventory lock fingerprint was supplied.
+nonregular-file and size-limit rejection. The receipt retains
+`legal_clearance: false` and every distribution, native-source and system-toolchain
+open item. Byte collection does not grant compatibility or release approval.
 
 The manifest's resolution metadata identifies the root snapshot above.
 It includes 38 exact ring Perl source headers and the complete 18,412-byte
