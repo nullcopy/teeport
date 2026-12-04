@@ -10,6 +10,9 @@ pkgs.runCommand "teeport-package-contract" { nativeBuildInputs = [ pkgs.python3 
   package, source, output = map(Path, sys.argv[1:])
   binary = package / "bin/teeport"
   assert os.access(binary, os.X_OK)
+  for name in ["teeport-schema-worker", "teeport-helper-launcher", "teeport-attestation-worker",
+               "teeport-admission-worker"]:
+      assert os.access(package / "bin" / name, os.X_OK), name
   assert subprocess.check_output([binary, "--version"], text=True) == "teeport 0.1.0\n"
   help_text = subprocess.check_output([binary, "--help"], text=True)
   for command in ["serve", "check-config", "diagnose", "advance-policy-floor"]:

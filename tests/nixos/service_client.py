@@ -31,6 +31,8 @@ def main():
         assert response.getheader("Access-Control-Allow-Origin") is None
         if response.status >= 400:
             assert response.getheader("X-Should-Retry") == "false"
+        if response.status == 401:
+            assert response.getheader("WWW-Authenticate") == "Bearer"
         connection.close()
         return response.status, result
 
@@ -77,13 +79,40 @@ def main():
     assert "Umask:\t0077" in status
     assert (process / "exe").readlink().as_posix().startswith("/nix/store/")
     assert (process / "exe").readlink().name == "teeport"
+    arguments = (process / "cmdline").read_bytes().rstrip(b"\0").split(b"\0")
+    assert len(arguments) == 4 and arguments[1:3] == [b"serve", b"--config"]
+    public_config = arguments[3].decode()
+    executable = str((process / "exe").readlink())
+    checked = subprocess.run(
+        ["runuser", "-u", "nobody", "--", executable, "check-config", "--config", public_config],
+        capture_output=True, timeout=10,
+    )
+    assert checked.returncode == 0, "unprivileged offline validation failed"
+    diagnostic = subprocess.run(
+        [executable, "diagnose", "--config", public_config, "--format", "json"],
+        capture_output=True, timeout=10,
+    )
+    assert diagnostic.returncode == 4, "credential-free diagnosis must report incomplete evidence"
+    report = json.loads(diagnostic.stdout)
+    assert report["schema_version"] == 1 and report["inference_admission"] == "not_evaluated"
+    assert "verified" not in report
+    # The actual isolated admission worker must suppress malformed-request output.
+    helper_marker = b"TEEPORT_MALFORMED_HELPER_SENTINEL"
+    with socket.socket(socket.AF_UNIX) as helper:
+        helper.settimeout(10)
+        helper.connect("/run/teeport-workers/admission.sock")
+        payload = b'{"schema":"invalid","sentinel":"' + helper_marker + b'"}'
+        helper.sendall(len(payload).to_bytes(4, "big") + payload)
+        assert helper.recv(1) == b"", "failed admission worker released output"
+    helper_journal = command("journalctl", "--no-pager", "-u", "teeport-admission-worker@*")
+    assert helper_marker.decode() not in helper_journal
     assert (process / "ns/net").readlink() == Path("/proc/1/ns/net").readlink()
     # Non-dumpable processes expose sensitive proc entries as root-owned.
     assert (process / "environ").stat().st_uid == 0, "daemon remains dumpable"
     assert command("systemctl", "show", "teeport", "-p", "LimitCORE", "--value") == "0"
     for setting in ["StateDirectory", "CacheDirectory", "LoadCredential", "EnvironmentFiles"]:
         assert command("systemctl", "show", "teeport", "-p", setting, "--value") == ""
-    assert command("systemctl", "show", "teeport.slice", "-p", "MemoryMax", "--value") == "2147483648"
+    assert command("systemctl", "show", "teeport.slice", "-p", "MemoryMax", "--value") == "3221225472"
     assert command("systemctl", "show", "teeport.slice", "-p", "TasksMax", "--value") == "128"
     assert "teeport.slice/teeport.service" in (process / "cgroup").read_text()
     listeners = command("ss", "-lntp")

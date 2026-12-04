@@ -487,8 +487,12 @@
       "declared_license_file": null,
       "features_by_scope": {
         "root-linux-all-features": [
+          "alloc",
           "aws-lc-sys",
-          "prebuilt-nasm"
+          "default",
+          "prebuilt-nasm",
+          "ring-io",
+          "ring-sig-verify"
         ]
       },
       "id": "aws-lc-rs@1.19.0",
@@ -4582,20 +4586,21 @@
       "declared_license_file": null,
       "features_by_scope": {
         "root-linux-all-features": [
-          "default",
+          "aws-lc-rs",
+          "aws_lc_rs",
           "pem",
           "simple_asn1",
           "use_pem"
         ]
       },
-      "id": "jsonwebtoken@9.3.1",
+      "id": "jsonwebtoken@10.3.0",
       "name": "jsonwebtoken",
       "scopes": [
         "root-linux-all-features"
       ],
-      "source": "crate-jsonwebtoken-9.3.1",
+      "source": "crate-jsonwebtoken-10.3.0",
       "supplements": [],
-      "version": "9.3.1"
+      "version": "10.3.0"
     },
     {
       "declared_license": "Apache-2.0 OR MIT",
@@ -9794,6 +9799,21 @@
       "features_by_scope": {
         "root-linux-all-features": []
       },
+      "id": "untrusted@0.7.1",
+      "name": "untrusted",
+      "scopes": [
+        "root-linux-all-features"
+      ],
+      "source": "crate-untrusted-0.7.1",
+      "supplements": [],
+      "version": "0.7.1"
+    },
+    {
+      "declared_license": "ISC",
+      "declared_license_file": null,
+      "features_by_scope": {
+        "root-linux-all-features": []
+      },
       "id": "untrusted@0.9.0",
       "name": "untrusted",
       "scopes": [
@@ -10499,7 +10519,7 @@
     "native_features": "Regorus FFI Linux graph, including regorus/semver",
     "native_lock_sha256": "d7a659bd4bc06b1dd34b9f12b2d56c088f94f2ca50540af75249767fb362ccd5",
     "root_features": "workspace-all-features; normal/build/dev dependencies",
-    "root_resolution_sha256": "cc582ed42d6be4c2afaeeb0f9a5736159560cad09fb7d6f343702e2e200676da",
+    "root_resolution_sha256": "0bd312248c826642ad2d3014dce40ed108a9532953e35405edcf59def790b1ea",
     "root_source_revision": "58eca207b8a15664bc1ab778f1a32a668627e1fb",
     "target": "x86_64-unknown-linux-gnu"
   },
@@ -16692,9 +16712,9 @@
       "version": "0.64.0"
     },
     {
-      "archive_prefix": "jsonwebtoken-9.3.1",
-      "filename": "jsonwebtoken-9.3.1.crate",
-      "id": "crate-jsonwebtoken-9.3.1",
+      "archive_prefix": "jsonwebtoken-10.3.0",
+      "filename": "jsonwebtoken-10.3.0.crate",
+      "id": "crate-jsonwebtoken-10.3.0",
       "kind": "crate-archive",
       "name": "jsonwebtoken",
       "notices": [
@@ -16704,15 +16724,15 @@
           "sha256": "a8012be84ea176195305bfb4e9109ed6f28860a8e697bc50302e75c2040813f3"
         }
       ],
-      "sha256": "5a87cc7a48537badeae96744432de36f4be2b4a34a05a5ef32e9dd8a1c169dde",
-      "url": "https://static.crates.io/crates/jsonwebtoken/jsonwebtoken-9.3.1.crate",
+      "sha256": "0529410abe238729a60b108898784df8984c87f6054c9c4fcacc47e4803c1ce1",
+      "url": "https://static.crates.io/crates/jsonwebtoken/jsonwebtoken-10.3.0.crate",
       "vcs": {
-        "commit": "87bbe49004de17ac1c64bf25d7751c0e43cff5dc",
+        "commit": "abbc3076742c4161347bc6b8bf4aa5eb86e1dc01",
         "path_in_vcs": "",
         "repository": "https://github.com/Keats/jsonwebtoken",
-        "vcs_info_sha256": "6b48e5875a6c52d4cc12284a9ad1acf7cd9c24911c86494b0b597426b4ec9374"
+        "vcs_info_sha256": "2628500cd4da1b3a167faf65688254e2c731219808dcdbd41b8dd4264d453943"
       },
-      "version": "9.3.1"
+      "version": "10.3.0"
     },
     {
       "archive_prefix": "k256-0.13.4",
@@ -23172,6 +23192,29 @@
         "vcs_info_sha256": "2f25a2f0a9219a94054a8bee687eef1430c00cdbd872e45a8a17dcb59a5d500f"
       },
       "version": "0.2.11"
+    },
+    {
+      "archive_prefix": "untrusted-0.7.1",
+      "filename": "untrusted-0.7.1.crate",
+      "id": "crate-untrusted-0.7.1",
+      "kind": "crate-archive",
+      "name": "untrusted",
+      "notices": [
+        {
+          "bytes": 769,
+          "path": "LICENSE.txt",
+          "sha256": "7abd9b6960dcf7d4d0a48606a5b71bfe37d472db68d70637f3a58a56785f1621"
+        }
+      ],
+      "sha256": "a156c684c91ea7d62626509bce3cb4e1d9ed5c4d978f7b4352658f96a4c26b4a",
+      "url": "https://static.crates.io/crates/untrusted/untrusted-0.7.1.crate",
+      "vcs": {
+        "commit": "c3a0e38470aa35565764a68c65b75b9e2ffd732d",
+        "path_in_vcs": "",
+        "repository": "https://github.com/briansmith/untrusted",
+        "vcs_info_sha256": "5881c66b126dfb9f48aa85b14d7f9c2adc74606795d75f0ff755ffc3b847738a"
+      },
+      "version": "0.7.1"
     },
     {
       "archive_prefix": "untrusted-0.9.0",

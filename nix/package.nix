@@ -2,6 +2,7 @@
   lib,
   rustPlatform,
   src,
+  notices,
 }:
 
 rustPlatform.buildRustPackage {
@@ -44,6 +45,7 @@ rustPlatform.buildRustPackage {
     "--bin=teeport-schema-worker"
     "--bin=teeport-helper-launcher"
     "--bin=teeport-attestation-worker"
+    "--bin=teeport-admission-worker"
   ];
   cargoTestFlags = [ "--package=teeport" ];
   strictDeps = true;
@@ -55,7 +57,12 @@ rustPlatform.buildRustPackage {
       "$out/share/teeport/contracts/"
     install -Dm444 tests/opencode/stock/opencode.json \
       "$out/share/teeport/examples/opencode.json"
+    ln -s ${notices} "$out/share/licenses/teeport/upstream"
   '';
+  passthru = {
+    thirdPartyNotices = notices;
+    legalClearance = false;
+  };
   meta = {
     description = "Loopback legacy encrypted inference relay";
     mainProgram = "teeport";

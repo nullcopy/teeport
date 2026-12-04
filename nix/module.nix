@@ -173,12 +173,15 @@ in
             && runtime.schema_launcher.path == toString cfg.workers.schemaLauncher
             && runtime.schema_worker.path == "${cfg.package}/bin/teeport-schema-worker"
             && (
-              !(runtime ? attestation_helper)
+              !(runtime ? admission_launcher || runtime ? admission_worker || runtime ? admission_config)
               || (
                 cfg.workers.admissionLauncher != null
-                && runtime.attestation_helper.launcher.path == toString cfg.workers.admissionLauncher
-                && runtime.attestation_helper.worker.path == "${cfg.package}/bin/teeport-admission-worker"
-                && runtime.attestation_helper.launcher_config.path == toString cfg.workers.admissionConfigFile
+                && runtime ? admission_launcher
+                && runtime ? admission_worker
+                && runtime ? admission_config
+                && runtime.admission_launcher.path == toString cfg.workers.admissionLauncher
+                && runtime.admission_worker.path == "${cfg.package}/bin/teeport-admission-worker"
+                && runtime.admission_config.path == toString cfg.workers.admissionConfigFile
               )
             )
           );
@@ -189,11 +192,13 @@ in
           cfg.settings.routes == [ ]
           || (
             runtime != null
-            && runtime ? attestation_helper
+            && runtime ? admission_launcher
+            && runtime ? admission_worker
+            && runtime ? admission_config
+            && runtime ? intel_collateral
             && cfg.workers.attestationConfig != null
-            && cfg.workers.nvidiaPackage != null
           );
-        message = "teeport: usable routes require the public runtime inventory and isolated admission/NVIDIA helper configuration.";
+        message = "teeport: enrolled routes require pinned collateral and this module's isolated admission worker configuration; GPU appraisal remains independently mandatory.";
       }
       {
         assertion = pkgs.stdenv.hostPlatform.system == "x86_64-linux";

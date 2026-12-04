@@ -5,6 +5,19 @@
 }:
 let
   policy = pkgs.writeText "teeport-module-evaluation-policy.json" "{}\n";
+  # Option/arithmetic tests do not execute a daemon. Production binaries and
+  # valid public inputs are exercised by deployment-package/deployment-service.
+  evaluationPackage =
+    pkgs.runCommand "teeport-option-evaluation-only"
+      {
+        meta.mainProgram = "teeport";
+      }
+      ''
+        mkdir -p "$out/bin"
+        for name in teeport teeport-schema-worker teeport-helper-launcher; do
+          printf 'option evaluation only; not an executable\n' > "$out/bin/$name"
+        done
+      '';
   evaluate =
     extra:
     (import "${pkgs.path}/nixos/lib/eval-config.nix" {
@@ -21,6 +34,7 @@ let
           system.stateVersion = "25.11";
           services.teeport = {
             enable = true;
+            package = evaluationPackage;
             settings.policyFile = policy;
           };
         }

@@ -5,9 +5,11 @@
   policyFile,
   runtimeFile ? null,
   workerSettings ? { },
+  enabledRoutes ? [ ],
+  configurationOnly ? false,
 }:
 let
-  policy = builtins.fromJSON (builtins.readFile policyFile);
+  policy = builtins.fromJSON (builtins.unsafeDiscardStringContext (builtins.readFile policyFile));
   nextPolicy = pkgs.writeText "teeport-vm-next-policy.json" (
     builtins.toJSON (policy // { epoch = policy.epoch + 1; })
   );
@@ -37,6 +39,53 @@ let
     };
   nextConfig = floorConfig nextPolicy;
   substitutedConfig = floorConfig substitutedPolicy;
+  selectedRuntime = builtins.fromJSON (
+    builtins.unsafeDiscardStringContext (builtins.readFile runtimeFile)
+  );
+  selectedConfig =
+    runtime:
+    import ../../nix/public-config.nix {
+      inherit (pkgs) lib;
+      inherit pkgs;
+      settings = {
+        schema_version = 1;
+        listen = [ "127.0.0.1:8787" ];
+        policy_file = toString policyFile;
+        policy_sha256 = builtins.hashFile "sha256" policyFile;
+        policy_epoch_floor_file = "/var/lib/teeport-policy/floor.json";
+        clock_health = "linux-adjtimex";
+        routes = enabledRoutes;
+        limits = import ../../nix/limits.nix;
+        memory_budget_bytes = 3221225472;
+        memory_headroom_bytes = 536870912;
+        inherit runtime;
+      };
+    };
+  substitutedCollateral = pkgs.writeText "teeport-config-only-substituted-collateral.json" (
+    builtins.readFile selectedRuntime.intel_collateral.path + "\n"
+  );
+  invalidSelectedConfigs = map selectedConfig [
+    (builtins.removeAttrs selectedRuntime [ "admission_config" ])
+    (selectedRuntime // { admission_launcher = selectedRuntime.schema_launcher; })
+    (
+      selectedRuntime
+      // {
+        admission_worker = selectedRuntime.admission_worker // {
+          sha256 = pkgs.lib.concatStrings (builtins.genList (_: "ab") 32);
+        };
+      }
+    )
+    (
+      selectedRuntime
+      // {
+        intel_collateral = {
+          path = toString substitutedCollateral;
+          sha256 = builtins.hashFile "sha256" substitutedCollateral;
+        };
+      }
+    )
+    (selectedRuntime // { attestation_helper = { }; })
+  ];
   probes = pkgs.runCommandCC "teeport-deployment-clock-probes" { } ''
     mkdir -p "$out/bin"
     $CC -std=c11 -Wall -Wextra -Werror ${./healthy_clock.c} -o "$out/bin/healthy-clock"
@@ -44,11 +93,15 @@ let
   '';
 in
 pkgs.testers.runNixOSTest {
-  name = "teeport-deployment-service";
+  name =
+    if configurationOnly then
+      "teeport-deployment-enabled-route-config"
+    else
+      "teeport-deployment-service";
   nodes.machine = { lib, ... }: {
     imports = [ module ];
     virtualisation = {
-      memorySize = 3072;
+      memorySize = 4096;
       cores = 2;
     };
     documentation.enable = false;
@@ -76,6 +129,15 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("multi-user.target")
     machine.succeed("udevadm settle")
     machine.succeed("${pkgs.python3}/bin/python3 ${./setup_clock.py} ${policyFile} ${probes}/bin/healthy-clock")
+    ${pkgs.lib.optionalString (enabledRoutes != [ ]) ''
+      machine.succeed("runuser -u nobody -- ${package}/bin/teeport check-config --config ${selectedConfig selectedRuntime}")
+      ${pkgs.lib.concatMapStringsSep "\n" (file: ''
+        machine.fail("runuser -u nobody -- ${package}/bin/teeport check-config --config ${file}")
+      '') invalidSelectedConfigs}
+      machine.fail("ss -lntH '( sport = :8787 )' | grep .")
+    ''}
+  ''
+  + pkgs.lib.optionalString (!configurationOnly) ''
     machine.succeed("systemctl start teeport.service")
     machine.wait_for_unit("teeport.service")
     machine.wait_for_open_port(8787)
