@@ -57,7 +57,11 @@ existing 180-second SDK stage; source/SDK/oracle/outer budgets stay 120/180/10/3
 Deterministic units cover graph boot, blocked/failed activation, empty and late
 catalogs, cancellation and wait-window reuse. The source/unit-only contract
 audit is `../../daemon/evidence/readiness-contract-audit.json`. Its revised
-ordering is not qualified by the historical VM executions below.
+ordering is not qualified by the historical VM executions below. Its separate
+actual-daemon full-driver execution at `c20e069` is retained in
+`../../daemon/evidence/full-c20e069.json`: all four single catalog assertions
+are timely, but the happy SDK process times out after persisted workflow
+completion. That failed execution is not a passing full qualification.
 
 ## Fresh full VM repetition
 

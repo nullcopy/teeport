@@ -1,0 +1,104 @@
+{
+  "qualification": "read-only-source-and-unit-shutdown-triage",
+  "new_vm_executed": false,
+  "historical_results_reclassified": false,
+  "c20e069_classification": "happy-sdk-process-timeout-after-persisted-workflow-completion",
+  "exact_c20e069_cause": "unclassified",
+  "sdk_close_failure_observed": false,
+  "unmodified_sdk_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "source": {
+    "packages/sdk/src/internal/promise.ts": {
+      "sha256": "44cc7f2b393776e6ab66fd44dd6d29d09704c616ac29a7d33a9320d05d482963",
+      "lines": "36-49",
+      "fact": "Promise SDK uses the host-owned transport and exposes host.close unchanged"
+    },
+    "packages/sdk/src/internal/host.ts": {
+      "sha256": "67de5be3f669476001c3e7de600703f31a81348245aabcda4de7d56af616852d",
+      "lines": "84-110",
+      "fact": "OwnedFetch wraps the embedded handler and runtime.dispose; ManagedRuntime owns automation and graph scopes"
+    },
+    "packages/sdk/src/internal/fetch.ts": {
+      "sha256": "cba255ee8ca444012fc6b70a8c0cb12227c115786e92e88c33db0e939cd7356a",
+      "lines": "12-44,65-116",
+      "fact": "Close aborts owned requests, awaits their lifetimes including body cancellation, then awaits runtime disposal"
+    },
+    "packages/client/src/promise/generated/client.ts": {
+      "sha256": "a409477c9eda8999ee7d9d5bb22fc61257bbdd559c60d3bff5931380cd5a28b9",
+      "lines": "458-468,3245-3263",
+      "fact": "Generated JSON calls consume response.text; empty responses cancel any body"
+    },
+    "packages/core/src/session/runner/llm.ts": {
+      "sha256": "ef82a4f89cdd55ad44a53ab857bc055823daa03b93d0c9bc8ccbd48457c2102c",
+      "lines": "67-68,205-208",
+      "fact": "Initial title generation runs in a scoped FiberMap independently of the model turn"
+    }
+  },
+  "baseline_harness": {
+    "source": "/nix/store/0nnnvraqwmfj9xqc6386ljhijl7g216j-source/tests/opencode/daemon/sdk.ts",
+    "sha256": "611538ade0d0112bd73776a762c4f12fc82915e6a4cba446d191bba423826021",
+    "facts": [
+      "all cloned native response text reads are awaited and checked before workflow status becomes completed",
+      "each committed title and complete final context is observed before workflow completion",
+      "completed status is persisted before awaiting sdk.close and does not prove close or process quiescence",
+      "the finally block calls persist before sdk.close without exception-safe cleanup nesting"
+    ],
+    "observability_limit": "no before/after-final-persist, close, main-return, or process-exit checkpoint",
+    "setup_ready_elapsed_ms": 120614,
+    "exact_close_start_and_remaining_sdk_budget_ms": null
+  },
+  "cause_candidates_not_findings": [
+    "remaining SDK-process budget may expire during final persistence or normal cleanup",
+    "an owned in-process request or response cancellation may delay close",
+    "runtime scope disposal may delay close after all requests finish",
+    "sdk.close may finish but process quiescence may remain delayed"
+  ],
+  "unit_proven_harness_limitation": {
+    "classification": "final-persist-exception-skips-sdk-close",
+    "cause_of_c20e069_established": false,
+    "behavioral_fix_implemented": false,
+    "possible_separate_fix": "exception-safe cleanup nesting, subject to review"
+  },
+  "new_diagnostic_only_delta": [
+    "lifecycle.json fixed checkpoint/timing snapshots before and after SDK creation, capture drain, final persistence and sdk.close",
+    "separate workflow_completed, sdk_closed, main_returned and process_exit_code fields",
+    "passive beforeExit and exit observations without process.exit or new active handles",
+    "fixed close-error and persist-error classifications without raw exception content",
+    "separate native-request/header and cloned-body-read lifetime counters",
+    "null rather than default-zero byte counts when fixture output was not collected"
+  ],
+  "unchanged_behavior": [
+    "same final-persist-then-sdk.close control-flow ordering",
+    "same natural process lifetime and exit-code handling",
+    "same inference plan, stock SDK, response bytes and fixture scheduling",
+    "same independent execution/termination oracle",
+    "no timer, cancellation, retry, extra model operation or kill-as-success"
+  ],
+  "unchanged_budgets_seconds": {
+    "source": 120, "sdk_process": 160, "scenario": 180,
+    "session_wait": 30, "catalog": 10, "oracle": 10, "aggregate": 920
+  },
+  "unit_scope": [
+    "deferred close remains incomplete until resolution",
+    "close rejection remains failure with fixed metadata",
+    "final-persist failure preserves and exposes the existing cleanup limitation",
+    "unchanged stock OwnedFetch can wait in response cancellation",
+    "unchanged stock OwnedFetch can wait in runtime disposal after request completion",
+    "fully consumed response releases the request lifetime without aborting the caller signal",
+    "metadata adds no deadline or exit control",
+    "SDK subprocess still receives timeout=160 and a timeout is failure",
+    "uncollected fixture output is unknown, not an observed zero-byte result"
+  ],
+  "unit_source_assertion_preflight": {
+    "status": "failed",
+    "tests_passed": 33,
+    "tests_failed": 1,
+    "classification": "source-text-scan-matched-per-case-status-instead-of-global-workflow-status",
+    "correction": "anchor-the-global-assignment-line-without-changing-runtime-or-oracles"
+  },
+  "validation": {
+    "bun": {"tests": 34, "failed": 0, "files": 10},
+    "mocked_process_metadata": {"tests": 2, "failed_methods": []},
+    "independent_oracle_regressions": {"tests": 7, "failed_methods": []},
+    "static_profile_regressions": {"tests": 12, "failed_methods": []}
+  }
+}

@@ -18,7 +18,7 @@ def main():
     ], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     result = {"status": "failed", "checkpoint": "fixture-start", "fixture_exit": None, "sdk_exit": None}
     result.update(classification="unclassified", sdk_stdout_bytes=0, sdk_stderr_bytes=0,
-                  fixture_stdout_bytes=0, fixture_stderr_bytes=0)
+                  fixture_stdout_bytes=None, fixture_stderr_bytes=None, fixture_output_collected=False)
     try:
         deadline = time.monotonic() + 10
         while True:
@@ -56,7 +56,8 @@ def main():
         except subprocess.TimeoutExpired:
             result["classification"] = "fixture-join-timeout"
             raise
-        result.update(fixture_exit=fixture.returncode, fixture_stdout_bytes=len(stdout), fixture_stderr_bytes=len(stderr))
+        result.update(fixture_exit=fixture.returncode, fixture_stdout_bytes=len(stdout), fixture_stderr_bytes=len(stderr),
+                      fixture_output_collected=True)
         result["classification"] = ("sdk-nonzero-exit" if sdk.returncode else
                                     "fixture-nonzero-exit" if fixture.returncode else "completed")
         assert sdk.returncode == 0 and fixture.returncode == 0
@@ -71,7 +72,7 @@ def main():
             except subprocess.TimeoutExpired:
                 fixture.kill()
                 stdout, stderr = fixture.communicate()
-            result.update(fixture_stdout_bytes=len(stdout), fixture_stderr_bytes=len(stderr))
+            result.update(fixture_stdout_bytes=len(stdout), fixture_stderr_bytes=len(stderr), fixture_output_collected=True)
         if result["fixture_exit"] is None:
             result["fixture_exit"] = fixture.returncode
         (output / "execution.json").write_text(json.dumps(result, indent=2) + "\n")
