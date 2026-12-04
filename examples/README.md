@@ -4,6 +4,15 @@ These are reviewable integration inputs, not changes to another repository or
 an installed host. No credentials, live inference, or automatic route enrollment
 are involved.
 
+The recorded package/build/local-lifecycle and stock-client engineering checks
+have [revision-scoped offline PASS evidence](../docs/qualification/phase2.md).
+This does not make these examples a tool-usable deployment or enroll a model.
+The passing service VM includes real reboot/durable-floor denial; GPU tests
+establish archived-signature partial denial, not fresh complete admission.
+The full SDK fixture uses synthetic admission. The evidence is an aggregate of
+separate component revisions, not one current whole-flake or independent-builder
+result. No consuming host is configured or deployed by these examples.
+
 ## Ownership
 
 | Owner | Public configuration |
@@ -48,7 +57,7 @@ worker cgroups do not make their memory free. Smaller budgets require explicitly
 reduced limits that still pass the complete reservation plus headroom arithmetic;
 raising concurrency can also make 3 GiB insufficient.
 
-### Explicitly enrolled usable route
+### Explicit route-selection template (not enrolled)
 
 `infra/enrolled-route.nix` is a host-module function with **required inputs**:
 the reviewed public policy file, its exact route ID, reviewed token limits and
@@ -130,7 +139,19 @@ policy or manifest that references it.
 
 These pins authenticate tooling, not GPU security state. Current local
 `appraisal.v2` cannot establish CC-On/DevTools-off or return a complete result;
-partial appraisals must deny dispatch. Signed NRAS verification is a library
+partial appraisals must deny dispatch. A positive LocalNvat path requires a
+separately reviewed complete protocol, independently approved official state
+mapping and authentic matching fixtures; merely supplying enrollment files
+cannot repair that software gate. The
+[semantic request](../docs/qualification/glm-enrollment.md#gpu-state-candidates-and-precise-semantic-gap)
+must cover every accepted production-RIM alternative. Four certificate pairs
+also share one unresolved responder-status proof; the
+[bounded revocation request](../docs/qualification/glm-enrollment.md#bounded-revocation-request)
+requires applicable complete issuer CRL or independently covered noncircular
+GOOD OCSP. Independent workload/build/custody/logging/worker-selection approval
+remains mandatory. These are gates, not requests for additional permitted
+unknowns.
+Signed NRAS verification is a library
 capability, not an operational token-acquisition path for this adapter. Neither
 this wiring nor the limited route profile supplies missing GPU proof or a waiver.
 

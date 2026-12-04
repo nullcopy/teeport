@@ -16,11 +16,44 @@ state, freshness, revocation and exact-key/challenge binding remain required.
 
 | Level | Recorded status | Evidence boundary |
 | --- | --- | --- |
-| Packageable engineering | NOT YET GRADED for an integrated production candidate | Requires runnable production wiring, stock-client setup, package/module and offline review; does not establish usable approved configuration |
+| Packageable engineering | PASS for the recorded offline package/build/local-lifecycle components | Revision-scoped aggregate below, not one current whole-flake execution or a usable model-route verdict |
 | Deployable-for-use limited-assurance MVP | NOT ESTABLISHED | No enabled usable approved route with complete validated public approval/verifier inputs and positive route-specific admission-eligibility evidence is recorded; packageability cannot satisfy this outcome |
-| Offline qualification | Partial, revision-scoped results below | Historical fixture passes remain scoped; the later fresh full SDK driver fails with 11/12 oracles passing; Rust/module passes and running Nix checks do not grade the current production candidate or establish independent-builder qualification |
+| Offline qualification | All planned offline engineering VM boundaries have recorded revision-scoped PASS results | Final two-target continuation and full SDK driver pass; historical failed commands stay failed; no fresh hardware, positive authenticated admission, independent-builder or live-performance qualification |
 | Live model/tool compliance | NOT RUN | No admitted three-/twenty-workflow model execution is recorded |
 | Deployed on a host | NOT PERFORMED | Package/example/VM results are not authorization or evidence of host deployment |
+
+### Frozen offline engineering aggregate
+
+The reporting base is `402b40d7e4a3d8735073af9aa87e9a30719327c5`.
+The following are separate executions of pinned component revisions, not a
+single current whole-flake check or independent-builder reproduction.
+
+| Boundary | Recorded PASS evidence | Exact scope |
+| --- | --- | --- |
+| Rust implementation/hardening | Full workspace tests, five actual-executable hardening regressions, Clippy and formatting under pinned Rust 1.88 | Component/source results; no authentic route authorization |
+| Production package, module and worker VM | [0b69e73 ledger](../../tests/nixos/evidence/0b69e73-qualification.json) | Package/module checks, ten ordinary library tests, two daemon privacy tests, worker-containment VM, inventory and notices pass; that original overall command remains failed/incomplete |
+| Native SDK build | [5f4faa9 ledger](../../tests/nixos/evidence/5f4faa9-continuation.json) | Genuine pinned NVAT 2.1.0 source build completed, not a substituted prebuilt SDK; build proof is distinct from evidence execution |
+| GPU transport and limited-route configuration | [41100a7 ledger](../../tests/nixos/evidence/41100a7-continuation.json) | Five native appraisals, descendant cleanup and actual GPU/schema shared-slot tests pass; configuration VM has two positive checks and thirteen mutation denials, not admission |
+| Enrolled GPU denial and full service lifecycle | [dfd1c88 ledger](../../tests/nixos/evidence/dfd1c88-continuation.json) | Both remaining fresh VMs pass; archived-signature partial appraisal/zero upstream connections and packaged shutdown/restart/privacy/reboot-floor behavior, detailed below |
+| Full stock SDK/daemon encrypted fixture | [133d6758 ledger](../../tests/opencode/daemon/evidence/full-133d6758.json) | Four fresh scenarios, twelve oracles, thirteen POSTs/GETs, six tool rounds, two titles, natural zero exits and zero privacy violations; synthetic admission |
+
+The native build output is
+`/nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0`;
+later continuations reuse that genuine build, not a prebuilt replacement.
+The `0b69e73` worker-IPC, manifest and example outputs were cached successes,
+not fresh reexecutions in that command. No notice/inventory pass implies legal
+clearance. All historical failed ledgers and diagnostic-only results retain
+their original scopes; later passes do not regrade them.
+
+Final independent source/evidence review of `402b40d` **passes, with no
+production defects found**. The entire `crates/` tree, `Cargo.*` and production
+Nix module/workers/IPC/package/public-config sources have zero changes from
+`0b69e73` through this base. The later changes are qualification fixtures and
+test/harness/documentation work. SDK execution/oracle files are unchanged from
+`133d6758`, and the actual fixture/worker executable hashes match its passing
+ledger. Final parent workspace tests, strict Clippy and formatting pass again
+under pinned Rust 1.88. This review/equivalence result is not an independent
+builder, a whole-flake-at-HEAD execution or approval of a usable model route.
 
 ### Actionable prerequisites for use
 
@@ -33,13 +66,21 @@ presume one exists. Before ready-for-use can be declared:
 | Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
 | Runtime inventory and verifier closure | Supply inline runtime data, schema and direct admission/collateral pins, complete official images and both Intel/replay five-pin manifests; check actual private invocation identity, not merely installed hashes |
 | Independent workload/custody approvals | Supply substantive review of build correspondence, shared-key recipients/release policy, plaintext/log export and finite worker selection, plus actual policy artifacts; the [GLM dossier](glm-enrollment.md) identifies bounded missing inputs, not a new attachment-proof demand |
-| Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state semantics and matching reference/revocation/verifier material; local v2 also needs a reviewed complete-state protocol revision, not just a mapping approval; unresolved findings are not waived as routing uncertainty |
-| Usable route evidence | Independently establish that required admission checks can pass for that actual route/configuration; readiness, schema parsing and synthetic proof injection are insufficient |
+| Complete positive LocalNvat software path | Current appraisal v2 rejects CC-On/DevTools-off passes and `gpu_requirements_established:true`, so accepted findings cannot construct `VerifiedGpu`. Implement a separately reviewed complete protocol with approved official mapping and authentic positive/negative fixtures; approvals or enrollment files alone cannot fix this software gate |
+| NVIDIA state semantics | Establish the exact GB110/595.91.07/97.10.64.00.0C/opaque-v1 implication: signed SPT plus every accepted production-RIM alternative excludes both CC-off and DevTools-on; see the [bounded semantic request](glm-enrollment.md#gpu-state-candidates-and-precise-semantic-gap) |
+| Shared responder revocation proof | Four target pairs share one unresolved responder-status proof. Supply one applicable complete Provisioner-issued CRL covering that responder or independently covered noncircular GOOD OCSP; see the [bounded revocation request](glm-enrollment.md#bounded-revocation-request) |
+| Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle and authentic applicable reference/revocation/verifier material; archived partial appraisals and controlled clocks do not supply fresh complete admission evidence |
+| Positive exact-pinned actual enrollment | Independently establish a positive authenticated path for the actual approved route/configuration, including fresh CPU/GPU evidence, exact key/nonce binding and trusted time; readiness, schema parsing, archived partial findings and synthetic proof injection are insufficient |
 
 See the [ready-for-use runbook](../design/operations.md#ready-for-use-prerequisites)
-for the input contract. No new candidate-level implementation or use-readiness
-verdict is inferred here. Missing inputs prevent deployable-for-use while
-independent engineering continues; unrun paid workflows prevent live compliance.
+for the input contract. The offline engineering passes do not establish
+use-readiness. Missing software capability and approval/collateral inputs prevent
+deployable-for-use; unrun paid workflows separately prevent live compliance.
+The four remaining use gates are the complete-protocol software change,
+external exact state semantics/shared responder proof, independent build/source/
+logging/shared-key/finite-worker-boundary approval, and positive exact-pinned
+actual enrollment with fresh evidence. None asks the user to accept another
+unknown, and an always-denying configuration cannot satisfy use-readiness.
 
 The [runtime inventory](../design/operations.md#runtime-inventory) and
 [GPU trust/evidence inputs](../design/operations.md#gpu-trust-and-evidence-inputs)
@@ -75,8 +116,8 @@ collects component work; it does not inherit full qualification by aggregation.
 The interface below includes the raw-report bridge and `2084a55` token-budget
 contract collected at `69ba37c`, plus resource/cleanup/hardening changes
 integrated through `0b69e73`. `dc096b0` also collects the failed full SDK ledger
-and `f97d011` shutdown diagnostics. Historical executed results do not grade
-these later additions.
+and `f97d011` shutdown diagnostics. The later exact-revision passes in the frozen
+aggregate grade their stated engineering boundaries, not a usable route.
 
 - The daemon/CLI and actual test-only encrypted socket backend are implemented.
   Actual SDK-to-daemon encrypted integration is not established by the stock
@@ -85,8 +126,8 @@ these later additions.
   `admission_config` and `intel_collateral` pins. Full CPU/replay verification
   executes in the isolated network-denied admission worker. Both Intel/replay
   claim mappings require closed five-pin manifests and actual invocation/
-  collateral identity matching. Deployment containment/VM qualification remains
-  incomplete.
+  collateral identity matching. Recorded worker/service VMs qualify their
+  controlled containment/lifecycle boundaries, not authentic positive admission.
 - Policy `quote_framing` explicitly selects `exact` or `venice-zero70-v1`;
   strict canonical inner verification and distinct envelope/quote digests are
   retained. Framing implementation is not authentic route approval.
@@ -110,8 +151,8 @@ these later additions.
   ceilings. Encoded system/transcript bytes plus exactly 256 framing tokens
   and the full requested/default output reservation are checked at request,
   protected-transcript sealing and dispatch boundaries. Strict rejects the new
-  field unchanged. Implementation is not pinned-Rust/Nix VM requalification or
-  actual model approval; see the [token contract](../design/attestation-policy.md#route-token-limits).
+  field unchanged. Pinned-Rust and limited configuration-VM results are recorded
+  separately, not model approval; see the [token contract](../design/attestation-policy.md#route-token-limits).
 
 Candidate-specific packaging, containment, provider-shape compatibility and
 usable real approval inputs must be reconciled before any ready-for-use verdict.
@@ -127,15 +168,16 @@ usable real approval inputs must be reconciled before any ready-for-use verdict.
   Runner and GPU SocketClient share the actual helper slot; exact framed
   supervisor confirmation plus EOF permits release after confirmed cleanup.
   Reserved exit 125 or other uncertain cleanup quarantines capacity. This
-  includes `10cff8b`/`5326316` and subsequent C/Rust integration, not a new
-  marker end-to-end VM grade.
+  includes `10cff8b`/`5326316` and subsequent C/Rust integration. The `41100a7`
+  transport VM separately passes native exchanges, descendant cleanup and
+  actual shared-slot checks without authenticating GPU state or freshness.
 - The four Rust executable images (`teeport`, schema worker, attestation worker
   and admission worker) harden themselves after exec and before input. The
   `28576e1`/`f4ef146` hardening collected at `0b69e73` checks non-dumpability
   and zero soft/hard core limits, failing closed if protection cannot be
   established. Five actual-executable regressions, the full pinned-Rust-1.88
-  workspace tests, warnings-denied Clippy and formatting pass. These completed
-  Rust results are not the still-running hardening Nix/VM series.
+  workspace tests, warnings-denied Clippy and formatting pass. Later package/
+  worker/service VM results retain their own exact-revision ledgers.
 
 ### SDK integration execution status
 
@@ -149,8 +191,10 @@ usable real approval inputs must be reconciled before any ready-for-use verdict.
 | Separate expression-based actual-daemon fixture VM | PASS, retained at `f30b95e` in the actual-daemon ledger | Four scenarios through actual SDK/service/runtime and immutable schema helper; synthetic admission and root-initialized guest clock, not authentic attestation |
 | Restored named `opencode-daemon` check | FAIL on `cfc4266`; invalid-protected cause unclassified | Happy path and two hostile scenarios pass; invalid-protected client and both oracles fail; private capture is inaccessible and that scenario's inference/release counts are unknown |
 | One targeted invalid-protected diagnostic | PASS, retained by `893f4c2` | Same immutable named driver/fixture, SDK and workers with a test-script override; one native request, one encrypted POST, one evidence GET, zero releases; not a full-check pass, reproduction or regrade of the named failure |
-| Fresh full four-scenario named-driver execution | FAIL at `c20e069`, retained by `89d87b6` | Happy SDK process times out at its unchanged 160-second limit after persisted completion; five happy content/artifact oracles and six hostile oracles pass, execution/wiring fails: 11/12 overall, not a passing check |
+| Earlier fresh full four-scenario named-driver execution | FAIL at `c20e069`, retained by `89d87b6` | Happy SDK process times out at its unchanged 160-second limit after persisted completion; five happy content/artifact oracles and six hostile oracles pass, execution/wiring fails: 11/12 overall, not a passing check |
 | Shutdown lifecycle diagnostics | Diagnostics only at `f97d011` | Fixed before/after persistence/close and process-exit checkpoints plus source/unit triage; no qualifying VM execution, timeout extension, model retry or acceptance change |
+| Happy-only lifecycle diagnostic | PASS at `55f4c9b`, [retained separately](../../tests/opencode/daemon/evidence/happy-diagnostic-55f4c9b.json) | Six happy oracles and natural SDK/fixture zero exits; not four-scenario qualification or a timeout/load-cause explanation |
+| Integrated full four-scenario named driver | PASS at `133d6758`, [exact ledger](../../tests/opencode/daemon/evidence/full-133d6758.json) | Its own fixture/workers, all twelve original oracles, natural SDK/fixture zero exits and zero privacy violations; original script executed directly, named Nix check output not realized |
 
 The decoder is bundled under the same ten-second budget, not given a longer
 deadline to hide the failed cold import. The retained result at
@@ -176,7 +220,7 @@ barrier or retry. It neither qualifies the full named check nor explains the
 original failure. All of these are controlled synthetic-admission executions,
 not fresh CPU/GPU attestation, a usable approved route or live model compliance.
 
-The [fresh full-run ledger](../../tests/opencode/daemon/evidence/full-c20e069.json)
+The [earlier full-run ledger](../../tests/opencode/daemon/evidence/full-c20e069.json)
 records one exact pinned named-driver execution with fresh disks and the
 original script/assertions executed verbatim. A read-only host observer exports
 captures before assertions; no cached check result is substituted and no named
@@ -197,6 +241,26 @@ targeted invalid-protected pass or the historical expression-based pass.
 The five-run native-audit/codec ledger remains a separate immutable execution,
 not extra stages in this later four-scenario run.
 
+The final recorded full execution at `133d6758` uses that integrated source's
+**own** immutable fixture and workers, with no older diagnostic artifact or
+guest overlay substituted. The fixture was already available as its pinned
+output; workers/driver were built for this preparation. A fresh VM executes the
+original named-driver script/assertions verbatim with a read-only capture
+observer. All twelve oracles pass. Totals are thirteen native requests,
+thirteen encrypted POSTs and thirteen evidence GETs, six real tool rounds,
+two committed titles and two successful shell verifiers. Each hostile scenario
+has one POST/GET and zero text/tool releases. All four SDK/fixture process pairs
+exit naturally with status zero; SDK close, main return and process exit are
+observed. Privacy violations and pending native-header/capture reads are zero.
+Those counts do not measure internal SDK ownership or prove general quiescence.
+
+This is a full passing **direct named-driver execution**, not realization of
+the named Nix check output or a new native-audit/codec series. It uses private
+synthetic admission and a test-owned kernel-clock condition, not fresh hardware
+or positive authenticated route admission. All earlier full failures remain
+failed and unclassified; targeted passes remain targeted. No prior-load,
+`sdk.close` or live-performance causation is inferred.
+
 ### Native GPU appraisal checkpoint
 
 The scoped result at
@@ -209,14 +273,18 @@ records:
   policy/RIM checks pass. Generated CRL controls use compile-time test roots;
   they do not authenticate missing NVIDIA production collateral.
 - Genuine collateral authenticates six of ten required certificate pairs.
-  Four device-intermediate pairs lack independent delegated-responder
-  revocation proof. A self-signed UNKNOWN response is circular, not clearance.
+  Four device-intermediate pairs share one missing delegated-responder-status
+  proof. UNKNOWN signed by that same responder is circular, not clearance;
+  the responder certificate is **not self-signed**. The
+  [bounded request](glm-enrollment.md#bounded-revocation-request) identifies the
+  issuer/responder and the independent coverage needed.
   The real SDK path therefore still denies.
 - Full GPU measurement/security-state appraisal and an independently approved
   CC-On/DevTools-off mapping remain unestablished. At this checkpoint the 16
   broker tests/five compile-fail tests do not replace six unrun real-worker/
-  healthy-clock cases. The implemented raw-report bridge does not qualify the
-  current integrated package/VM candidate or overcome the v2 completion rejection.
+  healthy-clock cases. These counts describe that historical execution, not the
+  later transport/enrolled-denial VM results. Neither scope overcomes the v2
+  completion rejection.
 
 No complete GPU handle, usable route or live workflow pass follows from these
 component results.
@@ -230,13 +298,19 @@ revision and authentic fixtures remain required, separately from the four
 delegated-responder coverage gaps and mandatory independent workload/custody
 approval. No additional permitted unknown is introduced.
 
-The enrolled-GPU VM's `clockEpoch` is selected inside the archived report
-certificate-validity intersection. Root-only `healthy_clock.c` sets that
-historical disposable guest kernel clock; this is not current NTP or fresh
-hardware evidence. Its intended scope is archived authentic-signature partial
-appraisal/typed denial and production-selector denial with zero upstream
-connections. **No execution result is recorded for the current candidate**;
-the fixture design is not proof of those outcomes.
+The fresh enrolled-GPU VM at `dfd1c88` **passes both** real-native and production-
+selector tests. Archived authentic report signatures pass before incomplete
+findings yield typed `RequiredClaimMissing`; the production selector also denies
+and an actual TCP listener receives zero upstream connections. Worker units
+are inactive after each test, the socket remains, and the daemon/listener is
+absent. No complete `VerifiedGpu` or positive admission follows.
+
+Its root-only `healthy_clock.c` sets `clockEpoch=1646096400`
+(`2022-03-01T01:00:00Z`) inside the archived certificate-validity intersection,
+with the explicit fixture margin. This is a controlled historical guest kernel
+clock, not current NTP, authentic freshness or new hardware evidence.
+The [exact two-target ledger](../../tests/nixos/evidence/dfd1c88-continuation.json)
+records these outcomes separately from the failed earlier clock/setup attempts.
 
 ### Packaging and environment scope
 
@@ -261,21 +335,45 @@ Clippy, Python and pkg-config) and optional `qualification` tooling (additionall
 cargo-audit, nixfmt, QEMU, jq and curl). Tool availability does not grade the
 final Nix candidate, GPU VM or restored SDK named check.
 
-| Current checkpoint | Recorded result | Boundary |
+| Historical attempt/regression | Recorded result | Boundary |
 | --- | --- | --- |
 | Qualification attempts at `6cdd3e0` and `e86e0dc` | Both FAIL during Nix derivation/string-context handling, before VM execution | Preserve both failures; neither is a GPU/service VM result |
 | Ordinary production package/check set | Eight of ten PASS | Package/check results, not VM qualification or a complete set pass |
 | `24cffe4` deployment-module regression | PASS, actually executed | Buildable derivation-context regression; worker-ipc/examples were cached, not reexecuted |
-| Fresh hardening Nix series at `0b69e73` | RUNNING at this checkpoint; NOT GRADED | No package/worker/service/GPU VM outcome is inferred from a launch or from earlier Rust/package passes |
+| Original hardening command at `0b69e73` | FAIL/incomplete overall; package/module/worker/inventory/notices PASS | Command hit 1800 seconds during native compilation and the GPU harness lacked a feature; cached outputs and unrun targets are identified in its ledger, not promoted to passes |
+| `5f4faa9` continuation | FAIL overall; genuine pinned native SDK build completed | GPU/transport driver builds failed before VM; service property assertion and limited-fixture schema failed in executed VMs; [exact ledger](../../tests/nixos/evidence/5f4faa9-continuation.json) retained |
+| `41100a7` continuation | FAIL overall; transport and limited-config VMs PASS | Enrolled-GPU clock setup failed before Rust tests; service shutdown assertion failed; [exact ledger](../../tests/nixos/evidence/41100a7-continuation.json) retained |
+| `871bab0` continuation | Both requested targets FAIL | Enrolled-GPU template query failed before tests; service client passed but reboot reconnection failed before durable post-reboot assertions; [exact ledger](../../tests/nixos/evidence/871bab0-continuation.json) retained |
 
 The executed module regression's exact derivation is
 `/nix/store/43hhymcbq1j0ygh94vdjfkdifsj5l0x2-teeport-deployment-module.drv`,
 with output
 `/nix/store/xyyqrbappjf5040pqaljn89r0lnz8avc-teeport-deployment-module`.
-That execution and the committed context corrections do not erase the two
-earlier pre-VM failures or grade the fresh hardening series. No current
-full-flake, integrated production-candidate, usable-route, host-deployment or
-live-inference success is claimed.
+That execution and later passes do not erase the earlier pre-VM or executed-VM
+failures. Their exact outputs and failure stages remain in the linked ledgers.
+
+The final two-target continuation at `dfd1c88` executes **fresh** enrolled-GPU
+and packaged-service VMs; both pass. It does not rerun or subsume the earlier
+transport/selected-route passes. The service test holds an authenticated
+incomplete request pending before stop and permits only exact fixed 408
+`request_timeout` or empty closure, plus process absence, within the original
+absolute eleven-second oracle. The observed result is **empty EOF, zero bytes,
+PID gone**; the fixed-408 branch is not observed and exact elapsed seconds are
+not retained. No deadline was extended.
+
+The same service VM passes auth/origin/loopback, malformed helper suppression,
+aggregate limits, secret-sentinel and non-dumpability/core checks; restart,
+readiness, SIGABRT restart and piped-core exclusion also pass. It executes an
+actual guest reboot, reconnects successfully, compares exact durable policy-floor
+bytes and denies post-reboot policy rollback with no listener. These are
+complete recorded local-lifecycle passes, not a universally denying deployment
+being labeled tool-usable. The real native SDK build and archived-GPU denial
+are distinct from fresh hardware/full-state proof.
+
+All planned offline engineering VM boundaries now have their stated passing
+executions in the aggregate. No single current whole-flake check,
+independent-builder reproduction, usable-route approval, host deployment,
+paid workflow or live-performance success is claimed.
 
 ## Offline lifetime and slice boundary
 
@@ -315,8 +413,9 @@ canaries. This is contained synthetic orchestration, not daemon qualification.
 This historic slice result is not a qualified positive route or completion of
 G2-L. It does not qualify production proof assembly, request/credential and
 policy/revocation coordination, actual HTTP EOF, resource ownership/cancellation
-or dispatch/release. Later service implementation is recorded separately above;
-those boundaries still need exact-candidate integrated qualification.
+or dispatch/release. Later controlled service/SDK qualification is recorded
+separately above; authentic positive proof assembly and exact-pinned route
+admission remain unestablished.
 The strict-profile authentic CPU–GPU attachment and serving-path evidence tracked in
 [issue 7](https://github.com/nullcopy/teeport/issues/7), complete GPU appraisal
 and independently approved workload/custody inputs remain unresolved. Limited
