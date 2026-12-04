@@ -32,6 +32,7 @@ qualification.
 - [Integrated serial profile](decisions/0004-integrated-serial-profile.md)
 - [Bounded schema evaluation](decisions/0005-bounded-schema-evaluation.md)
 - [Limited-assurance operating contract](decisions/0006-limited-assurance-operating-contract.md)
+- [Limited observed-key-use horizon](decisions/0007-observed-key-use-horizon.md)
 
 ## Reading a security result
 

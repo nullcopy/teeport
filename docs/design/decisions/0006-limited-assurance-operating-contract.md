@@ -64,7 +64,7 @@ a separate explicit decision, not expansion of this profile.
 
 The required `workload` property combines independently reviewed local approval
 with matching authenticated CPU/boot measurements. Approval records pin source,
-OS/compose/container images, key-provider/release design, custody lifetime and
+OS/compose/container images, key-provider/release design, the selected use bound and
 KMS roots actually used as local trust anchors. An unknown complete-runtime
 KMS path does not require an invented root or root-authentication claim.
 Their exact bytes, provenance and policy references
@@ -124,6 +124,13 @@ may be zero for a gateway. The limited route's separate
 count. Authenticating a zero-GPU gateway does not authenticate its declared
 serving GPUs or waive their real evidence; their attachment to the gateway
 remains unknown under the accepted operator assumption.
+
+The limited custody artifact is `teeport.key-custody-profile.v2` with
+`maximum_observed_key_use_seconds`, explicitly bounding local post-observation
+authorization, not remote issuance/age/rotation or forward secrecy.
+[Decision 0007](0007-observed-key-use-horizon.md) preserves the separate strict
+`maximum_key_lifetime_seconds` semantics and required independent source/custody
+review. Requoting an old key does not make it cryptographically new.
 
 Profile changes require a new reviewed policy epoch/digest and invalidate
 admission. Diagnostics, qualification records and startup summaries identify

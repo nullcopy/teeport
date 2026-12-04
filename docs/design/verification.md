@@ -166,6 +166,16 @@ within its fixed lease must not fail solely because the initial dispatch window
 has elapsed. Test same-epoch/different-digest policy substitution separately
 from decreasing-epoch rollback, including missing or unreadable floor records.
 
+For limited `teeport.key-custody-profile.v2`, verify
+`maximum_observed_key_use_seconds` covers the entire chosen lease from the
+fresh challenge's conservative trusted acquisition context. Test exact expiry,
+overflow, unhealthy time, earlier authenticated key/artifact expiry and known
+revocation. Same-key fresh requotes can support a new local authorization but
+cannot extend an in-flight lease or be reported as issuance/rotation. Old
+cached quotes cannot satisfy new challenges. Reject old field names in the new
+schema; strict rejects the limited artifact and cannot satisfy a genuine remote
+key-validity requirement with a local quote timestamp.
+
 ### V04 — Required GPU evidence
 
 Test valid signed NVIDIA/verifier results plus wrong signer, invalid signature,

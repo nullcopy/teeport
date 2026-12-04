@@ -258,7 +258,9 @@ keyed digest of the secret, never a logged or persisted identifier, plus
 route/model, protocol, policy generation, encryption-key and evidence identity.
 Partitioning must isolate account switches and simultaneous accounts; bound all
 partitions together. Cached acquisition expiration is the minimum of configured
-TTL, evidence and collateral expiry, policy deadline and key lifetime. The
+TTL, evidence/collateral expiry, policy deadline, actual required key validity
+and the limited profile's explicitly local observed-use horizon. A local quote
+timestamp is not a remote key-issuance timestamp. The
 initial profile issues a fresh challenge per request and does not reuse admission
 across requests. A separate fixed in-flight lease governs an already dispatched
 generation; the

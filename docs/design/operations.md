@@ -30,6 +30,15 @@ unknowns without secrets. An operator-trusted route cannot be labeled a verified
 complete serving path. Profile changes require a reviewed policy epoch and
 restart; verification errors cannot select a weaker profile automatically.
 
+Limited custody policy uses `teeport.key-custody-profile.v2` with
+`maximum_observed_key_use_seconds`: a local authorization-use horizon, not a
+remote key-age or rotation guarantee. The entire chosen lease must fit that
+horizon from its fresh acquisition context and all other required validity
+bounds. Do not relabel the legacy strict `maximum_key_lifetime_seconds`, infer
+new issuance from a requote, or use a cache hit to refresh an old observation.
+The [versioned key-use contract](decisions/0007-observed-key-use-horizon.md)
+defines exact schema, timing and claims.
+
 Package builds, controlled VM tests and stock-client setup do not need complete
 serving-route proof or live inference. Report packageable engineering,
 deployable-for-use limited-assurance MVP, offline qualification, live compliance

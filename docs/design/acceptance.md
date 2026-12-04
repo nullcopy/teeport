@@ -109,7 +109,7 @@ are offline compatibility evidence, not live model compliance.
 | ATT-02 | V03 | Fresh challenge/exact used key binding and substitution tests (O/R); fresh binding in route gate (L) | SEC |
 | ATT-03 | V03 | Versioned independent immutable workload/source/custody approval and authenticated measured-value matching; mismatch/missing approval denial; limited complete-runtime enforcement remains visibly unknown, not cryptographically verified (R/O) | SEC |
 | ATT-04 | V02, V03, V04 | Dispatch-level zero-send counters for each required failure; bypass audit (O/R) | SEC |
-| ATT-05 | V03, V10 | Freshness/collateral/policy/key/model/credential cache invalidation (O) | SEC |
+| ATT-05 | V03, V10 | Freshness/collateral/policy/key/model/credential cache invalidation; limited local-horizon whole-lease bounds and no key-age/rotation inference from same-key requotes; strict validity remains independently required (O/R) | SEC |
 | ATT-06 | V04 | Authentic GPU corpus in both profiles; strict relationship positives/denials retained, limited unknown classification with no GPU/state bypass (O/R); current profile-required evidence (L) | SEC |
 | ATT-07 | V01, V03, V04 | Named-profile scope register; strict required-unknown denial and limited explicit two-property concession/no false verified claims (R/O); actual admitted scope (L) | SEC |
 | ATT-08 | V03, V13 | Approved configuration plus at least one genuinely admitted functional route (R/O/L) | SEC |

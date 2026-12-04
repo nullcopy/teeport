@@ -64,6 +64,8 @@ It protects supported fields from passive inspection, but does not authenticate
 the complete request, reply recipient, or response origin. Hardware attestation
 does not repair these protocol limitations. Model/routing metadata, traffic
 sizes, and timing remain visible.
+Fresh key-binding quotes do not establish remote key issuance, age, rotation
+or forward secrecy; limited-policy key-use horizons restrict local authorization.
 
 **Teeport never retries inference.** Stock OpenCode may automatically reexecute
 requests or continuations and incur duplicate cost or repeated activity.

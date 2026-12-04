@@ -395,7 +395,7 @@ and `key-custody-profile` inventory kinds respectively.
 | Artifact | `legacy-confidential-v1` | `legacy-operator-trusted-route-v1` |
 | --- | --- | --- |
 | Measurement | Existing `teeport.measurement.v1`, including required authenticated GPU-binding method and approved KMS-root references | `teeport.measurement.cpu-replay.v1`, exact fields below; no invented GPU-binding method or KMS-root reference |
-| Key custody | Existing `teeport.key-custody.v1`; all required references and actual channel/custody checks retained | Mandatory independently reviewed `teeport.key-custody-review.v1` below, or the existing stricter record with genuine references; never omit custody approval |
+| Key custody | Existing `teeport.key-custody.v1`; all required references, lifetime semantics and actual channel/custody checks retained | Mandatory independently reviewed `teeport.key-custody-profile.v2` below with explicit local observation-use horizon, or the existing stricter record with genuine required evidence; never omit custody approval |
 | Authenticated serving path | Mandatory non-null `serving_path_profile_sha256` resolving to `teeport.serving-path.v1` with genuine required records | `serving_path_profile_sha256` may be omitted or null, both meaning authenticated complete-route/attachment proof is unknown; a supplied digest must resolve and be genuine, not a placeholder or proof by implication |
 
 Absence of the serving-path profile does not omit declared-decryptor review.
@@ -451,13 +451,13 @@ Do not silently reinterpret a legacy CPU-policy count as a complete serving
 topology. Diagnostics distinguish local quoted GPU count, declared serving
 count and actual authenticated device findings.
 
-The limited custody-review artifact has exactly these required fields:
+The limited custody artifact has exactly these required fields:
 
 | Field | Validation |
 | --- | --- |
-| `schema`, `id` | Exactly `teeport.key-custody-review.v1`; bounded identifier |
-| `custody_review_sha256` | Nonzero digest resolving to an `approval` artifact containing an independent review of the pinned workload/key-provider source, declared release/no-export design, lifetime assumptions and unproven complete-runtime enforcement |
-| `maximum_key_lifetime_seconds` | Integer 1–3600; local admission/lease cannot exceed the approved bound |
+| `schema`, `id` | Exactly `teeport.key-custody-profile.v2`; bounded identifier |
+| `custody_review_sha256` | Nonzero digest resolving to an `approval` artifact containing an independent review of the pinned workload/key-provider source, declared release/no-export design, local use horizon and unproven complete-runtime enforcement |
+| `maximum_observed_key_use_seconds` | Integer 1–3600; each local authorization's entire chosen lease must fit the horizon anchored to its fresh challenge's trusted acquisition start; not remote key issuance/age/rotation or forward secrecy |
 | `allowed_kms_roots` | Unique array of real reviewed `trust-bundle` digests, at most 256; may be empty if no KMS-root-authenticated runtime-path claim is made or used to satisfy an admission check |
 
 This review artifact does not require a fabricated TLS-custody, protected-channel
@@ -468,6 +468,12 @@ CPU/GPU evidence or key binding. The selected v2 legacy binding still requires
 its actual attested TLS/key-custody checks and cannot use the review-only record
 as their substitute; without the stricter record and required channel evidence,
 that route denies. Strict rejects the review-only schema.
+
+[Decision 0007](decisions/0007-observed-key-use-horizon.md) defines the exact
+local deadline and evidence limits. A fresh quote for the same long-lived key
+does not make the key cryptographically new. The new schema rejects
+`maximum_key_lifetime_seconds`; strict retains that field's existing semantics,
+without substituting a local quote timestamp for required remote validity.
 
 Profile dispatch and nested-reference validation must use the schema discriminator
 before decoding its closed fields. Require the limited route's two explicit
@@ -531,9 +537,11 @@ There are three distinct lifetimes:
    encryption-key validity bound and policy expiry must cover the **entire**
    chosen budget, including uncertainty. Otherwise deny `admission_expired`
    before sending; do not silently shorten the requested budget or refresh a
-   binding mid-generation. A key without an explicit signed expiry is bounded
-   by its reviewed custody/profile lifetime and the policy/lease, not assumed
-   indefinitely valid.
+    binding mid-generation. Limited `teeport.key-custody-profile.v2` supplies a
+    local observed-use horizon, not an invented remote key expiry or issuance
+    time. A genuinely required strict remote-validity condition still needs
+    its own authenticated or independently source-reviewed enforceable basis;
+    uncertainty cannot pass as a local quote-age calculation.
 
 At dispatch atomically check unused state, exact credential partition/model/
 protocol/key, current policy and revocation generation, healthy time, dispatch
