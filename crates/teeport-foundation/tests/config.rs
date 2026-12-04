@@ -45,6 +45,40 @@ fn minimal_configuration_has_finite_defaults_and_no_routes() {
 }
 
 #[test]
+fn gpu_package_records_are_closed_public_inputs_without_credentials_or_request_overrides() {
+    let path = "/nix/store/00000000000000000000000000000000-fixture/artifact";
+    let artifact = format!("{{path=\"{path}\",sha256=\"{}\"}}", "1".repeat(64));
+    let header=format!("[runtime]\nschema_version=1\nartifacts=[]\nschema_launcher={artifact}\nschema_worker={artifact}\n");
+    let package=format!("[[runtime.gpu_helpers]]\nenrollment={artifact}\nlauncher={artifact}\nworker={artifact}\nconfiguration={artifact}\nworker_socket=\"/run/teeport-workers/nvidia.sock\"\n");
+    assert!(parse_suffix(&header)
+        .unwrap()
+        .runtime
+        .unwrap()
+        .gpu_helpers
+        .is_empty());
+    assert_eq!(
+        parse_suffix(&format!("{header}{package}"))
+            .unwrap()
+            .runtime
+            .unwrap()
+            .gpu_helpers
+            .len(),
+        1
+    );
+    for extra in [
+        "credential=\"TEEPORT_SYNTHETIC_SECRET_SENTINEL\"",
+        "evidence_url=\"https://untrusted.invalid/\"",
+        "allow_missing_gpu_state=true",
+        "request_bytes=999999999",
+        "timeout_seconds=999999999",
+    ] {
+        let error = parse_suffix(&format!("{header}{package}{extra}")).unwrap_err();
+        assert_eq!(error, ConfigError::Syntax);
+        assert!(!error.to_string().contains("SENTINEL"));
+    }
+}
+
+#[test]
 fn every_documented_limit_matches_its_default_and_rejects_zero_except_queue() {
     let fixture = include_str!("fixtures/default-limits.toml");
     let limits: Limits = toml::from_str(fixture).unwrap();

@@ -165,6 +165,22 @@ impl OfflineCpuVerifier {
         {
             return Err(Error::FormatUnsupported);
         }
+        if let dcap_qvl::quote::AuthData::V4(auth) = &decoded.auth_data {
+            let pck = &auth.qe_report_data.certification_data.body.data;
+            // Certification type 5 is PEM, optionally terminated by one C NUL.
+            // Outer framing never permits additional zeros inside nested fields.
+            let pem = pck.strip_suffix(&[0]).unwrap_or(pck);
+            let end = pem
+                .strip_suffix(b"\r\n")
+                .or_else(|| pem.strip_suffix(b"\n"))
+                .unwrap_or(pem);
+            if pem.contains(&0)
+                || !pem.starts_with(b"-----BEGIN CERTIFICATE-----")
+                || !end.ends_with(b"-----END CERTIFICATE-----")
+            {
+                return Err(Error::QuoteInvalid);
+            }
+        }
         let claims = QuoteVerifier::new_prod()
             .with_config::<dcap_qvl::configs::RingConfig>()
             .verify_with_policy(
@@ -299,6 +315,20 @@ pub(crate) mod tests {
         truncated.extend_from_slice(&[0; 70]);
         assert!(verifier
             .verify_framed(&truncated, QuoteFraming::VeniceZero70V1, NOW, NOW)
+            .is_err());
+        let mut fully_nested = Quote::parse(QUOTE).unwrap();
+        if let dcap_qvl::quote::AuthData::V4(auth) = &mut fully_nested.auth_data {
+            auth.qe_report_data.certification_data.body.data.push(0);
+        } else {
+            unreachable!();
+        }
+        let fully_nested = fully_nested.encode();
+        assert_eq!(Quote::parse(&fully_nested).unwrap().encode(), fully_nested);
+        assert!(verifier.verify(&fully_nested, NOW, NOW).is_err());
+        let mut framed_nested = fully_nested;
+        framed_nested.extend_from_slice(&[0; 70]);
+        assert!(verifier
+            .verify_framed(&framed_nested, QuoteFraming::VeniceZero70V1, NOW, NOW)
             .is_err());
     }
 

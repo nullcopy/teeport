@@ -137,7 +137,7 @@ pub(crate) struct Verifier {
     pub(crate) id: Identifier,
     pub(crate) kind: VerifierKind,
     pub(crate) artifact_sha256: PolicyDigest,
-    format_version: Identifier,
+    pub(crate) format_version: Identifier,
     pub(crate) trust_bundle_sha256: PolicyDigest,
     pub(crate) claim_mapping_sha256: PolicyDigest,
     network_ids: Vec<Identifier>,
@@ -331,6 +331,13 @@ impl Document {
             n.validate()?;
         }
         for v in &self.verifier_profiles {
+            if v.format_version.as_str() == "nvat-local-v2"
+                && (v.kind != VerifierKind::NvidiaHelper
+                    || !v.network_ids.is_empty()
+                    || v.ipc_version.as_ref().map(Identifier::as_str) != Some("appraisal-v2"))
+            {
+                return Err(Error::Invalid);
+            }
             let _ = &v.format_version;
             unique(&v.network_ids, false)?;
             let helper = v.kind != VerifierKind::IntelLocal;

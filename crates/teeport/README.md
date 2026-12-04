@@ -18,6 +18,8 @@ The optional closed `[runtime]` table contains:
 - `admission_launcher`, `admission_worker`, `admission_config`: immutable
   `{path, sha256}` records for the isolated full-boot verifier.
 - `intel_collateral`: immutable public collateral input, required for routes.
+- `gpu_helpers`: immutable local NVIDIA enrollment/package/socket records.
+  See `GPU-WIRING.md` for the exact policy and deployment contract.
 
 Artifacts are root-owned immutable Nix-store files, hashed over exact bytes.
 The running immutable service executable must match the selected in-process
@@ -38,11 +40,13 @@ exists.
 ## Evidence and assurance
 
 The per-request Venice evidence envelope contains exact `model`, `nonce`,
-`signing_key`/`signing_public_key`, `intel_quote` (hex/base64), `event_log`,
-`vm_config`, DCAP `collateral` object and signed inner NRAS `gpu_tokens`.
-`nvidia_payload` may carry the token array as a JSON string. Boot fields and
-collateral may instead be under `attestation`; ambiguous copies reject.
-Provider booleans cannot authorize inference.
+`signing_public_key`, `intel_quote` (hex), nested boot inputs under
+`attestation.evidence`, and the raw NVIDIA report JSON string `nvidia_payload`.
+Supported duplicate aliases must agree. Venice supplies no Intel collateral;
+the immutable provisioned bundle is mandatory and provider overrides reject.
+Provider booleans and custody/source annotations cannot authorize inference.
+The signed NRAS verifier remains separate in the attestation library. The Venice
+adapter does not invent token fields or fall back after local failure.
 
 The production-root DCAP verifier authenticates collateral/quote, strict
 UpToDate/non-debug state and full fresh challenge/exact-key REPORTDATA binding.
@@ -121,11 +125,11 @@ CPU and boot verification use the same canonical quote.
 The provider parser accepts nested `attestation.evidence` boot inputs and checks
 duplicate aliases for consistency. Provisioned collateral supplies the public
 bundle absent from the provider envelope; signatures, CRLs, validity and exact
-manifest pins are still mandatory. Raw `nvidia_payload.evidence_list` reports are
-parsed as raw reports, not invented signed NRAS tokens. Without an authenticated
-raw-report appraisal bridge, they return `verification_unavailable` and cannot
-authorize inference. No positive production route or workload/custody approval
-is enrolled by these parsers.
+manifest pins are still mandatory. Raw `nvidia_payload.evidence_list` reports go
+through the policy-selected enrolled local appraiser, not invented signed NRAS
+tokens. Only complete authenticated findings can create a GPU proof. Missing
+responder revocation or authoritative CC/DevTools mapping denies before inference.
+No positive production route or workload/custody approval is enrolled here.
 
 Limited routes require `serving_devices: {"gpu_count": 1..256}` in policy.
 That declared serving count, not the CPU VM's local count, drives GPU appraisal.

@@ -8,7 +8,7 @@ publish = false
 
 [features]
 default = []
-measured-boot = ["dep:cc-eventlog", "dep:dstack-attest", "dep:dstack-mr", "dep:dstack-types", "dep:dstack-verifier", "dep:ez-hash", "dep:tempfile", "dep:tokio", "dep:rustix", "dep:teeport-helper", "dep:teeport-foundation"]
+measured-boot = ["dep:cc-eventlog", "dep:dstack-attest", "dep:dstack-mr", "dep:dstack-types", "dep:dstack-verifier", "dep:ez-hash", "dep:tempfile", "dep:tokio", "dep:rustix", "dep:teeport-helper"]
 
 [[bin]]
 name = "teeport-attestation-worker"
@@ -42,7 +42,9 @@ tempfile = { version = "=3.23.0", optional = true }
 tokio = { version = "=1.53.3", features = ["rt", "macros"], optional = true }
 rustix = { version = "=1.1.6", default-features = false, features = ["std", "stdio"], optional = true }
 teeport-helper = { path = "../teeport-helper", optional = true }
-teeport-foundation = { path = "../teeport-foundation", optional = true }
+teeport-foundation = { path = "../teeport-foundation" }
+teeport-nvidia-broker = { path = "../teeport-nvidia-broker" }
+teeport-crypto = { path = "../teeport-crypto" }
 
 [dev-dependencies]
 teeport-helper = { path = "../teeport-helper" }

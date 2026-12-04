@@ -201,6 +201,19 @@ pub struct RuntimeConfig {
     pub admission_config: Option<PublicArtifact>,
     #[serde(default)]
     pub intel_collateral: Option<PublicArtifact>,
+    #[serde(default)]
+    pub gpu_helpers: Vec<GpuHelper>,
+}
+
+/// Public package identities for the root-managed, isolated local GPU appraiser.
+#[derive(Clone, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GpuHelper {
+    pub enrollment: PublicArtifact,
+    pub launcher: PublicArtifact,
+    pub worker: PublicArtifact,
+    pub configuration: PublicArtifact,
+    pub worker_socket: PathBuf,
 }
 
 #[derive(Clone, Deserialize, Eq, PartialEq)]
