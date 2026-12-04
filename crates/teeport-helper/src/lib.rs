@@ -45,6 +45,8 @@ impl Drop for HelperSlot {
 pub const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_REPLY_BYTES: usize = 1024 * 1024;
 pub const MAX_TIME: Duration = Duration::from_secs(30);
+/// Trusted launchers reserve this exit for unconfirmed whole-tree cleanup.
+pub const UNCERTAIN_CLEANUP_EXIT_CODE: i32 = 125;
 
 /// Fixed errors never include OS diagnostics, input, paths or child output.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -280,7 +282,9 @@ impl Runner {
                     }
                     match child.0.try_wait() {
                         Ok(Some(status)) => {
-                            if status.code().is_none() {
+                            if status.code().is_none()
+                                || status.code() == Some(UNCERTAIN_CLEANUP_EXIT_CODE)
+                            {
                                 child.2.retain_on_uncertain_cleanup();
                             }
                             child.1 = true;
@@ -379,7 +383,8 @@ impl Drop for Guard {
         loop {
             match self.0.try_wait() {
                 Ok(Some(status)) => {
-                    if status.code().is_none() {
+                    if status.code().is_none() || status.code() == Some(UNCERTAIN_CLEANUP_EXIT_CODE)
+                    {
                         self.2.retain_on_uncertain_cleanup();
                     }
                     return;

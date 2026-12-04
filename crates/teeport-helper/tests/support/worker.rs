@@ -50,6 +50,11 @@ fn main() {
             }
         }
         b'e' => std::process::exit(17),
+        b'u' => {
+            std::io::stdout().write_all(&[0, 0, 0, 1, b'u']).unwrap();
+            std::process::exit(125);
+        }
+        b'v' => std::process::exit(125),
         b'c' => std::process::abort(),
         b't' => {
             if request.len() > 1 {

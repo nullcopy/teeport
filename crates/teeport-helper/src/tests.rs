@@ -192,3 +192,34 @@ fn shared_helper_slot_is_held_through_cancellation_cleanup() {
     assert_eq!(second.run(b"h").unwrap(), b"h");
     std::fs::remove_file(marker).unwrap();
 }
+
+#[test]
+fn uncertain_supervisor_exits_quarantine_the_actual_helper_slot() {
+    const CHILD: &str = "TEEPORT_TEST_UNCERTAIN_HELPER_CLEANUP_CHILD";
+    let Some(mode) = std::env::var_os(CHILD) else {
+        let test = std::thread::current().name().unwrap().to_owned();
+        for mode in ["u", "v"] {
+            assert!(Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", &test, "--nocapture"])
+                .env(CHILD, mode)
+                .status()
+                .unwrap()
+                .success());
+        }
+        return;
+    };
+    let _serial = SERIAL.lock().unwrap();
+    let runner = runner(Duration::from_secs(2));
+    let request = mode.as_encoded_bytes();
+    let result = runner.run(request);
+    assert_eq!(
+        result,
+        Err(if request == b"u" {
+            Error::ChildFailed
+        } else {
+            Error::Protocol
+        })
+    );
+    assert!(ACTIVE_HELPER.load(Ordering::Acquire));
+    assert_eq!(runner.run(b"h"), Err(Error::Unavailable));
+}

@@ -14,7 +14,9 @@ extern "C" fn stop(_: libc::c_int) {
 fn main() {
     // No panic or OS diagnostic is permitted on the private protocol channel.
     std::panic::set_hook(Box::new(|_| {}));
-    std::process::exit(run().unwrap_or(125));
+    // A normal worker status is returned only after the tree has been reaped.
+    // The reserved failure code cannot attest to that cleanup.
+    std::process::exit(run().unwrap_or(teeport_helper::UNCERTAIN_CLEANUP_EXIT_CODE));
 }
 
 fn limit(resource: libc::__rlimit_resource_t, value: u64) -> Result<(), ()> {
