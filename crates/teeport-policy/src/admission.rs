@@ -176,7 +176,7 @@ impl InstalledPolicy {
             return Err(Error::FileUntrusted);
         }
         let bytes = Self::read_public(&path, 64 * 1024 * 1024)?;
-        let digest = PolicyDigest::hash(&bytes)?;
+        let digest = PolicyDigest::hash_artifact(&bytes, 64 * 1024 * 1024)?;
         Ok(VerifierExecution {
             digest,
             boot: hex::encode(boot.worker_sha256().map_err(|_| Error::FileUntrusted)?).parse()?,

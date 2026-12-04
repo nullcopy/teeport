@@ -95,6 +95,16 @@ signature, revoked root or demonstrated custody violation is not an unknown.
 The v2 legacy binding's attested TLS/key-custody prerequisites also remain
 required when that binding is selected.
 
+The concession does not approve unestablished build correspondence, key sharing,
+plaintext/log export or worker-selection assertions. Those retain independent
+review/approval under ATT-03. A shared key socket is not a gateway-only custody
+boundary, credential redaction is not prompt redaction, and an empty/dynamic
+upstream seed is not an approved worker set. Approve the finite declared source/
+configuration and recipient-selection boundary; only actual complete-runtime
+execution of that approved design remains unknown. The
+[GLM dossier](../../qualification/glm-enrollment.md) identifies concrete remaining
+approval inputs without resurrecting the accepted attachment gate.
+
 This interpretation does not permit unknown GPU RIM/measurement matching,
 revocation, CC mode or DevTools state. Those remain part of required
 `gpu_state`, not complete-route enforcement.

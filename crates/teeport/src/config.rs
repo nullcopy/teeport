@@ -39,7 +39,9 @@ pub(crate) fn public(a: &PublicArtifact, max: usize) -> Result<Vec<u8>, Failure>
         return Err(Failure::Config);
     }
     let bytes = InstalledPolicy::read_public(&a.path, max).map_err(|_| Failure::Config)?;
-    a.sha256.verify_bytes(&bytes).map_err(|_| Failure::Config)?;
+    a.sha256
+        .verify_artifact_bytes(&bytes, max)
+        .map_err(|_| Failure::Config)?;
     Ok(bytes)
 }
 pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {

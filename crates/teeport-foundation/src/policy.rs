@@ -30,7 +30,13 @@ pub struct PolicyDigest([u8; 32]);
 
 impl PolicyDigest {
     pub fn hash(bytes: &[u8]) -> Result<Self, PolicyError> {
-        if bytes.len() > MAX_POLICY_BYTES {
+        Self::hash_artifact(bytes, MAX_POLICY_BYTES)
+    }
+
+    /// Hash an exact public artifact under its separately enforced byte limit.
+    /// Policy documents retain the fixed bound imposed by `hash`.
+    pub fn hash_artifact(bytes: &[u8], maximum_bytes: usize) -> Result<Self, PolicyError> {
+        if bytes.len() > maximum_bytes {
             return Err(PolicyError::SizeExceeded);
         }
         Self::from_bytes(Sha256::digest(bytes).into())
@@ -48,7 +54,16 @@ impl PolicyDigest {
     }
 
     pub fn verify_bytes(&self, bytes: &[u8]) -> Result<(), PolicyError> {
-        if Self::hash(bytes)? != *self {
+        self.verify_artifact_bytes(bytes, MAX_POLICY_BYTES)
+    }
+
+    /// Verify an artifact identity without substituting the policy-document cap.
+    pub fn verify_artifact_bytes(
+        &self,
+        bytes: &[u8],
+        maximum_bytes: usize,
+    ) -> Result<(), PolicyError> {
+        if Self::hash_artifact(bytes, maximum_bytes)? != *self {
             return Err(PolicyError::DigestMismatch);
         }
         Ok(())

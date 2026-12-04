@@ -78,6 +78,11 @@ in pkgs.testers.runNixOSTest {
     machine.copy_from_machine("/var/lib/teeport-opencode-daemon/capture", "capture")
     reports = json.loads(machine.succeed("cat /var/lib/teeport-opencode-daemon/capture/results.json"))
     print(json.dumps(reports))
+    main_pid = machine.succeed("systemctl show opencode-daemon.service -p MainPID --value").strip()
+    service_result = machine.succeed("systemctl show opencode-daemon.service -p Result --value").strip()
+    machine.succeed("${fixtureClock}/bin/teeport-test-guest-clock untrusted")
+    print(json.dumps({"service_main_pid": int(main_pid), "service_result": service_result,
+                      "guest_clock_reset": True}))
     assert status == 0
     assert reports["source_verification"]["exit_code"] == 0
     assert [r["scenario"] for r in reports["scenarios"]] == [
@@ -86,7 +91,6 @@ in pkgs.testers.runNixOSTest {
     assert all(r["execution"]["exit_code"] == 0 and not r["execution"]["timed_out"]
                and r["oracle"]["exit_code"] == 0 and r["report"]["status"] == "pass"
                for r in reports["scenarios"])
-    assert machine.succeed("systemctl show opencode-daemon.service -p MainPID --value").strip() == "0"
-    machine.succeed("${fixtureClock}/bin/teeport-test-guest-clock untrusted")
+    assert main_pid == "0"
   '';
 }

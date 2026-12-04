@@ -1,0 +1,52 @@
+{
+  "teeport_revision": "8423cbe",
+  "upstream_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "upstream_runtime_nar": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "driver": "/nix/store/7zdlszb1id3x0zwd5igk96cs3szxdk70-nixos-test-driver-teeport-opencode-daemon/bin/nixos-test-driver",
+  "fixture_executable": "/nix/store/nggcf6d8mih9gj897l6xs76br2hkm0nn-teeport-socket-fixture-tests-0.1.0/bin/teeport-socket-fixture-tests",
+  "fixture_executable_sha256": "8a7eb6ca278ebbcd765ec6d4eb9adc0e70805167c5273e5db01c91081738be73",
+  "fixture_nar": "sha256-MgYYHUoxKH4bc/PJHElmBY3tXe/Kr4F8ZKr9TudxXpw=",
+  "workers": "/nix/store/sni0pn4n88x37nar9059a0lzd2168hzv-teeport-schema-resource-workers-0.1.0",
+  "workers_nar": "sha256-g6xLBBntXJlucVEbzFeuCjn4jeaH8Oj8CnZqevPHUwQ=",
+  "scope": "actual-sdk-daemon-encrypted-http-runtime-plumbing",
+  "synthetic_admission": true,
+  "authentic_attestation": false,
+  "preflight_failure": "named-flake-output-missing",
+  "first_vm": {
+    "status": "failed",
+    "source_ms": 22256,
+    "scenarios": [
+      {"scenario": "happy", "execution_exit": 0, "execution_ms": 34542, "oracle_exit": 1,
+       "oracle_ms": 265, "tests": 6, "failed_methods": ["test_original_actual_daemon_sse_and_translated_calls"]},
+      {"scenario": "plaintext", "execution_exit": 0, "execution_ms": 35629, "oracle_exit": 0, "oracle_ms": 291, "tests": 2},
+      {"scenario": "malformed-cipher", "execution_exit": 0, "execution_ms": 22641, "oracle_exit": 0, "oracle_ms": 210, "tests": 2},
+      {"scenario": "invalid-protected", "execution_exit": 0, "execution_ms": 19269, "oracle_exit": 0, "oracle_ms": 155, "tests": 2}
+    ]
+  },
+  "unchanged_driver_diagnostic": {
+    "status": "failed",
+    "source_ms": 23544,
+    "results_sha256": "2aaed282bcc77a26823f4af09bfbb3f6e572cd36dcd76b70ec0134fa76bd147a",
+    "scenarios": [
+      {"scenario": "happy", "execution_exit": 0, "execution_ms": 58871, "oracle_exit": 1, "oracle_ms": 346, "tests": 6,
+       "inference_posts": 10, "evidence_gets": 10, "released": 10, "real_tool_rounds": 6,
+       "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+       "requests_sha256": "c35d1128c2f7caea113418405837baa802ec789a941b8385cef6bb23517422c3",
+       "responses_sha256": "9b8474387e5076ddcfb6059ab594ec3a6bde3400a441b9ec7593548cd619f93e",
+       "cases_sha256": "4830bee7c0ce3e6496d67b6d127abc78469602a4df36896d2cddf8b11bedc438"},
+      {"scenario": "plaintext", "execution_exit": 0, "execution_ms": 40824, "oracle_exit": 0, "oracle_ms": 352, "tests": 2,
+       "inference_posts": 1, "evidence_gets": 1, "released": 0, "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0},
+      {"scenario": "malformed-cipher", "execution_exit": 0, "execution_ms": 29195, "oracle_exit": 0, "oracle_ms": 265, "tests": 2,
+       "inference_posts": 1, "evidence_gets": 1, "released": 0, "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0},
+      {"scenario": "invalid-protected", "execution_exit": 0, "execution_ms": 41243, "oracle_exit": 0, "oracle_ms": 323, "tests": 2,
+       "inference_posts": 1, "evidence_gets": 1, "released": 0, "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0}
+    ],
+    "corrected_oracle_posthoc": "pass",
+    "original_vm_result_reclassified": false
+  },
+  "failure_classification": "oracle-assumed-one-delta-per-tool-call",
+  "source_sha256": {
+    "crates/teeport/src/socket_fixture.rs": "9db20fe2a019339a0689e94a5fd5e74274f2a60ab8ee2335f8673f0537046d71",
+    "crates/teeport-api/src/encode.rs": "65302f121d1e1c2af6fafca8cbe8c25f285140a661d61b612d38eea7adf9595c"
+  }
+}
