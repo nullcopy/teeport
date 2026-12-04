@@ -90,6 +90,9 @@ fn run() -> Result<(), ()> {
 
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
+    if teeport_helper::harden_process().is_err() {
+        std::process::exit(teeport_helper::HARDENING_FAILURE_EXIT);
+    }
     if std::env::args_os().nth(1).is_some() || run().is_err() {
         // The supervisor observes failure, not nested library messages.
         std::process::exit(1);

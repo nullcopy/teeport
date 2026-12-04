@@ -4,6 +4,8 @@
 //! cgroup. See QUALIFICATION.md. Successful transport conveys no authenticated
 //! claims and cannot construct an admission.
 #![cfg(target_os = "linux")]
+mod privacy;
+pub use privacy::{harden_process, HARDENING_FAILURE_EXIT};
 #[allow(dead_code)]
 mod network;
 #[allow(unused_imports)]

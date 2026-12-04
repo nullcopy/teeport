@@ -49,6 +49,7 @@ pub fn allocated_bytes() -> usize {
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 pub fn confine() -> Result<(), ()> {
+    teeport_helper::harden_process().map_err(|_| ())?;
     fn limit(resource: libc::__rlimit_resource_t, ceiling: u64) -> Result<(), ()> {
         let value = libc::rlimit {
             rlim_cur: ceiling,
@@ -59,7 +60,6 @@ pub fn confine() -> Result<(), ()> {
         }
         Ok(())
     }
-    limit(libc::RLIMIT_CORE, 0)?;
     limit(libc::RLIMIT_FSIZE, 0)?;
     limit(libc::RLIMIT_AS, ADDRESS_SPACE_BYTES)?;
     limit(libc::RLIMIT_CPU, CPU_SECONDS)?;
