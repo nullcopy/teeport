@@ -1,0 +1,103 @@
+{
+  "schema": "teeport.nixos-qualification.v1",
+  "source_commit": "41100a7b33175ee402b87348e98ff9f4185ae3d7",
+  "overall": "failed",
+  "passed_targets": 2,
+  "failed_targets": 2,
+  "jobs": 1,
+  "cores": 2,
+  "build_timeout_ms": 7200000,
+  "keep_failed": true,
+  "keep_going": true,
+  "internal_security_deadlines_changed": false,
+  "log": "/home/nullcopy/.local/share/opencode/shell/b89cfcd658724d1edc8bb05dbd1fcfab25f5919b/sh_24276ae0f001tcoyfrRwhoPiCh.out",
+  "sanitized_summary": "41100a7-continuation.txt",
+  "native_bootstrap": {
+    "status": "reused_genuine_pinned_source_build",
+    "out": "/nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0",
+    "substituted_prebuilt_sdk": false,
+    "scope": "Build proof only."
+  },
+  "checks": {
+    "deployment-gpu-enrolled": {
+      "status": "failed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/85ygzvallviqaj4daprbb9h9dsbfk158-vm-test-run-teeport-enrolled-gpu-production-bridge.drv",
+      "expected_output_not_realized": "/nix/store/xzgqgh0kf6acsr17hisw92gi73ycknql-vm-test-run-teeport-enrolled-gpu-production-bridge",
+      "retained_build": "/nix/var/nix/builds/nix-3841431-1946867299/build",
+      "stage": "VM booted and worker socket active; historical clock setup exited 1 before either Rust test service.",
+      "clock_epoch": 127502596799,
+      "native_signature_test_executed": false,
+      "production_selector_test_executed": false,
+      "partial_claim_zero_admission_qualified": false
+    },
+    "nvidia-socket-transport": {
+      "status": "passed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/10sn2dpqz4nz7v16cvhgsam3fnji9lg2-vm-test-run-teeport-native-nvidia-socket.drv",
+      "out": "/nix/store/r88cbk343vwf0b5fk01mc2mylc1l09fd-vm-test-run-teeport-native-nvidia-socket",
+      "script_seconds": 66.42,
+      "native_appraisal_passes": 5,
+      "descendant_cleanup_barrier_passes": 1,
+      "actual_shared_helper_slot_passes": 1,
+      "summary": "native_transport=true cleanup_barrier=true shared_helper_slot=true admission=false",
+      "clock_or_signature_qualification": false
+    },
+    "deployment-service": {
+      "status": "failed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/f8lqpglx4ryars9fvmms9syk633mvpi3-vm-test-run-teeport-deployment-service.drv",
+      "expected_output_not_realized": "/nix/store/n6k697fbbjh0ssfwlr7man1837zvff6a-vm-test-run-teeport-deployment-service",
+      "retained_build": "/nix/var/nix/builds/nix-3841431-1946867281/build",
+      "passed_before_failure": [
+        "policy floor initialization, config validation, loopback listen",
+        "clock confinement",
+        "HTTP/auth/origin checks",
+        "unprivileged config check and credential-free diagnosis",
+        "malformed admission-worker findings suppressed",
+        "daemon non-dumpability and zero core limit",
+        "typed empty StateDirectory, CacheDirectory, LoadCredential and EnvironmentFiles arrays",
+        "3 GiB slice, task bound and loopback-only listener set",
+        "root-owned immutable policy floor and initial sentinel audit",
+        "systemctl stop completed within unchanged bound"
+      ],
+      "stage": "service_client.py line 163: pending.recv(4096) returned nonempty bytes.",
+      "error": "shutdown left a pending request alive",
+      "pending_fixture_had_authorization": false,
+      "received_bytes_captured": false,
+      "restart_core_pipe_and_floor_reboot_checks_executed": false,
+      "full_lifecycle_qualified": false
+    },
+    "deployment-enabled-route": {
+      "status": "passed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/cimbzx9mcsyaz4gzsi3jfpkk330cb2j8-vm-test-run-teeport-deployment-enabled-route-config.drv",
+      "out": "/nix/store/i5bfxic5yyip0kpinw67fjqwmf06mk2a-vm-test-run-teeport-deployment-enabled-route-config",
+      "script_seconds": 48.55,
+      "unprivileged_positive_configs": 2,
+      "mutation_denials": 13,
+      "mutation_groups": {
+        "token_ceiling_widenings": 3,
+        "invalid_policy_variants": 5,
+        "invalid_runtime_variants": 5
+      },
+      "listener_absence_checked": true,
+      "scope": "Synthetic offline configuration only; no model approval or inference admission."
+    }
+  },
+  "scope": {
+    "fresh_hardware_evidence": false,
+    "authentic_current_freshness": false,
+    "controlled_historical_gpu_clock_setup_succeeded": false,
+    "approved_route_admission": false,
+    "live_inference": false,
+    "host_deployment": false,
+    "sdk_vm_run": false,
+    "prior_failed_runs_regraded": false,
+    "legal_clearance": false
+  }
+}

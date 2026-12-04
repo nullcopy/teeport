@@ -1,0 +1,42 @@
+Frozen source commit: 41100a7b33175ee402b87348e98ff9f4185ae3d7
+Single authorized four-target continuation; jobs=1, cores=2, timeout=7200000ms.
+--keep-failed --keep-going; no internal deadline changes.
+Overall FAILED: two executed VM passes, two executed VM failures.
+
+ENROLLED GPU: FAILED
+VM booted; teeport-nvidia-worker.socket active.
+healthy-clock $(cat teeport-archived-gpu-certificate-clock) exited 1.
+The generated epoch was 127502596799.
+Neither actual enrolled Rust target started; no genuine signature or partial-claim
+zero-admission qualification occurred.
+Retained build: /nix/var/nix/builds/nix-3841431-1946867299/build
+
+NATIVE SOCKET TRANSPORT: PASSED, 66.42s
+Five isolated_socket_reaches_real_native_appraisal_without_clock_or_admission_claim
+executions each passed (one test per invocation).
+isolated_supervisor_retains_cleanup_barrier_until_descendants_are_reaped passed,
+12.51s.
+isolated_gpu_socket_and_schema_runner_share_one_actual_helper_slot passed, 0.78s.
+native_transport=true cleanup_barrier=true shared_helper_slot=true admission=false
+This is not historical-clock/signature or route-admission qualification.
+
+SERVICE: FAILED
+Passed typed empty arrays for StateDirectory, CacheDirectory, LoadCredential and
+EnvironmentFiles; unchanged non-dumpable /proc/environ ownership and zero core
+limit checks; initial sentinel audit and resource/listener checks.
+systemctl stop completed within the existing bound.
+service_client.py line 163 failed: shutdown left a pending request alive.
+The incomplete POST lacked Authorization. Received bytes were not captured by
+the original assertion; the result does not establish that a process survived.
+Restart, core-pipe and later floor/reboot assertions were not reached.
+Retained build: /nix/var/nix/builds/nix-3841431-1946867281/build
+
+SELECTED ROUTE: PASSED, 48.55s
+Two unprivileged positive configurations passed.
+All 13 mutations denied: 3 token ceilings, 5 policies, 5 runtime variants.
+Listener absence passed. Synthetic configuration proof only.
+
+Genuine pinned native SDK source-build output was reused, not substituted.
+No SDK VM, host deployment, live inference, fresh hardware or freshness claim.
+Exact drv/output paths and full host log are in the adjacent JSON.
+Earlier failure ledgers are unchanged.
