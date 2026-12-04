@@ -226,6 +226,14 @@ request/token/cost bounds that count ambiguous attempts.
 
 The source inventory, synthetic transport and coding-VM checks provide scoped
 offline evidence, not live attestation or encrypted model-compliance results.
+The [integrated `133d6758` full-driver ledger](../../tests/opencode/daemon/evidence/full-133d6758.json)
+records one fresh four-scenario pass through the actual stock SDK, integrated
+daemon and its own immutable schema helpers/encrypted HTTP fixture. All twelve
+original oracles and natural SDK/fixture zero exits pass. It records thirteen
+native requests, thirteen encrypted POSTs, six tool rounds, two titles and zero
+privacy violations; each hostile case releases no text or tools. This uses
+private synthetic admission and a test-owned kernel-clock trust input, not
+authentic attestation, live model compliance or deployment.
 The [five-run coding ledger](../../tests/opencode/coding-profile/candidate-6/series-3.json)
 records five consecutive fresh full SDK/native-audit/codec VM passes:
 50 native POSTs, 30 real tool rounds and 50 independent oracle executions.
@@ -242,7 +250,7 @@ The restored named check has a separate
 on `cfc4266`: its happy path and two hostile scenarios pass, but the
 invalid-protected client and its oracles fail for an unclassified cause.
 The rebuilt fixture executable differs from the expression-based pass.
-The named check is not qualified by that earlier passing artifact.
+The `cfc4266` named check is not qualified by that earlier passing artifact.
 A single [targeted diagnostic](../../tests/opencode/daemon/evidence/targeted-invalid-protected-1.json)
 passes invalid-protected with the same immutable named fixture, SDK and workers,
 but does not reproduce the named failure or establish its cause. It is not a
@@ -255,9 +263,9 @@ is added. Catalog work consumes the existing post-prompt wait window without
 resetting it. Its [fresh full-driver execution](../../tests/opencode/daemon/evidence/full-c20e069.json)
 on `c20e069` fails at the unchanged 160-second happy SDK-process limit after
 persisted workflow completion; all three hostile scenarios pass. Eleven of
-twelve oracles pass, and all four catalog observations are timely, but the
-revised harness has no passing full-VM qualification. This neither explains nor
-regrades the historical named failure.
+twelve oracles pass and all four catalog observations are timely, but that
+failed execution does not qualify its source. The separate integrated pass
+neither explains nor regrades either historical failure.
 Read-only [shutdown triage](../../tests/opencode/daemon/evidence/lifecycle-triage.json)
 and units distinguish final persistence, owned-request cancellation, runtime
 disposal and process quiescence. The added fixed lifecycle diagnostics have no

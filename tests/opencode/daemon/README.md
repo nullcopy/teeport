@@ -343,3 +343,39 @@ It does not change guest source, clients, fixtures, limits or acceptance.
 An eventual run still requires all twelve original oracles and natural
 SDK/fixture zero exits. Build and execution require separate explicit approval
 after the independent Nix series; nothing is queued automatically.
+
+## Integrated full-check execution at `133d6758`
+
+`evidence/full-133d6758.json` records one approved fresh full named-driver
+execution with all twelve original oracles passing. The original named test
+script and assertions execute verbatim; the read-only host observer exports
+all four lifecycle snapshots and captures before assertions. This is a direct
+fresh driver execution, not a cached or realized Nix check-output claim.
+
+The actual canonical unit uses the integrated source's own fixture and worker
+outputs. Their measured fixture ELF and worker NAR differ from the earlier
+diagnostic artifacts. Exact source, Cargo-input, SDK/Bun, driver, helper,
+fixture, log and capture identities are retained. No older artifact or guest
+harness is substituted.
+
+All four SDK and fixture processes exit naturally with status zero. SDK close,
+main return and process exit are observed in every client. Totals are thirteen
+native requests, thirteen encrypted POSTs, thirteen evidence GETs, six real tool
+rounds, two committed titles and two successful shell verifiers. Each hostile
+scenario makes one request and releases no text or tools. All privacy counters,
+pending native-header requests and pending capture reads are zero. Counts are
+not treated as direct internal SDK ownership measurements.
+
+Source verification takes 43,762 ms. Happy/plaintext/malformed-cipher/
+invalid-protected execution takes `67702/42534/78461/69898` ms; oracle stages
+take `601/288/748/302` ms. Single catalog observations take `41/15/21/44` ms.
+Observed SDK close takes `1545/292/2451/314` ms. All existing limits remain
+unchanged. No timeout or kernel OOM is observed, MainPID is zero, and the
+guest clock resets to untrusted.
+
+This is scoped actual SDK/daemon/encrypted-HTTP runtime-plumbing evidence using
+private synthetic admission and a test-owned kernel-clock condition. It is not
+authentic attestation, hardware serving-path verification, live model compliance
+or deployment. Earlier failed runs stay failed and unclassified; targeted
+diagnostic passes remain targeted. No prior-load cause is inferred and no
+additional VM is queued.
