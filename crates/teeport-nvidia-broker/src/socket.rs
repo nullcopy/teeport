@@ -801,16 +801,18 @@ mod tests {
         let mut truncated = UnixStream::connect(&client.0).unwrap();
         truncated.write_all(&[0, 0, 0, 2, b'q']).unwrap();
         truncated.set_nonblocking(true).unwrap();
-        cancel_and_drain(
-            &mut truncated,
-            false,
-            Instant::now() + CLEANUP_GRACE,
-            &mut ReplyFrame::default(),
-        )
-        .unwrap();
+        assert_eq!(
+            cancel_and_drain(
+                &mut truncated,
+                false,
+                Instant::now() + CLEANUP_GRACE,
+                &mut ReplyFrame::default(),
+            ),
+            Err(Error::Unavailable)
+        );
         assert!(!pids.exists(), "truncated input launched a worker");
-        // EOF already established cleanup; allow systemd to retire the accepted
-        // connection before the next single-slot activation.
+        // No launcher means no confirmation marker. This EOF is not a cleanup
+        // capability; the separate PID assertion verifies this test's no-spawn case.
         thread::sleep(Duration::from_millis(30));
         for (index, mode) in [b'q', b'p', b's', b'd', b'f'].into_iter().enumerate() {
             let sequence = u8::try_from(index + 1).unwrap();
