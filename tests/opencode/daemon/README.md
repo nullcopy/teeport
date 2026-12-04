@@ -92,3 +92,20 @@ the fixture's encrypted inference POSTs and evidence GETs. Request hooks do not
 invent missing wire Host/Content-Length headers; the actual daemon HTTP parser
 validates those on the socket. Original daemon SSE is cloned asynchronously for
 capture without delaying or replacing the stream returned to the SDK.
+
+## SSE oracle boundary
+
+The source encoder emits a role event, a single index-zero tool header containing
+its unique `call_tp_` ID/type/name and empty arguments, argument-only fragments,
+then one terminal empty delta. An optional usage-only event follows the terminal
+delta before `[DONE]`. The independent oracle assembles that exact grammar.
+Repeated/redefined headers, noninteger or nonzero indices, unknown call fields,
+mixed text, duplicate JSON keys, nonfinite numbers, incomplete/trailing JSON,
+misordered finish events and missing/trailing completion markers reject.
+
+`evidence/attempt-1.json` retains the first actual four-scenario VM and its
+unchanged-driver diagnostic. Both execute the happy path and all three hostile
+paths successfully, but the old happy SSE oracle incorrectly counts the header
+and argument fragments as separate calls. Those VM results remain failures.
+Post-hoc corrected-oracle results on the retained diagnostic capture are
+separate evidence, not a retroactive passing VM result.

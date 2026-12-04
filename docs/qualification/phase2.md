@@ -31,8 +31,8 @@ presume one exists. Before ready-for-use can be declared:
 | Required input | Required action and evidence |
 | --- | --- |
 | Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
-| Runtime inventory and verifier closure | Supply inline `[runtime]` with `schema_version=1`, `artifacts`, `schema_launcher`, `schema_worker`, `images`; validate per-artifact pins, matching official image files, actual in-process verifier executable identity and every required policy artifact |
-| Independent workload/custody approvals | Supply independently reviewed OS/image/compose/container/custody provenance and all policy approval artifacts for declared workloads; a provider measurement or operator routing assertion is not approval |
+| Runtime inventory and verifier closure | Supply inline runtime data, schema and direct admission/collateral pins, complete official images and both Intel/replay five-pin manifests; check actual private invocation identity, not merely installed hashes |
+| Independent workload/custody approvals | Supply substantive review of build correspondence, shared-key recipients/release policy, plaintext/log export and finite worker selection, plus actual policy artifacts; the [GLM dossier](glm-enrollment.md) identifies bounded missing inputs, not a new attachment-proof demand |
 | Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state mapping and matching GPU reference/revocation/verifier material; the concrete unresolved corpus/appraisal findings below remain visible, not waived as routing uncertainty |
 | Usable route evidence | Independently establish that required admission checks can pass for that actual route/configuration; readiness, schema parsing and synthetic proof injection are insufficient |
 
@@ -63,31 +63,34 @@ or grounds to block independently executable production work.
 
 ### Canonical service interface record
 
-The interface is source-inspected at
-[`8b3cce9ab084a5992bad9aa93612ac4000441e0d`](https://github.com/nullcopy/teeport/commit/8b3cce9ab084a5992bad9aa93612ac4000441e0d),
-including the daemon implementation at
-[`147a5b27333dd36a8271f1eb2cec677f21ca3dfb`](https://github.com/nullcopy/teeport/commit/147a5b27333dd36a8271f1eb2cec677f21ca3dfb).
-This records an interface, not a passing package, VM, live-admission or deployment
-result:
+The service checkpoint is
+[`57005cf206f9c1d441f8d650c17e7fcb66afa3e4`](https://github.com/nullcopy/teeport/commit/57005cf206f9c1d441f8d650c17e7fcb66afa3e4).
+Its locked offline workspace tests and all-target/all-feature Clippy pass;
+privileged/packaged/SDK tests ignored by that unprivileged command remain
+separate. These are not a complete integrated-candidate, package or VM grade.
+The parent integration checkpoint
+[`fd31998c955f8e8adfce886b24a7723666c7255a`](https://github.com/nullcopy/teeport/commit/fd31998c955f8e8adfce886b24a7723666c7255a)
+collects component work; it does not inherit full qualification by aggregation.
 
-The initial daemon/CLI has compile and unit-test evidence and an actual
-test-only encrypted socket backend. Its existence is not a production
-deployability or isolation approval. Actual SDK-to-daemon encrypted integration
-has not been executed at this checkpoint; the initial service record does not
-certify a usable route.
-
-- Inline `[runtime]` contains `schema_version`, `artifacts`, `schema_launcher`,
-  `schema_worker`, `images`; each public artifact has exact path/hash pins.
-- CPU/boot/signed-GPU verification is in-process, bound to the immutable running
-  verifier executable. Schema validation uses its supervised worker; separately
-  isolated CPU/admission-worker execution is not established by this interface.
-- Mandatory `VerifiedGpu` comes from ES384 signed NRAS tokens with independently
-  approved key/claim-mapping artifacts. No CC/DevTools mapping is enrolled and
-  raw NVIDIA report shapes are not assumed to be accepted signed tokens.
-- The profile-specific CPU/replay and custody-review artifact variants in the
-  [current contract](../design/attestation-policy.md#profile-specific-workload-artifact-records)
-  require their own implementation/reference-enumeration tests; their presence
-  in design is not evidence that this inspected revision accepts them.
+- The daemon/CLI and actual test-only encrypted socket backend are implemented.
+  Actual SDK-to-daemon encrypted integration is not established by the stock
+  compatibility series below.
+- Inline runtime data includes direct `admission_launcher`, `admission_worker`,
+  `admission_config` and `intel_collateral` pins. Full CPU/replay verification
+  executes in the isolated network-denied admission worker. Both Intel/replay
+  claim mappings require closed five-pin manifests and actual invocation/
+  collateral identity matching. Deployment containment/VM qualification remains
+  incomplete.
+- Policy `quote_framing` explicitly selects `exact` or `venice-zero70-v1`;
+  strict canonical inner verification and distinct envelope/quote digests are
+  retained. Framing implementation is not authentic route approval.
+- The limited CPU/replay profile matches local gateway topology independently
+  from required `serving_devices.gpu_count`. Versioned custody policy bounds
+  local observed use, not remote issuance or private-key rotation.
+- Mandatory signed-NRAS `VerifiedGpu` uses unmodified `jsonwebtoken 10.3.0`
+  with explicit AWS-LC/PEM features and independently approved key/claim mapping.
+  No CC/DevTools mapping is enrolled. Parsed raw NVIDIA reports still require
+  a genuine typed raw-report bridge and complete appraisal; they are not tokens.
 
 Candidate-specific packaging, containment, provider-shape compatibility and
 usable real approval inputs must be reconciled before any ready-for-use verdict.
@@ -99,12 +102,60 @@ usable real approval inputs must be reconciled before any ready-for-use verdict.
 | Initial three VM checks | PASS, scoped component executions | Not a completed actual SDK-to-daemon encrypted integration |
 | Fourth native-decoder audit | FAIL: cold import exceeds the unchanged ten-second audit bound | Retain the failure; no downstream success is inferred |
 | Bundled exact native-decoder equivalence | Corpus covers 71 original bodies and 284 mutations | Corpus/equivalence work does not establish a passing new integrated execution |
-| New five-stage sequence | PENDING | No passing sequence or SDK-to-daemon claim until candidate-specific stages and artifacts complete |
+| Intermediate refresh/discovery series | One full pass, then an independent-oracle failure after ten requests/six rounds | Periodic denied discovery count exceeded that historical profile's exact-three oracle; failure retained, no native audit/codec after it |
+| Five consecutive fresh full stock VM runs | PASS, retained at `fa8ce73` in the candidate-6 record | 50 native POSTs, 30 real tool rounds, 50 independent success-oracle executions, separate native audits and contained codec/crypto replay; zero nonfixture fetch attempts |
 
 The decoder is bundled under the same ten-second budget, not given a longer
-deadline to hide the failed cold import. Prior scoped passes and the timeout
-remain separate from the pending sequence. No SDK compatibility result is
-live model/tool compliance or authenticated route qualification.
+deadline to hide the failed cold import. The retained result at
+[`fa8ce73fd761b52ebe6840513596f8b041ebe7be`](https://github.com/nullcopy/teeport/commit/fa8ce73fd761b52ebe6840513596f8b041ebe7be)
+records five fresh executions with original capture/runner hashes, all source,
+SDK, oracle, native-audit and codec stages completed. Native built-in directives
+disable unrelated discovery providers; this is stock configuration, not an
+OpenCode patch. Historical failures remain separate. These runs prove scoped
+stock-client compatibility against controlled fixtures and synthetic encrypted
+codec replay, not actual-daemon integration, authentic CPU/GPU admission or live
+encrypted model/tool compliance.
+
+### Native GPU appraisal checkpoint
+
+The scoped result at
+[`4888a798d53e70448e22f23665181aa311852ec2`](https://github.com/nullcopy/teeport/commit/4888a798d53e70448e22f23665181aa311852ec2)
+records:
+
+- Four real Blackwell report signature/path/signed-nonce checks and eight
+  matching driver/VBIOS RIM signature/path/time checks pass offline.
+- Eighty-seven native CRL/independent-responder-OCSP checks and 74 pinned-SDK
+  policy/RIM checks pass. Generated CRL controls use compile-time test roots;
+  they do not authenticate missing NVIDIA production collateral.
+- Genuine collateral authenticates six of ten required certificate pairs.
+  Four device-intermediate pairs lack independent delegated-responder
+  revocation proof. A self-signed UNKNOWN response is circular, not clearance.
+  The real SDK path therefore still denies.
+- Full GPU measurement/security-state appraisal and an independently approved
+  CC-On/DevTools-off mapping remain unestablished. The 16 broker tests/five
+  compile-fail tests do not replace six unrun real-worker/healthy-clock cases.
+  Raw-report service integration and its package/VM checks remain unqualified.
+
+No complete GPU handle, usable route or live workflow pass follows from these
+component results.
+
+### Packaging and environment scope
+
+Nix package/module work at
+[`d30c8e257918d609543d29439d7c37d5f6a5e803`](https://github.com/nullcopy/teeport/commit/d30c8e257918d609543d29439d7c37d5f6a5e803)
+is not a completed deployment-VM or ready-for-use result. Generated runtime
+field parity and actual helper/package containment still require candidate
+reconciliation; a nested helper inventory is not the canonical direct
+admission-pin interface.
+
+An expanded development-shell launch can fail fetching a bootstrap/config
+input before any Python/Rust test starts. That is environment setup failure,
+not a failing test or the cause of an independently executed SDK VM result.
+Tests using the lightweight `2dc25f6` shell with the same flake lock and Rust
+1.88 toolchain must still target the current candidate's working tree/manifests;
+they do not qualify the expanded or replacement development shell. Native GPU
+derivation bootstrap failures and the passing stock SDK series retain their
+own execution records. No pinned input or check is waived.
 
 ## Offline lifetime and slice boundary
 
@@ -141,10 +192,11 @@ The tests take 0.54 seconds; the service start completes in 0.83 seconds under
 its 35-second component-test bound. The journal contains no fixture
 canaries. This is contained synthetic orchestration, not daemon qualification.
 
-This is partial P2-06 engineering, not a qualified positive route or completion
-of P2-06/G2. Authentic proof assembly, current request/credential and atomic
-policy/revocation coordination, actual HTTP framing/EOF observation, resource
-ownership/cancellation and production dispatch/release wiring remain required.
+This historic slice result is not a qualified positive route or completion of
+G2-L. It does not qualify production proof assembly, request/credential and
+policy/revocation coordination, actual HTTP EOF, resource ownership/cancellation
+or dispatch/release. Later service implementation is recorded separately above;
+those boundaries still need exact-candidate integrated qualification.
 The strict-profile authentic CPU–GPU attachment and serving-path evidence tracked in
 [issue 7](https://github.com/nullcopy/teeport/issues/7), complete GPU appraisal
 and independently approved workload/custody inputs remain unresolved. Limited
@@ -400,10 +452,10 @@ Relevant immutable source contracts:
 | Complete GPU appraisal | Authentic OCSP coverage, matching RIMs and required signing-key material, with whole-lease validity | V04 and G2 |
 | Ambiguous OpenCode reexecution | Use stock pinned OpenCode, retain fault traces and disclose automatic reexecution/continuation and duplicate cost; prove no inference retries inside Teeport | V11/V14 residual risk, not a client-patch blocker |
 
-These inputs do not complete the remaining implementation. Authenticated proof
-assembly, functional admitted slice, daemon wiring, production Nix package and
-module, independent-builder comparison, legal/source-offer review and final
-live workflows remain independently tracked. Complete all daemon/client/package/
+These historic component inputs do not qualify later production proof assembly,
+the daemon, package or module. Functional admission, exact-candidate integration,
+independent-builder comparison, legal/source-offer review and final live
+workflows remain independently tracked. Complete all daemon/client/package/
 module and offline integration work without waiting for G2-L. A package build
 cannot satisfy real route admission or live workflow qualification; absent
 required workload/GPU inputs remain visible and cannot be waived as routing
@@ -622,7 +674,7 @@ New fixed setup checkpoints and elapsed/count diagnostics distinguish catalog
 listing from credential creation without exposing raw errors. A passing fresh
 run cannot establish the cause of the earlier unclassified failure. This is
 local synthetic compatibility progress, not encrypted-model compliance or
-completion of issue #6. Daemon wiring (#4), admitted-route evidence (#7), live
+completion of issue #6. Qualification of the later daemon (#4), admitted-route evidence (#7), live
 authorization/budgets and the three-/twenty-workflow gates remain unexecuted
 qualification obligations, not prerequisites for independent production work.
 

@@ -1,0 +1,143 @@
+# GLM limited-profile enrollment and independent approval
+
+**Status: partial public evidence, not approved production enrollment or
+ready-for-use.** The selected candidate is `e2ee-glm-5-3-p` under
+`legacy-operator-trusted-route-v1`. Independent approval remains mandatory for
+unestablished build correspondence, key sharing, plaintext/log handling and
+worker-selection assertions. None is waived as unknown CPU–GPU attachment or
+complete serving-route enforcement.
+
+This record summarizes the finite 2026-12-03 enrollment review and its retained
+public inputs. The retained `enrollment-review.safe.md` has SHA-256
+`73606a470696a788a85abd97081ca5fb9271f3d22d334fc1a762dc26d07ff5f3`.
+No new credentials, provider requests or inference are authorized
+by this document. [Overall qualification](phase2.md) separately records service,
+stock-client, GPU and package results.
+
+## Verified inputs and remaining boundaries
+
+| Input | Established scope | Not established |
+| --- | --- | --- |
+| OS manifest `4597735f1a38ad8ec9f781356b88737fc052062deb7c9aaa4be89bf1b35643ca` | Four manifest-listed file hashes match; pinned unmodified measurement code reproduces MRTD/RTMR0–2 for the captured VM shape | Intel authenticity/freshness, RTMR3 workload approval, complete independently approved rootfs/source build |
+| OS archive `c9f58fa195da0ebffc76efb4aa40b5e2435eeea4416de949b1893476a9a49c54` | Production-labelled OS 0.5.15; firmware/kernel/initramfs/metadata available from the official archive | The archive is not a complete rootfs or an independent security approval |
+| Captured VM config `06d3a3208526fa988af1f03235f1271a6b2e3853150b4eb553ae56e710a295c1` | Computational correspondence with the captured, unverified quote; local gateway has zero GPUs | Four separately supplied serving GPU reports do not make the gateway a measured four-GPU VM |
+| Compose `e9d893dc8e30a91fab7bda1563419301fe625b85309f34c1ee4363c100c99ace` | Seven OCI manifest/config identities checked against content digests | Registry hashes do not approve their source, build or plaintext behavior |
+| Three build attestations | Official GitHub verification with exact source/repository/workflow constraints and self-hosted runners excluded | Publisher build provenance is not independent workload security approval or a byte-identical independent rebuild |
+| Base KMS public reference | Captured root SPKI matches the published reference | Root-generation quote authentication, deployed authorization at a finalized block and independent release/custody approval |
+
+The OS archive is available at
+https://download.dstack.org/os-images/mr_4597735f1a38ad8ec9f781356b88737fc052062deb7c9aaa4be89bf1b35643ca.tar.gz.
+The OS metadata names meta-dstack `ee82bd6a4fb5a33cb0cfe52df54b31d665f0488a`,
+which pins guest dstack `95f2351ad6cb9419569c7f59ffac02b7e6d2cbc5`.
+Guest GetKey review must use that deployed revision, not substitute a newer
+SDK's behavior.
+
+The captured quote's exact 70-zero outer tail motivates the explicit framing
+adapter in [decision 0008](../design/decisions/0008-explicit-quote-envelope-framing.md).
+An implemented adapter does not authenticate this capture or turn computed
+measurement agreement into admission.
+
+## Finite source/build inventory
+
+| Component | Reviewed source/build correspondence |
+| --- | --- |
+| `dstack-ingress` | Verified GitHub build statement for image `60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086`, source `Dstack-TEE/dstack-examples@d43a8e5c6a873e9e85ca67941cd08c988faa36a8` |
+| `private-ai-launcher` | Verified build statement for `f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236`, source `redpill-ai/private-ai-launcher@eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e` |
+| `dstack-verifier` | Verified build statement for `a8f4d606ec53bbbf05bb128d618de1de8fbe2f0b8679d326b34710260a290ca4`, source `Dstack-TEE/dstack@350a0a73ffdb6041bda69118f13d81591870b565` |
+| `privatemode-proxy` | Pinned image/config obtained; source/build correspondence unestablished |
+| `prom/node-exporter` | Pinned image/config obtained; source/build correspondence unestablished |
+| `grafana/alloy` | Source/version labels obtained; labels are not verified build provenance |
+| `cvm-log-collector` | Label identifies `Phala-Network/cvm-log-collector@13cd1064897ffb9160297f587d3dd97b45f74799`; source reviewed, image/build correspondence unestablished; one queried attestation endpoint's 404 proves no general absence of provenance |
+
+The gateway is built at boot from
+`Dstack-TEE/private-ai-gateway@9bbd127fae1de738e591ee78b6cf2b68e7bd5845`.
+There is no missing eighth opaque gateway OCI image.
+The launcher checks the fetched revision and configured source-content hash,
+clears caches, uses locked Rust/frozen Python application dependency resolution
+and starts through supervisord. The configured source-content digest was not
+independently reproduced in this review. Python provisioning requests `3.12`,
+not an exact interpreter artifact. Source/build approval must cover this finite
+boot-build boundary and its effective inputs, not infer complete reproducibility
+from application lockfiles.
+
+Independent approval can evaluate authenticated build evidence and an inspected
+release mechanism; it must state its exact justified scope. The four missing
+image correspondences and unresolved boot/rootfs boundaries cannot be filled
+with publisher labels, guessed hashes or a route-trust annotation.
+
+## Plaintext, logs, keys and onward selection
+
+The gateway decrypts and processes request plaintext. Its forwarding mechanism,
+proxy/control-plane interactions and declared workers therefore belong in the
+independently reviewed plaintext boundary.
+
+- The measured compose seeds an empty upstream list and enables authenticated
+  configuration pulling plus an external middleware control plane. Approving
+  this source/configuration mechanism is not approval of every possible worker.
+  A finite independently approved worker-selection boundary remains required.
+- `public_logs=false` is not a no-content-logging proof. All compose services use
+  journald; a collector reads guest journals and `/dev/kmsg`, forwards to Alloy,
+  and Alloy has remote Loki delivery. Credential redaction is not prompt
+  redaction. The reviewed gateway paths do not establish a blanket no-content-log
+  guarantee for every component. Log/data-flow assertions need independent
+  review, not a favorable interpretation of a provider flag.
+- Ingress and launcher share the guest dstack key socket. The reviewed GetKey
+  method derives private material from the application key and requested path
+  without distinguishing those callers. Review the application/socket-access
+  boundary, not a claim that only the gateway process can derive keys.
+- Ingress derives per-domain TLS keys and has persistent certificate/key
+  storage. Certificate renewal is not necessarily private-key rotation.
+  Gateway public-custody responses do not disclose private scalars; that scoped
+  source finding is not proof of no export path anywhere in the boundary.
+- Reviewed KMS code supports application/epoch authorization, root history and
+  authorized historical key release. Other authorized compositions can matter
+  to stable application-derived keys. A public Base root match does not approve
+  that deployed recipient/release boundary.
+
+The Base reference is https://cloud.phala.com/reference-values/kms/base.
+Its displayed machine state does not authenticate Intel signatures, and the
+review did not independently establish contract state at a selected finalized
+block. Local `allowed_kms_roots=[]` means no KMS-root-authenticated path claim
+is used for admission; it does **not** waive review of key sharing, authorization
+or the release policy.
+
+## Concrete external approval dossier
+
+Request one versioned **GLM release, plaintext-boundary and custody dossier**,
+anchored to the exact compose, source/image identities and Base application:
+
+1. Establish the remaining four image source/build correspondences and the
+   boot-build/rootfs input boundary, with independently reviewable release
+   evidence rather than self-published labels.
+2. Identify and justify all plaintext/logging/control-plane recipients and the
+   log-export policy. Include ingress, gateway, proxy, collector and Alloy.
+   Obtain independent approval for the actual scoped assertions.
+3. At one identified finalized Base block, identify deployed authorization
+   implementation/state, application/root epochs and every composition still
+   authorized to receive the same application-derived keys, including historical
+   access. Cover shared socket access, stable-key reuse, TLS storage and actual
+   revocation/authorization controls.
+4. Define the finite approved onward-worker selection mechanism and worker
+   boundary, including authenticated configuration updates and who can change
+   selection. Approve source/configuration and declared recipients; do not claim
+   that this establishes observed per-request routing.
+5. Produce a substantive independent approval artifact for that bounded release,
+   plaintext and custody review, linked by the versioned local policy. An empty
+   review or a new hash cannot replace the missing findings.
+
+For the limited profile this is **not** a demand for one-hour remote private-key
+lifetime. `maximum_observed_key_use_seconds` limits each local authorization,
+not remote issuance, age, rotation or forward secrecy. The provider must
+describe stable reuse and the real sharing/revocation boundary honestly;
+independent approval of those facts remains mandatory. A short-lived quote,
+session, keyset document or renewed certificate cannot establish remote key
+rotation. Strict remote-validity requirements remain separate and unresolved
+requirements cannot pass.
+
+This dossier does not request the CPU–GPU attachment or cryptographic complete
+serving-route proof already permitted unknown by the limited profile. It also
+does not close independent CPU authentication, complete GPU revocation/security
+state, actual raw-report bridge qualification or live model/tool compliance.
+Continue independently implementable service/client/package work, but do not
+declare this route ready-for-use before substantive approval and all other
+required checks have evidence.

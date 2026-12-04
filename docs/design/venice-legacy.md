@@ -115,6 +115,13 @@ attachment/complete serving-route evidence is required or explicitly unknown
 under operator trust. CPU authenticity and fresh exact-key/challenge binding
 are required in both profiles; protocol errors never switch profiles.
 
+Quote-envelope compatibility is independently selected by policy
+`routes[].quote_framing`: `exact` by default, or `venice-zero70-v1` for the
+specific v4 TDX TD10 outer wrapper. The latter accepts exactly 70 zero bytes
+outside a strictly canonical inner quote; it does not authenticate those bytes,
+repair nested padding or weaken QVL. CPU and boot verification use the same
+original inner bytes. See [decision 0008](decisions/0008-explicit-quote-envelope-framing.md).
+
 Model IDs and `supportsE2EE`, `supportsTeeAttestation`,
 `supportsFunctionCalling`, context and price fields are untrusted catalog
 candidate information. They establish neither workload approval nor encrypted

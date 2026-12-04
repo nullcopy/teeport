@@ -29,6 +29,39 @@ fn policy_digest_matches_independent_sha256_vectors_and_exact_bytes() {
 }
 
 #[test]
+fn artifact_digest_preserves_its_own_bound_without_widening_policy_documents() {
+    let mut artifact = vec![b'a'; MAX_POLICY_BYTES + 1];
+    let maximum = artifact.len();
+    let digest = PolicyDigest::hash_artifact(&artifact, maximum).unwrap();
+    assert_eq!(
+        digest.to_string(),
+        "4a3f0c0c213adea174f9a3d4c13177315b588bdb2e9c1012d3d0bf0453ca0f6a"
+    );
+    assert_eq!(digest.verify_artifact_bytes(&artifact, maximum), Ok(()));
+    assert_eq!(
+        PolicyDigest::hash_artifact(&artifact, maximum - 1),
+        Err(PolicyError::SizeExceeded)
+    );
+    assert_eq!(
+        digest.verify_artifact_bytes(&artifact, maximum - 1),
+        Err(PolicyError::SizeExceeded)
+    );
+    assert_eq!(
+        PolicyDigest::hash(&artifact),
+        Err(PolicyError::SizeExceeded)
+    );
+    assert_eq!(
+        digest.verify_bytes(&artifact),
+        Err(PolicyError::SizeExceeded)
+    );
+    artifact[maximum - 1] = b'b';
+    assert_eq!(
+        digest.verify_artifact_bytes(&artifact, maximum),
+        Err(PolicyError::DigestMismatch)
+    );
+}
+
+#[test]
 fn policy_digest_is_lowercase_nonzero_and_exact_length() {
     for invalid in [
         "".to_owned(),

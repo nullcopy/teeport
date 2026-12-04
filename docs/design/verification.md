@@ -109,6 +109,17 @@ Selecting a particular dependency version does not satisfy these tests.
 Inspect dependency source pins and confirm no patches/verification skips.
 Provider booleans cannot turn any negative into acceptance.
 
+V02 framing cases follow
+[decision 0008](decisions/0008-explicit-quote-envelope-framing.md). `exact`
+remains the default and rejects every tail. Explicit `venice-zero70-v1` accepts
+only v4 TDX TD10, a decoder-derived complete inner boundary and exactly 70 outer
+zeros. Test short/long/doubled/nonzero tails, bare unwrapped input in alternate
+mode, length overflow/truncation, wrong type/version and nested authentication/
+certification padding. Inner decode/re-encode equality and all QVL negatives
+remain mandatory. Compare original envelope and canonical inner digests, require
+the same inner bytes in CPU/boot/key binding, and challenge every accepted alias.
+No route may trial modes or claim authenticated outer padding.
+
 ### V03 — Binding, policy, scope and dispatch
 
 Challenge every new evidence acquisition with cryptographically fresh nonces.
@@ -144,6 +155,14 @@ signatures still deny under limited. Authentic measurement comparison plus
 independent local approval may leave actual complete-route enforcement unknown;
 it must not report cryptographically proven container enforcement, custody or
 KMS release. No CPU findings object alone can close GPU/state or lifecycle gaps.
+Independently review unestablished build correspondence, shared-key access/
+release recipients, plaintext/log export and the finite onward-worker selection
+boundary. Provider labels, `public_logs=false`, an empty upstream seed and local
+empty KMS-root pins do not settle those approvals. Reject missing substantive
+review even when attachment/actual-route properties are permitted unknown.
+Use the [GLM dossier](../qualification/glm-enrollment.md) as a bounded evidence
+request, not a requirement for waived complete-route proof or one-hour remote
+key age under the limited local-horizon policy.
 Check the profile-specific closed artifact schemas: strict rejects CPU/replay-only
 measurement or custody-review records and an absent authenticated serving-path
 reference. Limited accepts their explicit absence/record variants only under its
@@ -313,8 +332,8 @@ an admitted handle or inference send; recovery reacquires/reverifies rather
 than weakening policy. Follow the operator runbook in an isolated environment.
 
 Validate the closed inline `[runtime]` record (`schema_version`, `artifacts`,
-`schema_launcher`, `schema_worker`, `images`), every nested artifact kind/digest/
-path, image bounds and actual running in-process verifier identity offline.
+schema pins, image records, direct admission/collateral pins), every nested
+artifact kind/digest/path, image bounds and actual verifier identities offline.
 Missing required runtime data, substituted immutable files, fixture approval
 sentinels and unresolved real policy artifacts deny without DNS, credential
 access or inference.
@@ -323,10 +342,12 @@ Exercise the canonical authenticated CPU/boot path and mandatory signed-GPU
 verifier with controlled authentic material. Check required token/key/nonce/
 issuer/mapping/state failures, actual provider-shape compatibility and no
 diagnostic conversion. Raw NVIDIA device reports cannot substitute for signed
-NRAS results. Schema worker-slot ownership, cancellation/reaping and network
-denial need actual sandbox tests. Do not claim CPU/admission-worker isolation
-from the in-process canonical path; qualify that boundary independently if
-implemented. Record exact candidate artifacts and observed assertions.
+NRAS results. Require both Intel/replay five-pin worker manifests and the
+matching actual production worker exchange, not just static pin comparisons.
+Test direct configuration equality, exact collateral digest, manifest conflicts,
+diagnostic substitution, request/reply context mismatch, shared helper-slot
+ownership, cancellation/reaping and pre-input network denial. Record actual
+sandbox/package/VM evidence separately from implementation and unit tests.
 
 ### V13 — Admitted live workflow gates
 
