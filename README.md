@@ -8,11 +8,20 @@ for stock OpenCode.
 **The daemon, CLI and isolated CPU/boot worker are implemented**, with scoped
 offline evidence and a test-only encrypted socket backend. Five stock OpenCode
 VM runs pass against controlled fixtures and encrypted codec replay. A separate
-expression-based actual SDK-to-daemon fixture VM passes; the restored named
-check fails for an unclassified cause. One targeted diagnostic passes without
-regrading that failure or qualifying the full named check.
-Production deployability, full verifier containment and usable real-route
-qualification are **not approved**.
+historical expression-based actual SDK-to-daemon fixture VM passes. The restored
+named check's unclassified failure and one targeted diagnostic pass remain separate.
+A later fresh four-scenario run **fails**: the happy SDK process reaches its
+160-second limit after persisting ten requests, six tool rounds and two titles.
+Eleven of twelve oracles pass, not the complete check; the timeout cause is
+unclassified. Shutdown diagnostics have no qualifying VM result.
+
+Policy resource ceilings, confirmed-cleanup transport and post-exec dump
+hardening are implemented with scoped Rust/review passes. Earlier pre-VM Nix
+failures and a separate executed module-regression pass do not qualify the
+running hardening Nix series.
+**Packageable engineering is NOT YET GRADED; deployable-for-use is NOT
+ESTABLISHED.** No usable authenticated route or final integrated qualification
+is claimed.
 **Live model/tool compliance is not run, and no host deployment is reported.**
 See [qualification status](docs/qualification/phase2.md) for revision-scoped
 offline evidence and the separately graded production-delivery status.

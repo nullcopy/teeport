@@ -18,7 +18,7 @@ state, freshness, revocation and exact-key/challenge binding remain required.
 | --- | --- | --- |
 | Packageable engineering | NOT YET GRADED for an integrated production candidate | Requires runnable production wiring, stock-client setup, package/module and offline review; does not establish usable approved configuration |
 | Deployable-for-use limited-assurance MVP | NOT ESTABLISHED | No enabled usable approved route with complete validated public approval/verifier inputs and positive route-specific admission-eligibility evidence is recorded; packageability cannot satisfy this outcome |
-| Offline qualification | Partial, revision-scoped results below | A separate synthetic-admission actual-daemon VM passes; the restored named check fails unclassified and one targeted diagnostic passes without regrading it; no current production-candidate or independent-builder qualification follows |
+| Offline qualification | Partial, revision-scoped results below | Historical fixture passes remain scoped; the later fresh full SDK driver fails with 11/12 oracles passing; Rust/module passes and running Nix checks do not grade the current production candidate or establish independent-builder qualification |
 | Live model/tool compliance | NOT RUN | No admitted three-/twenty-workflow model execution is recorded |
 | Deployed on a host | NOT PERFORMED | Package/example/VM results are not authorization or evidence of host deployment |
 
@@ -72,9 +72,11 @@ separate. These are not a complete integrated-candidate, package or VM grade.
 The parent integration checkpoint
 [`fd31998c955f8e8adfce886b24a7723666c7255a`](https://github.com/nullcopy/teeport/commit/fd31998c955f8e8adfce886b24a7723666c7255a)
 collects component work; it does not inherit full qualification by aggregation.
-The interface below also includes the committed raw-report bridge and
-`2084a55` token-budget contract collected at `69ba37c`. The older executed
-results do not grade those additions.
+The interface below includes the raw-report bridge and `2084a55` token-budget
+contract collected at `69ba37c`, plus resource/cleanup/hardening changes
+integrated through `0b69e73`. `dc096b0` also collects the failed full SDK ledger
+and `f97d011` shutdown diagnostics. Historical executed results do not grade
+these later additions.
 
 - The daemon/CLI and actual test-only encrypted socket backend are implemented.
   Actual SDK-to-daemon encrypted integration is not established by the stock
@@ -114,6 +116,27 @@ results do not grade those additions.
 Candidate-specific packaging, containment, provider-shape compatibility and
 usable real approval inputs must be reconciled before any ready-for-use verdict.
 
+### Current runtime engineering scope
+
+- `5396c57` applies authenticated policy resource ceilings before verification
+  work. Effective evidence/collateral byte limits, fetch counts/attempts and
+  verification/fetch deadlines are the minima of local settings and policy
+  ceilings; narrower policy values do not require widening local configuration.
+  The separate `2084a55` protected-transcript token ceilings remain mandatory.
+- C/Rust cleanup transport is integrated, with independent source-review PASS.
+  Runner and GPU SocketClient share the actual helper slot; exact framed
+  supervisor confirmation plus EOF permits release after confirmed cleanup.
+  Reserved exit 125 or other uncertain cleanup quarantines capacity. This
+  includes `10cff8b`/`5326316` and subsequent C/Rust integration, not a new
+  marker end-to-end VM grade.
+- The four Rust executable images (`teeport`, schema worker, attestation worker
+  and admission worker) harden themselves after exec and before input. The
+  `28576e1`/`f4ef146` hardening collected at `0b69e73` checks non-dumpability
+  and zero soft/hard core limits, failing closed if protection cannot be
+  established. Five actual-executable regressions, the full pinned-Rust-1.88
+  workspace tests, warnings-denied Clippy and formatting pass. These completed
+  Rust results are not the still-running hardening Nix/VM series.
+
 ### SDK integration execution status
 
 | Check | Recorded result | Qualification boundary |
@@ -126,6 +149,8 @@ usable real approval inputs must be reconciled before any ready-for-use verdict.
 | Separate expression-based actual-daemon fixture VM | PASS, retained at `f30b95e` in the actual-daemon ledger | Four scenarios through actual SDK/service/runtime and immutable schema helper; synthetic admission and root-initialized guest clock, not authentic attestation |
 | Restored named `opencode-daemon` check | FAIL on `cfc4266`; invalid-protected cause unclassified | Happy path and two hostile scenarios pass; invalid-protected client and both oracles fail; private capture is inaccessible and that scenario's inference/release counts are unknown |
 | One targeted invalid-protected diagnostic | PASS, retained by `893f4c2` | Same immutable named driver/fixture, SDK and workers with a test-script override; one native request, one encrypted POST, one evidence GET, zero releases; not a full-check pass, reproduction or regrade of the named failure |
+| Fresh full four-scenario named-driver execution | FAIL at `c20e069`, retained by `89d87b6` | Happy SDK process times out at its unchanged 160-second limit after persisted completion; five happy content/artifact oracles and six hostile oracles pass, execution/wiring fails: 11/12 overall, not a passing check |
+| Shutdown lifecycle diagnostics | Diagnostics only at `f97d011` | Fixed before/after persistence/close and process-exit checkpoints plus source/unit triage; no qualifying VM execution, timeout extension, model retry or acceptance change |
 
 The decoder is bundled under the same ten-second budget, not given a longer
 deadline to hide the failed cold import. The retained result at
@@ -151,6 +176,27 @@ barrier or retry. It neither qualifies the full named check nor explains the
 original failure. All of these are controlled synthetic-admission executions,
 not fresh CPU/GPU attestation, a usable approved route or live model compliance.
 
+The [fresh full-run ledger](../../tests/opencode/daemon/evidence/full-c20e069.json)
+records one exact pinned named-driver execution with fresh disks and the
+original script/assertions executed verbatim. A read-only host observer exports
+captures before assertions; no cached check result is substituted and no named
+check output is realized. The happy client persists completed ten-request,
+six-tool-round, two-title workflows and two successful shell verifiers, but
+does not successfully exit before the unchanged inner 160-second SDK-process
+bound. Its five content/schema/SSE/history/privacy oracles pass; execution/
+wiring fails. Each of the three hostile scenarios and its two oracles passes,
+with one encrypted POST, one evidence GET and zero released text/tools.
+Eleven of twelve oracle passes do not regrade the whole FAIL.
+
+The ledger has no explicit happy close checkpoint. It does not establish that
+`sdk.close` caused the timeout or classify the teardown failure. No kernel OOM
+was observed; that is not a causal explanation. `f97d011` adds lifecycle
+diagnostics only and has no qualifying VM result. Neither this run nor its
+diagnostics reclassifies the original `cfc4266` unclassified failure, the one
+targeted invalid-protected pass or the historical expression-based pass.
+The five-run native-audit/codec ledger remains a separate immutable execution,
+not extra stages in this later four-scenario run.
+
 ### Native GPU appraisal checkpoint
 
 The scoped result at
@@ -175,6 +221,23 @@ records:
 No complete GPU handle, usable route or live workflow pass follows from these
 component results.
 
+The precise remaining state-semantics request is scoped to GB110 / driver
+595.91.07 / VBIOS 97.10.64.00.0C / legacy opaque v1 in the
+[GLM enrollment record](glm-enrollment.md#gpu-state-candidates-and-precise-semantic-gap).
+Partial signed-mode and verifier-derived debug-state candidates exist, but do
+not establish each required CC-On/DevTools-off predicate. A reviewed protocol
+revision and authentic fixtures remain required, separately from the four
+delegated-responder coverage gaps and mandatory independent workload/custody
+approval. No additional permitted unknown is introduced.
+
+The enrolled-GPU VM's `clockEpoch` is selected inside the archived report
+certificate-validity intersection. Root-only `healthy_clock.c` sets that
+historical disposable guest kernel clock; this is not current NTP or fresh
+hardware evidence. Its intended scope is archived authentic-signature partial
+appraisal/typed denial and production-selector denial with zero upstream
+connections. **No execution result is recorded for the current candidate**;
+the fixture design is not proof of those outcomes.
+
 ### Packaging and environment scope
 
 Historical Nix package/module work at
@@ -197,6 +260,22 @@ The committed shell split has a lightweight default (Rust 1.88/Cargo/rustfmt/
 Clippy, Python and pkg-config) and optional `qualification` tooling (additionally
 cargo-audit, nixfmt, QEMU, jq and curl). Tool availability does not grade the
 final Nix candidate, GPU VM or restored SDK named check.
+
+| Current checkpoint | Recorded result | Boundary |
+| --- | --- | --- |
+| Qualification attempts at `6cdd3e0` and `e86e0dc` | Both FAIL during Nix derivation/string-context handling, before VM execution | Preserve both failures; neither is a GPU/service VM result |
+| Ordinary production package/check set | Eight of ten PASS | Package/check results, not VM qualification or a complete set pass |
+| `24cffe4` deployment-module regression | PASS, actually executed | Buildable derivation-context regression; worker-ipc/examples were cached, not reexecuted |
+| Fresh hardening Nix series at `0b69e73` | RUNNING at this checkpoint; NOT GRADED | No package/worker/service/GPU VM outcome is inferred from a launch or from earlier Rust/package passes |
+
+The executed module regression's exact derivation is
+`/nix/store/43hhymcbq1j0ygh94vdjfkdifsj5l0x2-teeport-deployment-module.drv`,
+with output
+`/nix/store/xyyqrbappjf5040pqaljn89r0lnz8avc-teeport-deployment-module`.
+That execution and the committed context corrections do not erase the two
+earlier pre-VM failures or grade the fresh hardening series. No current
+full-flake, integrated production-candidate, usable-route, host-deployment or
+live-inference success is claimed.
 
 ## Offline lifetime and slice boundary
 
