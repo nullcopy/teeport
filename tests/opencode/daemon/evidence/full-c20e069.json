@@ -87,7 +87,8 @@
     {
       "scenario": "happy", "execution_exit": 1, "outer_stage_timed_out": false, "execution_ms": 161083,
       "classification": "sdk-process-timeout", "sdk_process_limit_seconds": 160, "sdk_exit": null,
-      "fixture_exit": 0, "client_persisted_status": "completed", "sdk_shutdown_completed": false,
+      "fixture_exit": 0, "client_persisted_status": "completed",
+      "natural_sdk_process_exit_observed": false, "sdk_close_completed": null,
       "oracle_exit": 1, "oracle_ms": 659, "tests": 6,
       "failed_methods": ["test_actual_fixture_counters_and_no_daemon_inference_retry"],
       "native_posts": 10, "inference_posts": 10, "evidence_gets": 10, "released": 10,
