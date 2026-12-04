@@ -41,6 +41,22 @@ certificate regression corpus, or GPU/serving-path acceptance evidence.
 
 ## One-shot worker
 
+Production full-boot appraisal uses the separate `broker::BootBroker` and
+`teeport-admission-worker` executable with closed
+`teeport.admission-worker.v1` messages. It accepts acquired collateral but retains
+the pinned production Intel root and every signature/revocation/time check. The
+immutable worker/configuration/launcher and exact request/evidence fingerprints
+are bound through the private Runner pipe. It installs irreversible network
+denial before input and shares the process-wide helper slot with schema/GPU
+workers until child cleanup completes. No diagnostic reply is accepted here.
+
+`QuoteFraming::Exact` remains the default. The explicitly selected
+`VeniceZero70V1` adapter accepts only v4 TDX TD10 with exactly 70 zero outer
+bytes beyond the declared complete quote; strict canonical decode/re-encode
+equality and unchanged QVL verification still apply to the original inner slice.
+`VerifiedCpu::envelope_sha256` identifies acquired framing separately from the
+canonical quote digest used by CPU and boot findings.
+
 The `measured-boot` feature includes the `teeport-attestation-worker`
 executable. The executable accepts no arguments.
 `TEEPORT_HELPER_CONFIG` selects a fixed, root-owned, read-only Nix-store launcher

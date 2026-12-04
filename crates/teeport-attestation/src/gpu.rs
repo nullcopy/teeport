@@ -195,11 +195,12 @@ impl SignedGpuVerifier {
             let integer = |name: &str| p[name].as_u64().ok_or(Error::RequiredClaimMissing);
             let (iat, nbf, exp) = (integer("iat")?, integer("nbf")?, integer("exp")?);
             if iat > lower
-                || lower - iat > 60
+                || upper - iat > 60
                 || iat >= exp
                 || lower < nbf
                 || upper >= exp
                 || p.get("aud").is_some()
+                || p["iss"].as_str() != Some(self.mapping.issuer.as_str())
             {
                 return Err(Error::TimeInvalid);
             }
@@ -305,4 +306,145 @@ fn time_seconds(value: &str) -> Result<u64, Error> {
     use time::{format_description::well_known::Rfc3339, OffsetDateTime};
     let parsed = OffsetDateTime::parse(value, &Rfc3339).map_err(|_| Error::TimeInvalid)?;
     u64::try_from(parsed.unix_timestamp()).map_err(|_| Error::TimeInvalid)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jsonwebtoken::{EncodingKey, Header};
+    use serde_json::json;
+    const NOW: u64 = 1_800_000_000;
+    fn fixture() -> (SignedGpuVerifier, EncodingKey, Value) {
+        let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384).unwrap();
+        let trust = json!({"schema":"teeport.nras-keys.v1","keys":[{
+            "kid":"synthetic-es384", "pem":key.public_key_pem(),
+            "not_before":NOW-1000,"expires_at":NOW+1000
+        }]});
+        let mapping = json!({"schema":"teeport.nras-claims.v1",
+            "issuer":"https://nras.attestation.nvidia.com","claims_version":"4.0",
+            "cc_on_claim":"x-nvidia-fixture-cc-on", "devtools_off_claim":"x-nvidia-fixture-devtools-off",
+            "approval_sha256":"1".repeat(64)});
+        let verifier = SignedGpuVerifier::new(
+            &serde_json::to_vec(&trust).unwrap(),
+            &serde_json::to_vec(&mapping).unwrap(),
+        )
+        .unwrap();
+        let mut payload = json!({
+            "iss":"https://nras.attestation.nvidia.com","iat":NOW-1,"nbf":NOW-2,"exp":NOW+500,
+            "eat_nonce":hex::encode([7;32]),"ueid":"synthetic-device",
+            "x-nvidia-device-type":"gpu","x-nvidia-gpu-claims-version":"4.0",
+            "measres":"success","secboot":true,"dbgstat":"disabled",
+            "x-nvidia-fixture-cc-on":true,"x-nvidia-fixture-devtools-off":true,
+        });
+        for name in [
+            "x-nvidia-gpu-arch-check",
+            "x-nvidia-gpu-attestation-report-cert-chain-fwid-match",
+            "x-nvidia-gpu-attestation-report-parsed",
+            "x-nvidia-gpu-attestation-report-nonce-match",
+            "x-nvidia-gpu-attestation-report-signature-verified",
+            "x-nvidia-gpu-driver-rim-fetched",
+            "x-nvidia-gpu-driver-rim-signature-verified",
+            "x-nvidia-gpu-driver-rim-version-match",
+            "x-nvidia-gpu-driver-rim-measurements-available",
+            "x-nvidia-gpu-vbios-rim-fetched",
+            "x-nvidia-gpu-vbios-rim-signature-verified",
+            "x-nvidia-gpu-vbios-rim-version-match",
+            "x-nvidia-gpu-vbios-rim-measurements-available",
+            "x-nvidia-gpu-vbios-index-no-conflict",
+        ] {
+            payload[name] = json!(true);
+        }
+        for name in [
+            "x-nvidia-gpu-attestation-report-cert-chain",
+            "x-nvidia-gpu-driver-rim-cert-chain",
+            "x-nvidia-gpu-vbios-rim-cert-chain",
+        ] {
+            payload[name] = json!({"x-nvidia-cert-status":"valid","x-nvidia-cert-ocsp-status":"good",
+                "x-nvidia-cert-ocsp-nonce-matches":true,"x-nvidia-cert-ocsp-response-valid":true,
+                "x-nvidia-cert-expiration-date":"2028-01-01T00:00:00Z"});
+        }
+        (
+            verifier,
+            EncodingKey::from_ec_pem(key.serialize_pem().as_bytes()).unwrap(),
+            payload,
+        )
+    }
+    fn token(key: &EncodingKey, payload: &Value) -> String {
+        let mut header = Header::new(Algorithm::ES384);
+        header.kid = Some("synthetic-es384".into());
+        jsonwebtoken::encode(&header, payload, key).unwrap()
+    }
+    #[test]
+    fn signed_issuer_must_be_exact_string_and_freshness_uses_latest_clock_endpoint() {
+        let (verifier, key, payload) = fixture();
+        assert!(verifier
+            .verify(&[token(&key, &payload)], &[7; 32], NOW, NOW + 5, 1)
+            .is_ok());
+        for issuer in [
+            json!(["https://nras.attestation.nvidia.com"]),
+            json!([
+                "https://untrusted.invalid",
+                "https://nras.attestation.nvidia.com"
+            ]),
+            json!("https://untrusted.invalid"),
+        ] {
+            let mut changed = payload.clone();
+            changed["iss"] = issuer;
+            assert!(verifier
+                .verify(&[token(&key, &changed)], &[7; 32], NOW, NOW + 5, 1)
+                .is_err());
+        }
+        let mut old = payload.clone();
+        old["iat"] = json!(NOW - 55);
+        assert!(verifier
+            .verify(&[token(&key, &old)], &[7; 32], NOW, NOW + 5, 1)
+            .is_ok());
+        assert!(verifier
+            .verify(&[token(&key, &old)], &[7; 32], NOW, NOW + 6, 1)
+            .is_err());
+        for field in ["iat", "nbf", "exp"] {
+            let mut malformed = payload.clone();
+            malformed[field] = json!("not-a-timestamp");
+            assert!(verifier
+                .verify(&[token(&key, &malformed)], &[7; 32], NOW, NOW + 5, 1)
+                .is_err());
+        }
+    }
+    #[test]
+    fn signed_appraisal_cannot_default_missing_device_state_or_ignore_signature_and_nonce() {
+        let (verifier, key, payload) = fixture();
+        for field in [
+            "secboot",
+            "dbgstat",
+            "x-nvidia-fixture-cc-on",
+            "x-nvidia-fixture-devtools-off",
+            "x-nvidia-gpu-driver-rim-signature-verified",
+            "x-nvidia-gpu-attestation-report-cert-chain",
+        ] {
+            let mut changed = payload.clone();
+            changed.as_object_mut().unwrap().remove(field);
+            assert!(verifier
+                .verify(&[token(&key, &changed)], &[7; 32], NOW, NOW + 5, 1)
+                .is_err());
+        }
+        let good = token(&key, &payload);
+        assert!(verifier
+            .verify(&[good.clone()], &[8; 32], NOW, NOW + 5, 1)
+            .is_err());
+        assert!(verifier
+            .verify(&[good.clone(), good], &[7; 32], NOW, NOW + 5, 2)
+            .is_err());
+        let mut invalid = token(&key, &payload).into_bytes();
+        let offset = invalid.len() - 10;
+        invalid[offset] = if invalid[offset] == b'A' { b'B' } else { b'A' };
+        assert!(verifier
+            .verify(
+                &[String::from_utf8(invalid).unwrap()],
+                &[7; 32],
+                NOW,
+                NOW + 5,
+                1
+            )
+            .is_err());
+    }
 }

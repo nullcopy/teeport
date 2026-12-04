@@ -11,6 +11,38 @@ static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const MEMORY: u64 = 16 * 1024 * 1024 * 1024;
 const HEADROOM: u64 = 512 * 1024 * 1024;
 
+#[tokio::test(start_paused = true)]
+async fn received_body_starts_outer_deadline_before_validation_without_rechecking_body_timeout() {
+    let _serial = SERIAL.lock().await;
+    let runtime = runtime(single(0));
+    let pending = runtime.reserve().unwrap();
+    let received = Instant::now();
+    let pending = pending.body_received().unwrap();
+    advance(Duration::from_secs(16)).await;
+    let held = pending.acquire().await.unwrap();
+    assert_eq!(
+        held.deadline(),
+        received + Duration::from_millis(runtime.limits().request_ms)
+    );
+    drop(held);
+    runtime.shutdown().unwrap();
+    runtime.drain().await.unwrap();
+}
+
+#[tokio::test]
+async fn bounded_reception_does_not_authorize_or_require_a_healthy_clock() {
+    let _serial = SERIAL.lock().await;
+    let mut runtime = Runtime::new(single(0), MEMORY, HEADROOM).unwrap();
+    Arc::get_mut(&mut runtime.inner).unwrap().clock_source =
+        Some(Arc::new(|| Err(Error::TimeUntrusted)));
+    let pending = runtime.reserve().unwrap();
+    pending.during_body(async {}).await.unwrap();
+    let pending = pending.body_received().unwrap();
+    assert_eq!(pending.acquire().await.err(), Some(Error::TimeUntrusted));
+    runtime.shutdown().unwrap();
+    runtime.drain().await.unwrap();
+}
+
 fn sample(tick: u64) -> ClockSample {
     let elapsed = Duration::from_secs(1000) + Duration::from_millis(tick);
     let utc = Duration::from_secs(2_000_000_000) + Duration::from_millis(tick);

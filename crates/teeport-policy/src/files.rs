@@ -251,10 +251,9 @@ fn validate_inventory(
             ArtifactKind::KeyCustodyProfile,
             w.key_custody_profile_sha256,
         )?;
-        need(
-            ArtifactKind::ServingPathProfile,
-            w.serving_path_profile_sha256,
-        )?;
+        if let Some(digest) = w.serving_path_profile_sha256 {
+            need(ArtifactKind::ServingPathProfile, digest)?;
+        }
         // OS/compose/container hashes are remote reference measurements, not
         // local files whose presence could establish workload authenticity.
         let _ = (
@@ -545,6 +544,84 @@ mod tests {
                 path: "/nix/store/00000000000000000000000000000000-other/bin/helper".into(),
             })
             .collect();
+        assert!(validate_inventory(&policy, &refs, load).is_err());
+    }
+    #[test]
+    fn limited_zero_gpu_gateway_inventory_requires_custody_review_but_not_a_fake_serving_path() {
+        let common = b"synthetic reviewed reference".to_vec();
+        let digest = PolicyDigest::hash(&common).unwrap();
+        let review = b"synthetic independent custody review".to_vec();
+        let review_digest = PolicyDigest::hash(&review).unwrap();
+        let mut value = crate::schema::tests::limited_value();
+        let raw = serde_json::to_string(&value)
+            .unwrap()
+            .replace(&format!("\"{}\"", "1".repeat(64)), &format!("\"{digest}\""));
+        value = serde_json::from_str(&raw).unwrap();
+        value["workloads"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("serving_path_profile_sha256");
+        let mut data = [
+            ArtifactKind::Approval,
+            ArtifactKind::TrustBundle,
+            ArtifactKind::Verifier,
+            ArtifactKind::ClaimMapping,
+        ]
+        .into_iter()
+        .map(|kind| (kind, digest, common.clone()))
+        .collect::<Vec<_>>();
+        data.push((ArtifactKind::Approval, review_digest, review));
+        let mut measurement = profiles::tests::values()[0].1.clone();
+        measurement["schema"] = serde_json::json!("teeport.measurement.cpu-replay.v1");
+        measurement["expected_gpu_count"] = serde_json::json!(0);
+        measurement["os_event_replay"] = serde_json::json!(digest.to_string());
+        measurement
+            .as_object_mut()
+            .unwrap()
+            .remove("gpu_identity_binding");
+        measurement
+            .as_object_mut()
+            .unwrap()
+            .remove("allowed_kms_roots");
+        let custody = serde_json::json!({"schema":"teeport.key-custody-profile.v2",
+            "id":"custody","custody_review_sha256":review_digest.to_string(),
+            "maximum_observed_key_use_seconds":300,"allowed_kms_roots":[]});
+        for (kind, field, profile) in [
+            (
+                ArtifactKind::MeasurementProfile,
+                "measurement_profile_sha256",
+                measurement,
+            ),
+            (
+                ArtifactKind::KeyCustodyProfile,
+                "key_custody_profile_sha256",
+                custody,
+            ),
+        ] {
+            let bytes = serde_json::to_vec(&profile).unwrap();
+            let digest = PolicyDigest::hash(&bytes).unwrap();
+            value["workloads"][0][field] = serde_json::json!(digest.to_string());
+            data.push((kind, digest, bytes));
+        }
+        let policy = Policy::parse(&serde_json::to_vec(&value).unwrap()).unwrap();
+        let mut refs = data
+            .iter()
+            .map(|(kind, sha256, _)| ArtifactReference {
+                kind: *kind,
+                sha256: *sha256,
+                path: "/nix/store/00000000000000000000000000000000-helper/bin/helper".into(),
+            })
+            .collect::<Vec<_>>();
+        let load = |r: &ArtifactReference| {
+            Ok(data
+                .iter()
+                .find(|(k, d, _)| *k == r.kind && *d == r.sha256)
+                .unwrap()
+                .2
+                .clone())
+        };
+        assert_eq!(validate_inventory(&policy, &refs, load).unwrap().len(), 2);
+        refs.retain(|r| r.sha256 != review_digest);
         assert!(validate_inventory(&policy, &refs, load).is_err());
     }
 }

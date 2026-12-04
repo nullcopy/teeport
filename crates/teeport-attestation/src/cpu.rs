@@ -21,6 +21,7 @@ pub struct VerifiedCpu {
     #[cfg(feature = "measured-boot")]
     pub(crate) quote: Vec<u8>,
     quote_sha256: [u8; 32],
+    envelope_sha256: [u8; 32],
     appraisal_utc_interval: [u64; 2],
 }
 
@@ -31,6 +32,9 @@ impl VerifiedCpu {
 
     pub fn quote_sha256(&self) -> [u8; 32] {
         self.quote_sha256
+    }
+    pub fn envelope_sha256(&self) -> [u8; 32] {
+        self.envelope_sha256
     }
 
     pub fn appraisal_utc_interval(&self) -> [u64; 2] {
@@ -43,7 +47,52 @@ pub struct OfflineCpuVerifier {
     collateral: QuoteCollateralV3,
 }
 
+/// One explicitly selected outer wire representation, never guessed or retried.
+#[derive(Clone, Copy, Default, serde::Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "kebab-case")]
+pub enum QuoteFraming {
+    #[default]
+    Exact,
+    VeniceZero70V1,
+}
+
 impl OfflineCpuVerifier {
+    pub fn verify_framed(
+        &self,
+        envelope: &[u8],
+        framing: QuoteFraming,
+        utc_lower: u64,
+        utc_upper: u64,
+    ) -> Result<VerifiedCpu, Error> {
+        if envelope.is_empty() || envelope.len() > MAX_OBJECT {
+            return Err(Error::ResourceLimit);
+        }
+        let inner = match framing {
+            QuoteFraming::Exact => envelope,
+            QuoteFraming::VeniceZero70V1 => {
+                let mut tail = envelope;
+                let parsed = Quote::decode(&mut tail).map_err(|_| Error::QuoteInvalid)?;
+                if parsed.header.version != 4
+                    || !matches!(parsed.report, Report::TD10(_))
+                    || tail.len() != 70
+                    || tail.iter().any(|b| *b != 0)
+                {
+                    return Err(Error::QuoteInvalid);
+                }
+                let split = envelope
+                    .len()
+                    .checked_sub(tail.len())
+                    .ok_or(Error::QuoteInvalid)?;
+                if parsed.encode() != envelope[..split] {
+                    return Err(Error::QuoteInvalid);
+                }
+                &envelope[..split]
+            }
+        };
+        let mut cpu = self.verify(inner, utc_lower, utc_upper)?;
+        cpu.envelope_sha256 = Sha256::digest(envelope).into();
+        Ok(cpu)
+    }
     /// Bounded untrusted collateral acquired for this request. The production
     /// Intel root, signatures, revocation and validity checks remain mandatory.
     pub fn from_acquired(bytes: Vec<u8>) -> Result<Self, Error> {
@@ -110,6 +159,12 @@ impl OfflineCpuVerifier {
         if decoded.header.version != 4 || !matches!(decoded.report, Report::TD10(_)) {
             return Err(Error::FormatUnsupported);
         }
+        if !matches!(&decoded.auth_data, dcap_qvl::quote::AuthData::V4(auth)
+            if auth.certification_data.cert_type == 6
+                && auth.qe_report_data.certification_data.cert_type == 5)
+        {
+            return Err(Error::FormatUnsupported);
+        }
         let claims = QuoteVerifier::new_prod()
             .with_config::<dcap_qvl::configs::RingConfig>()
             .verify_with_policy(
@@ -144,6 +199,7 @@ impl OfflineCpuVerifier {
             #[cfg(feature = "measured-boot")]
             quote: quote.to_vec(),
             quote_sha256: Sha256::digest(quote).into(),
+            envelope_sha256: Sha256::digest(quote).into(),
             appraisal_utc_interval: [utc_lower, utc_upper],
         })
     }
@@ -166,6 +222,84 @@ pub(crate) mod tests {
                 .unwrap(),
         )
         .unwrap()
+    }
+    #[test]
+    fn outer_padding_is_policy_selected_exact_and_separate_from_authenticated_quote() {
+        let verifier = verifier();
+        let mut wrapped = QUOTE.to_vec();
+        wrapped.extend_from_slice(&[0; 70]);
+        assert!(verifier
+            .verify_framed(&wrapped, QuoteFraming::Exact, NOW, NOW)
+            .is_err());
+        assert!(verifier
+            .verify_framed(QUOTE, QuoteFraming::VeniceZero70V1, NOW, NOW)
+            .is_err());
+        let cpu = verifier
+            .verify_framed(&wrapped, QuoteFraming::VeniceZero70V1, NOW, NOW)
+            .unwrap();
+        assert_eq!(cpu.quote_sha256(), Sha256::digest(QUOTE)[..]);
+        assert_eq!(cpu.envelope_sha256(), Sha256::digest(&wrapped)[..]);
+        assert_ne!(cpu.quote_sha256(), cpu.envelope_sha256());
+        for count in [0, 1, 69, 71, 140] {
+            let mut bad = QUOTE.to_vec();
+            bad.resize(bad.len() + count, 0);
+            assert!(verifier
+                .verify_framed(&bad, QuoteFraming::VeniceZero70V1, NOW, NOW)
+                .is_err());
+        }
+        for offset in [0, 2, 4, 100, QUOTE.len(), wrapped.len() - 1] {
+            let mut bad = wrapped.clone();
+            bad[offset] ^= 1;
+            assert!(verifier
+                .verify_framed(&bad, QuoteFraming::VeniceZero70V1, NOW, NOW)
+                .is_err());
+        }
+        let parsed = Quote::parse(QUOTE).unwrap();
+        let offset = parsed.signed_length();
+        let mut nested = QUOTE.to_vec();
+        let length = u32::from_le_bytes(nested[offset..offset + 4].try_into().unwrap());
+        nested[offset..offset + 4].copy_from_slice(&(length + 1).to_le_bytes());
+        nested.push(0);
+        nested.extend_from_slice(&[0; 70]);
+        assert!(verifier
+            .verify_framed(&nested, QuoteFraming::VeniceZero70V1, NOW, NOW)
+            .is_err());
+        let mut certification_padding = QUOTE.to_vec();
+        let certification_length = offset + 4 + 64 + 64 + 2;
+        let outer_length = u32::from_le_bytes(
+            certification_padding[certification_length..certification_length + 4]
+                .try_into()
+                .unwrap(),
+        );
+        certification_padding[offset..offset + 4].copy_from_slice(&(length + 1).to_le_bytes());
+        certification_padding[certification_length..certification_length + 4]
+            .copy_from_slice(&(outer_length + 1).to_le_bytes());
+        certification_padding.push(0);
+        certification_padding.extend_from_slice(&[0; 70]);
+        assert!(verifier
+            .verify_framed(
+                &certification_padding,
+                QuoteFraming::VeniceZero70V1,
+                NOW,
+                NOW
+            )
+            .is_err());
+        let mut wrong_certification_type = wrapped.clone();
+        wrong_certification_type[offset + 4 + 64 + 64..offset + 4 + 64 + 64 + 2]
+            .copy_from_slice(&7u16.to_le_bytes());
+        assert!(verifier
+            .verify_framed(
+                &wrong_certification_type,
+                QuoteFraming::VeniceZero70V1,
+                NOW,
+                NOW
+            )
+            .is_err());
+        let mut truncated = QUOTE[..QUOTE.len() - 1].to_vec();
+        truncated.extend_from_slice(&[0; 70]);
+        assert!(verifier
+            .verify_framed(&truncated, QuoteFraming::VeniceZero70V1, NOW, NOW)
+            .is_err());
     }
 
     pub(crate) fn legacy_cpu() -> VerifiedCpu {

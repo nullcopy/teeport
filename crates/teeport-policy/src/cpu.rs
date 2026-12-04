@@ -208,7 +208,8 @@ impl CpuPolicyFindings {
     pub fn vm_config_sha256(&self) -> [u8; 32] {
         self.vm_config_sha256
     }
-    /// Expected topology from policy, not a count of authenticated devices.
+    /// Reviewed local CPU VM topology matched against complete boot findings.
+    /// This is not the declared serving count or CPU-GPU attachment evidence.
     pub fn required_gpu_count(&self) -> u64 {
         self.required_gpu_count
     }
@@ -308,6 +309,9 @@ impl InstalledPolicy {
             },
         )?;
         let app = measurements.app_info();
+        if profile.expected_gpu_count != measurements.local_gpu_count() {
+            return Err(CpuPolicyError::WorkloadUnapproved);
+        }
         compare_boot(
             &profile,
             workload,

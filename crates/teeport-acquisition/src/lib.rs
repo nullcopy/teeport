@@ -9,6 +9,7 @@
 mod inference;
 mod resolver;
 mod wire;
+mod write_gate;
 pub use inference::InferenceError;
 
 use http_body_util::BodyExt;
@@ -484,12 +485,14 @@ impl Transport {
     /// It cannot be replaced or shared as a client default.
     pub fn start_admission(
         &self,
-        challenge: &teeport_policy::AdmissionChallenge,
+        challenge: &mut teeport_policy::AdmissionChallenge,
         credential: Credential,
     ) -> Result<Context, Error> {
         let mut context = self.start_inner(Some(credential))?;
         context.nonce = challenge.nonce().0;
-        context.identity = *challenge.credential_context();
+        context.identity = challenge
+            .claim_credential_context()
+            .map_err(|_| Error::PolicyInvalid)?;
         Ok(context)
     }
     fn start_inner(&self, credential: Option<Credential>) -> Result<Context, Error> {

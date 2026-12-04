@@ -21,7 +21,8 @@ pub struct RoutePlan {
     pub tls_roots_sha256: PolicyDigest,
     pub gpu_trust_sha256: PolicyDigest,
     pub gpu_mapping_sha256: PolicyDigest,
-    pub expected_gpu_count: usize,
+    pub declared_serving_gpu_count: usize,
+    pub quote_framing: teeport_attestation::QuoteFraming,
 }
 pub struct AdmissionChallenge {
     route: String,
@@ -31,6 +32,7 @@ pub struct AdmissionChallenge {
     policy: PolicyDigest,
     profile: String,
     timing: AcquisitionTiming,
+    credential_bound: bool,
 }
 impl AdmissionChallenge {
     pub fn nonce(&self) -> Challenge {
@@ -38,6 +40,15 @@ impl AdmissionChallenge {
     }
     pub fn credential_context(&self) -> &[u8; 32] {
         &self.credential_context
+    }
+    /// One immutable credential-bearing acquisition context may claim this nonce.
+    /// A failed acquisition requires a new challenge, never credential rebinding.
+    pub fn claim_credential_context(&mut self) -> Result<[u8; 32], Error> {
+        if self.credential_bound {
+            return Err(Error::ContextMismatch);
+        }
+        self.credential_bound = true;
+        Ok(self.credential_context)
     }
 }
 
@@ -53,6 +64,7 @@ pub struct AdmittedRoute {
     policy: PolicyDigest,
     epoch: u64,
     profile: String,
+    challenge: Challenge,
     timing: DispatchTiming,
 }
 pub struct SealedAdmission {
@@ -66,18 +78,97 @@ pub struct InFlightLease {
     policy: PolicyDigest,
     epoch: u64,
     profile: String,
+    challenge: Challenge,
     timing: ExecutionTiming,
+}
+pub struct DispatchObservation {
+    lease: InFlightLease,
+    key: CanonicalPublicKey,
+    model: String,
+    origin: String,
+    path: String,
+}
+pub struct AdmissionEvidence<'a> {
+    pub key: CanonicalPublicKey,
+    pub cpu: &'a VerifiedCpu,
+    pub boot: &'a MeasurementFindings,
+    pub gpu: &'a VerifiedGpu,
+    pub execution: &'a VerifierExecution,
+}
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerManifest {
+    schema: String,
+    pub launcher_sha256: PolicyDigest,
+    pub worker_sha256: PolicyDigest,
+    pub launcher_config_sha256: PolicyDigest,
+    pub configuration_sha256: PolicyDigest,
+    pub collateral_sha256: PolicyDigest,
+}
+impl WorkerManifest {
+    pub fn parse(bytes: &[u8]) -> Result<Self, Error> {
+        let manifest: Self = crate::decode(bytes)?;
+        if manifest.schema != "teeport.worker-manifest.v1" {
+            return Err(Error::Invalid);
+        }
+        Ok(manifest)
+    }
+    pub fn check_static(
+        &self,
+        launcher: PolicyDigest,
+        worker: PolicyDigest,
+        configuration: PolicyDigest,
+        collateral: Option<PolicyDigest>,
+    ) -> Result<(), Error> {
+        if self.launcher_sha256 != launcher
+            || self.worker_sha256 != worker
+            || self.configuration_sha256 != configuration
+            || self.launcher_config_sha256 != configuration
+            || collateral.is_some_and(|pin| pin != self.collateral_sha256)
+        {
+            return Err(Error::Invalid);
+        }
+        Ok(())
+    }
+}
+impl crate::Policy {
+    /// Static administrator references only, never verifier success or admission.
+    pub fn worker_manifest_digests(&self, route_id: &str) -> Result<Vec<PolicyDigest>, Error> {
+        let route = self
+            .data
+            .routes
+            .iter()
+            .find(|r| r.id.as_str() == route_id)
+            .ok_or(Error::Invalid)?;
+        [&route.intel_verifier_id, &route.measured_boot_verifier_id]
+            .into_iter()
+            .map(|id| {
+                self.data
+                    .verifier_profiles
+                    .iter()
+                    .find(|v| &v.id == id)
+                    .map(|v| v.claim_mapping_sha256)
+                    .ok_or(Error::Invalid)
+            })
+            .collect()
+    }
 }
 /// Actual immutable running verifier binary identity, not an expected policy pin.
 pub struct VerifierExecution {
     digest: PolicyDigest,
+    boot: PolicyDigest,
+    launcher: PolicyDigest,
+    configuration: PolicyDigest,
     policy: PolicyDigest,
 }
 
 impl InstalledPolicy {
     /// Authenticate the actual in-process verifier executable from the running
     /// process, not a caller-supplied executable path or expected hash.
-    pub fn bind_running_verifier(&self) -> Result<VerifierExecution, Error> {
+    pub fn bind_running_verifier(
+        &self,
+        boot: &teeport_attestation::broker::BootBroker,
+    ) -> Result<VerifierExecution, Error> {
         let path = std::env::current_exe().map_err(|_| Error::FileUntrusted)?;
         if !path.to_str().is_some_and(crate::schema::store_path) {
             return Err(Error::FileUntrusted);
@@ -86,8 +177,93 @@ impl InstalledPolicy {
         let digest = PolicyDigest::hash(&bytes)?;
         Ok(VerifierExecution {
             digest,
+            boot: hex::encode(boot.worker_sha256().map_err(|_| Error::FileUntrusted)?).parse()?,
+            launcher: hex::encode(boot.launcher_sha256().map_err(|_| Error::FileUntrusted)?)
+                .parse()?,
+            configuration: hex::encode(
+                boot.configuration_sha256()
+                    .map_err(|_| Error::FileUntrusted)?,
+            )
+            .parse()?,
             policy: self.digest(),
         })
+    }
+    pub fn validate_execution(
+        &self,
+        route_id: &str,
+        execution: &VerifierExecution,
+        collateral: Option<PolicyDigest>,
+    ) -> Result<(), Error> {
+        self.worker_manifests(route_id, execution, None, collateral)?;
+        let route = self
+            .policy()
+            .data
+            .routes
+            .iter()
+            .find(|r| r.id.as_str() == route_id)
+            .ok_or(Error::Invalid)?;
+        for (id, expected) in [
+            (&route.intel_verifier_id, execution.digest),
+            (&route.gpu_verifier_id, execution.digest),
+            (&route.measured_boot_verifier_id, execution.boot),
+        ] {
+            let verifier = self
+                .policy()
+                .data
+                .verifier_profiles
+                .iter()
+                .find(|v| &v.id == id)
+                .ok_or(Error::Invalid)?;
+            if verifier.artifact_sha256 != expected {
+                return Err(Error::Invalid);
+            }
+        }
+        Ok(())
+    }
+    fn worker_manifests(
+        &self,
+        route_id: &str,
+        execution: &VerifierExecution,
+        invocation: Option<&teeport_attestation::broker::InvocationIdentity>,
+        collateral: Option<PolicyDigest>,
+    ) -> Result<(), Error> {
+        let route = self
+            .policy()
+            .data
+            .routes
+            .iter()
+            .find(|r| r.id.as_str() == route_id)
+            .ok_or(Error::Invalid)?;
+        for id in [&route.intel_verifier_id, &route.measured_boot_verifier_id] {
+            let verifier = self
+                .policy()
+                .data
+                .verifier_profiles
+                .iter()
+                .find(|v| &v.id == id)
+                .ok_or(Error::Invalid)?;
+            let manifest = WorkerManifest::parse(
+                self.artifact(ArtifactKind::ClaimMapping, verifier.claim_mapping_sha256)?,
+            )?;
+            manifest.check_static(
+                execution.launcher,
+                execution.boot,
+                execution.configuration,
+                collateral,
+            )?;
+            if let Some(actual) = invocation {
+                if manifest.launcher_sha256.as_bytes() != &actual.launcher_sha256()
+                    || manifest.worker_sha256.as_bytes() != &actual.worker_sha256()
+                    || manifest.configuration_sha256.as_bytes() != &actual.configuration_sha256()
+                    || manifest.launcher_config_sha256.as_bytes()
+                        != &actual.launcher_config_sha256()
+                    || manifest.collateral_sha256.as_bytes() != &actual.collateral_sha256()
+                {
+                    return Err(Error::BindingMissing);
+                }
+            }
+        }
+        Ok(())
     }
     pub fn route_plan(&self, route_id: &str) -> Result<RoutePlan, Error> {
         let d = &self.policy().data;
@@ -134,7 +310,12 @@ impl InstalledPolicy {
             tls_roots_sha256: network.trust_bundle_sha256,
             gpu_trust_sha256: gpu.trust_bundle_sha256,
             gpu_mapping_sha256: gpu.claim_mapping_sha256,
-            expected_gpu_count: profile.expected_gpu_count as usize,
+            declared_serving_gpu_count: route
+                .serving_devices
+                .as_ref()
+                .map_or(profile.expected_gpu_count, |devices| devices.gpu_count)
+                as usize,
+            quote_framing: route.quote_framing,
         })
     }
 
@@ -176,6 +357,7 @@ impl InstalledPolicy {
                 sample,
                 outer_deadline,
             },
+            credential_bound: false,
         })
     }
 
@@ -186,21 +368,31 @@ impl InstalledPolicy {
         &mut self,
         request: AdmissionChallenge,
         permit: &RequestPermit,
-        key: CanonicalPublicKey,
-        cpu: &VerifiedCpu,
-        boot: &MeasurementFindings,
-        gpu: &VerifiedGpu,
-        execution: &VerifierExecution,
+        evidence: AdmissionEvidence<'_>,
     ) -> Result<AdmittedRoute, Error> {
+        let AdmissionEvidence {
+            key,
+            cpu,
+            boot,
+            gpu,
+            execution,
+        } = evidence;
         permit.check().map_err(|_| Error::Cancelled)?;
         if request.context != *permit.context_id()
             || request.policy != self.digest()
             || request.profile != self.policy().profile()
             || execution.policy != self.digest()
+            || !request.credential_bound
         {
             return Err(Error::ContextMismatch);
         }
         let plan = self.route_plan(&request.route)?;
+        self.worker_manifests(
+            &request.route,
+            execution,
+            Some(boot.worker_invocation().ok_or(Error::BindingMissing)?),
+            None,
+        )?;
         let route = self
             .policy()
             .data
@@ -220,7 +412,12 @@ impl InstalledPolicy {
                 .iter()
                 .find(|v| &v.id == id)
                 .ok_or(Error::Invalid)?;
-            if verifier.artifact_sha256 != execution.digest {
+            let expected = if id == &route.measured_boot_verifier_id {
+                execution.boot
+            } else {
+                execution.digest
+            };
+            if verifier.artifact_sha256 != expected {
                 return Err(Error::BindingMissing);
             }
         }
@@ -268,7 +465,7 @@ impl InstalledPolicy {
         let matched = matched.ok_or(Error::BindingMissing)?;
         if !binding.matches_request(permit.context_id(), &key, request.nonce, None)
             || gpu.nonce() != &request.nonce.0
-            || gpu.device_count() as u64 != matched.required_gpu_count()
+            || gpu.device_count() != plan.declared_serving_gpu_count
             || gpu.trust_sha256() != *plan.gpu_trust_sha256.as_bytes()
             || gpu.mapping_sha256() != *plan.gpu_mapping_sha256.as_bytes()
         {
@@ -284,38 +481,17 @@ impl InstalledPolicy {
             .iter()
             .find(|w| w.id.as_str() == matched.workload_id())
             .ok_or(Error::Invalid)?;
-        #[derive(serde::Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Custody {
-            schema: String,
-            id: String,
-            key_provider_sha256: PolicyDigest,
-            key_release_policy_sha256: PolicyDigest,
-            maximum_key_lifetime_seconds: u64,
-            tls_key_custody_sha256: PolicyDigest,
-        }
-        let custody: Custody = crate::decode(self.artifact(
+        let custody = crate::profiles::observed_custody(self.artifact(
             ArtifactKind::KeyCustodyProfile,
             workload.key_custody_profile_sha256,
         )?)?;
-        let _ = (
-            &custody.schema,
-            &custody.id,
-            custody.key_provider_sha256,
-            custody.key_release_policy_sha256,
-            custody.tls_key_custody_sha256,
-        );
+        // No authenticated KMS runtime-path proof is currently available.
+        if !custody.allowed_kms_roots.is_empty() {
+            return Err(Error::BindingMissing);
+        }
         current
             .assess(Some(&request.timing.sample))
             .map_err(|_| Error::TimeUntrusted)?;
-        let key_expiry = request
-            .timing
-            .sample
-            .assess(None)
-            .map_err(|_| Error::TimeUntrusted)?
-            .earliest_utc()
-            .checked_add(Duration::from_secs(custody.maximum_key_lifetime_seconds))
-            .ok_or(Error::Expired)?;
         let validity = ValidityWindow {
             not_before: Duration::from_secs(
                 claims
@@ -329,11 +505,10 @@ impl InstalledPolicy {
                     .min(claims.qe_iden_earliest_expiration_date)
                     .min(gpu_until),
             )
-            .min(self.policy().data.expires_at.0)
-            .min(key_expiry),
+            .min(self.policy().data.expires_at.0),
         };
         let limits = &self.policy().data.limits;
-        let timing = DispatchTiming::evaluate(
+        let timing = DispatchTiming::evaluate_observed_use(
             request.timing,
             current,
             validity,
@@ -344,6 +519,7 @@ impl InstalledPolicy {
                 execution: Duration::from_secs(limits.execution_seconds),
                 uncertainty: Duration::from_secs(limits.clock_uncertainty_seconds),
             },
+            Duration::from_secs(custody.maximum_observed_key_use_seconds),
         )?;
         Ok(AdmittedRoute {
             route: request.route,
@@ -356,6 +532,7 @@ impl InstalledPolicy {
             policy: self.digest(),
             epoch: self.policy().epoch(),
             profile: request.profile,
+            challenge: request.nonce,
             timing,
         })
     }
@@ -367,10 +544,20 @@ impl InstalledPolicy {
         permit: &RequestPermit,
         credential_context: &[u8; 32],
     ) -> Result<(PendingGeneration, InFlightLease), Error> {
-        let SealedAdmission {
-            admitted: a,
-            pending,
-        } = sealed;
+        let observation = self.observe_dispatch(&sealed, permit, credential_context)?;
+        sealed.commit_write(observation)
+    }
+
+    /// Fresh observations are discarded on Pending. Only the transport's first
+    /// accepted write consumes the sealed route and its observed fixed lease.
+    pub fn observe_dispatch(
+        &mut self,
+        sealed: &SealedAdmission,
+        permit: &RequestPermit,
+        credential_context: &[u8; 32],
+    ) -> Result<DispatchObservation, Error> {
+        let a = &sealed.admitted;
+        let pending = &sealed.pending;
         permit.check().map_err(|_| Error::Cancelled)?;
         if a.context != *permit.context_id()
             || a.credential_context != *credential_context
@@ -386,22 +573,26 @@ impl InstalledPolicy {
             return Err(Error::ContextMismatch);
         }
         let (sample, _) = self.sample_boundary()?;
-        let timing = a.timing.start(
+        let timing = a.timing.observe_start(
             sample,
             Duration::from_secs(self.policy().data.limits.execution_seconds),
         )?;
-        Ok((
-            pending,
-            InFlightLease {
-                route: a.route,
-                context: a.context,
+        Ok(DispatchObservation {
+            key: a.key.clone(),
+            model: a.model.clone(),
+            origin: a.origin.clone(),
+            path: a.path.clone(),
+            lease: InFlightLease {
+                route: a.route.clone(),
+                context: a.context.clone(),
                 credential_context: a.credential_context,
                 policy: a.policy,
                 epoch: a.epoch,
-                profile: a.profile,
+                profile: a.profile.clone(),
+                challenge: a.challenge,
                 timing,
             },
-        ))
+        })
     }
 
     pub fn release(
@@ -442,6 +633,30 @@ impl AdmittedRoute {
     }
 }
 impl SealedAdmission {
+    pub fn request(&self) -> &teeport_provider::PreparedLegacyRequest {
+        self.pending.request()
+    }
+    pub fn commit_write(
+        self,
+        observation: DispatchObservation,
+    ) -> Result<(PendingGeneration, InFlightLease), Error> {
+        let a = self.admitted;
+        let lease = observation.lease;
+        if a.key != observation.key
+            || a.model != observation.model
+            || a.origin != observation.origin
+            || a.path != observation.path
+            || a.context != lease.context
+            || a.policy != lease.policy
+            || a.epoch != lease.epoch
+            || a.credential_context != lease.credential_context
+            || a.challenge != lease.challenge
+            || a.profile != lease.profile
+        {
+            return Err(Error::ContextMismatch);
+        }
+        Ok((self.pending, lease))
+    }
     pub fn origin(&self) -> &str {
         &self.admitted.origin
     }
@@ -450,5 +665,58 @@ impl SealedAdmission {
     }
     pub fn credential_context(&self) -> &[u8; 32] {
         &self.admitted.credential_context
+    }
+}
+impl InFlightLease {
+    /// Conservative Tokio deadline from the original host monotonic lease.
+    /// This is a bound, not release authorization; live policy checks still run.
+    pub fn deadline(&self) -> Result<tokio::time::Instant, Error> {
+        let before = tokio::time::Instant::now();
+        let current =
+            teeport_foundation::clock::sample_clock().map_err(|_| Error::TimeUntrusted)?;
+        self.timing.check(current)?;
+        let remaining = self
+            .timing
+            .deadline()
+            .checked_sub(current.elapsed.monotonic_after)
+            .ok_or(Error::Expired)?;
+        before.checked_add(remaining).ok_or(Error::Expired)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn complete_worker_invocation_manifest_is_closed_and_every_pin_is_checked() {
+        let value = serde_json::json!({"schema":"teeport.worker-manifest.v1",
+            "launcher_sha256":"1".repeat(64),"worker_sha256":"2".repeat(64),
+            "launcher_config_sha256":"3".repeat(64),"configuration_sha256":"3".repeat(64),
+            "collateral_sha256":"4".repeat(64)});
+        let pins = ["1", "2", "3", "4"].map(|s| s.repeat(64).parse::<PolicyDigest>().unwrap());
+        let parse = |v: &serde_json::Value| WorkerManifest::parse(&serde_json::to_vec(v).unwrap());
+        assert!(parse(&value)
+            .unwrap()
+            .check_static(pins[0], pins[1], pins[2], Some(pins[3]))
+            .is_ok());
+        for key in value.as_object().unwrap().keys() {
+            let mut missing = value.clone();
+            missing.as_object_mut().unwrap().remove(key);
+            assert!(parse(&missing).is_err());
+            let mut changed = value.clone();
+            changed[key] = serde_json::json!("5".repeat(64));
+            let result = parse(&changed)
+                .and_then(|m| m.check_static(pins[0], pins[1], pins[2], Some(pins[3])));
+            assert!(result.is_err(), "{key}");
+        }
+        let mut unknown = value.clone();
+        unknown["accept_diagnostic"] = serde_json::json!(true);
+        assert!(parse(&unknown).is_err());
+        let bytes = serde_json::to_string(&value).unwrap();
+        let duplicate = format!(
+            "{{\"schema\":\"teeport.worker-manifest.v1\",{}",
+            &bytes[1..]
+        );
+        assert!(WorkerManifest::parse(duplicate.as_bytes()).is_err());
     }
 }

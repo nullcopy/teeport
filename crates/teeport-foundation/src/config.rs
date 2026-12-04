@@ -193,6 +193,14 @@ pub struct RuntimeConfig {
     pub schema_worker: PublicArtifact,
     #[serde(default)]
     pub images: Vec<RuntimeImage>,
+    #[serde(default)]
+    pub admission_launcher: Option<PublicArtifact>,
+    #[serde(default)]
+    pub admission_worker: Option<PublicArtifact>,
+    #[serde(default)]
+    pub admission_config: Option<PublicArtifact>,
+    #[serde(default)]
+    pub intel_collateral: Option<PublicArtifact>,
 }
 
 #[derive(Clone, Deserialize, Eq, PartialEq)]

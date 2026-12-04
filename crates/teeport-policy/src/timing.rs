@@ -45,6 +45,7 @@ pub struct DispatchTiming {
     validity: ValidityWindow,
     outer_deadline: Duration,
     limits: TimingLimits,
+    observed_use_deadline: Option<Duration>,
 }
 
 /// Fixed execution/release timing, not an inference lease or release permission.
@@ -136,7 +137,34 @@ impl DispatchTiming {
             validity,
             outer_deadline: acquisition.outer_deadline,
             limits,
+            observed_use_deadline: None,
         })
+    }
+
+    /// Limited-profile local authorization horizon, not remote key issuance/age.
+    pub fn evaluate_observed_use(
+        acquisition: AcquisitionTiming,
+        current: ClockSample,
+        mut validity: ValidityWindow,
+        limits: TimingLimits,
+        horizon: Duration,
+    ) -> Result<Self, Error> {
+        if horizon.is_zero() || horizon > Duration::from_secs(3600) {
+            return Err(Error::Invalid);
+        }
+        let utc_cutoff = health(&acquisition.sample, None, limits.uncertainty)?
+            .earliest_utc()
+            .checked_add(horizon)
+            .ok_or(Error::Expired)?;
+        let monotonic_cutoff = acquisition
+            .started
+            .checked_add(horizon)
+            .ok_or(Error::Expired)?;
+        validity.expires = validity.expires.min(utc_cutoff);
+        let mut result = Self::evaluate(acquisition, current, validity, limits)?;
+        result.deadline = result.deadline.min(monotonic_cutoff);
+        result.observed_use_deadline = Some(monotonic_cutoff);
+        Ok(result)
     }
 
     /// Consume on success or failure, using a fresh actual-dispatch observation.
@@ -144,6 +172,14 @@ impl DispatchTiming {
     /// not silently shorten the requested execution allowance.
     pub fn start(
         self,
+        current: ClockSample,
+        requested_execution: Duration,
+    ) -> Result<ExecutionTiming, Error> {
+        self.observe_start(current, requested_execution)
+    }
+
+    pub(crate) fn observe_start(
+        &self,
         current: ClockSample,
         requested_execution: Duration,
     ) -> Result<ExecutionTiming, Error> {
@@ -164,6 +200,10 @@ impl DispatchTiming {
         if allowance.is_zero()
             || health.earliest_utc() < self.validity.not_before
             || release_latest >= self.validity.expires
+            || self.observed_use_deadline.is_some_and(|end| {
+                now.checked_add(allowance)
+                    .is_none_or(|release| release >= end)
+            })
         {
             return Err(Error::Expired);
         }
