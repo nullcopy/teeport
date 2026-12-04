@@ -229,6 +229,28 @@ fn validate_inventory(
         need(ArtifactKind::Verifier, v.artifact_sha256)?;
         need(ArtifactKind::TrustBundle, v.trust_bundle_sha256)?;
         need(ArtifactKind::ClaimMapping, v.claim_mapping_sha256)?;
+        if v.format_version.as_str() == "nvat-local-v2" {
+            let bytes = artifacts
+                .iter()
+                .find(|a| {
+                    a.kind == ArtifactKind::ClaimMapping && a.sha256 == v.claim_mapping_sha256
+                })
+                .ok_or(Error::Invalid)?;
+            let bytes = load(bytes)?;
+            v.claim_mapping_sha256
+                .verify_bytes(&bytes)
+                .map_err(|_| Error::DigestMismatch)?;
+            let manifest = teeport_attestation::gpu::LocalGpuManifest::parse(&bytes)
+                .map_err(|_| Error::Invalid)?;
+            if manifest.enrollment_sha256 != v.trust_bundle_sha256
+                || manifest.worker_sha256 != v.artifact_sha256
+            {
+                return Err(Error::Invalid);
+            }
+            need(ArtifactKind::ClaimMapping, manifest.appraisal_policy_sha256)?;
+            need(ArtifactKind::Verifier, manifest.launcher_sha256)?;
+            need(ArtifactKind::ClaimMapping, manifest.configuration_sha256)?;
+        }
         // Helper executables must be the very artifact whose bytes were hashed,
         // not merely a second mutable path in an approval record.
         if let Some(executable) = &v.executable {
@@ -623,5 +645,65 @@ mod tests {
         assert_eq!(validate_inventory(&policy, &refs, load).unwrap().len(), 2);
         refs.retain(|r| r.sha256 != review_digest);
         assert!(validate_inventory(&policy, &refs, load).is_err());
+        let mut local_data = data.clone();
+        let mut extra = Vec::new();
+        for (kind, bytes) in [
+            (ArtifactKind::Verifier, b"synthetic launcher".as_slice()),
+            (
+                ArtifactKind::ClaimMapping,
+                b"synthetic GPU configuration".as_slice(),
+            ),
+            (
+                ArtifactKind::ClaimMapping,
+                b"synthetic GPU subpolicy".as_slice(),
+            ),
+        ] {
+            let pin = PolicyDigest::hash(bytes).unwrap();
+            extra.push(pin);
+            local_data.push((kind, pin, bytes.to_vec()));
+        }
+        let manifest = serde_json::json!({"schema":"teeport.gpu-worker-manifest.v1",
+            "enrollment_sha256":digest.to_string(),"worker_sha256":digest.to_string(),
+            "launcher_sha256":extra[0].to_string(),"configuration_sha256":extra[1].to_string(),
+            "appraisal_policy_sha256":extra[2].to_string(),
+            "worker_socket":"/run/teeport-workers/nvidia.sock"});
+        let manifest = serde_json::to_vec(&manifest).unwrap();
+        let manifest_pin = PolicyDigest::hash(&manifest).unwrap();
+        local_data.push((ArtifactKind::ClaimMapping, manifest_pin, manifest));
+        value["verifier_profiles"][2]["format_version"] = serde_json::json!("nvat-local-v2");
+        value["verifier_profiles"][2]["ipc_version"] = serde_json::json!("appraisal-v2");
+        value["verifier_profiles"][2]["network_ids"] = serde_json::json!([]);
+        value["verifier_profiles"][2]["claim_mapping_sha256"] =
+            serde_json::json!(manifest_pin.to_string());
+        let local_policy = Policy::parse(&serde_json::to_vec(&value).unwrap()).unwrap();
+        let local_refs = local_data
+            .iter()
+            .map(|(kind, sha256, _)| ArtifactReference {
+                kind: *kind,
+                sha256: *sha256,
+                path: "/nix/store/00000000000000000000000000000000-helper/bin/helper".into(),
+            })
+            .collect::<Vec<_>>();
+        let local_load = |r: &ArtifactReference| {
+            Ok(local_data
+                .iter()
+                .find(|(k, d, _)| *k == r.kind && *d == r.sha256)
+                .unwrap()
+                .2
+                .clone())
+        };
+        assert!(validate_inventory(&local_policy, &local_refs, local_load).is_ok());
+        for pin in extra.into_iter().chain([review_digest]) {
+            let missing = local_refs
+                .iter()
+                .filter(|r| r.sha256 != pin)
+                .map(|r| ArtifactReference {
+                    kind: r.kind,
+                    sha256: r.sha256,
+                    path: r.path.clone(),
+                })
+                .collect::<Vec<_>>();
+            assert!(validate_inventory(&local_policy, &missing, local_load).is_err());
+        }
     }
 }

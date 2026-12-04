@@ -61,6 +61,16 @@ pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
         }
     }
     if let Some(runtime) = &config.runtime {
+        if runtime.gpu_helpers.len() > 16
+            || runtime.gpu_helpers.iter().enumerate().any(|(n, helper)| {
+                runtime.gpu_helpers[..n].iter().any(|old| {
+                    old.enrollment.sha256 == helper.enrollment.sha256
+                        || old.worker_socket == helper.worker_socket
+                })
+            })
+        {
+            return Err(Failure::Config);
+        }
         InstalledPolicy::validate_offline(&policy, &inventory(config))
             .map_err(|_| Failure::Config)?;
         public(&runtime.schema_launcher, 64 * 1024 * 1024)?;
@@ -78,6 +88,23 @@ pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
             teeport_attestation::OfflineCpuVerifier::from_acquired(bytes)
                 .map_err(|_| Failure::Config)?;
             for route in &config.routes {
+                let gpu = policy
+                    .gpu_verifier_spec(route.policy_route.as_str())
+                    .map_err(|_| Failure::Config)?;
+                if gpu.adapter == teeport_policy::GpuAdapter::LocalNvat {
+                    let helper = gpu_package(config, &gpu)?;
+                    let manifest = gpu_manifest(config, &gpu)?;
+                    let count = teeport_attestation::gpu::LocalGpuVerifier::check_package(
+                        helper, &manifest,
+                    )
+                    .map_err(|_| Failure::Config)?;
+                    if gpu
+                        .declared_serving_gpu_count
+                        .is_some_and(|required| count != required)
+                    {
+                        return Err(Failure::Config);
+                    }
+                }
                 for digest in policy
                     .worker_manifest_digests(route.policy_route.as_str())
                     .map_err(|_| Failure::Config)?
@@ -198,6 +225,39 @@ pub(crate) fn boot_broker(
         r.admission_config.as_ref().ok_or(Failure::Config)?,
     )
     .map_err(|_| Failure::Config)
+}
+
+pub(crate) fn gpu_package<'a>(
+    config: &'a Config,
+    spec: &teeport_policy::GpuVerifierSpec,
+) -> Result<&'a teeport_foundation::config::GpuHelper, Failure> {
+    let helpers = &config.runtime.as_ref().ok_or(Failure::Config)?.gpu_helpers;
+    let mut matching = helpers
+        .iter()
+        .filter(|h| h.enrollment.sha256 == spec.trust_sha256);
+    let helper = matching.next().ok_or(Failure::Config)?;
+    if matching.next().is_some() || helper.worker.sha256 != spec.artifact_sha256 {
+        return Err(Failure::Config);
+    }
+    Ok(helper)
+}
+pub(crate) fn gpu_manifest(
+    config: &Config,
+    spec: &teeport_policy::GpuVerifierSpec,
+) -> Result<Vec<u8>, Failure> {
+    let runtime = config.runtime.as_ref().ok_or(Failure::Config)?;
+    let reference = runtime
+        .artifacts
+        .iter()
+        .find(|a| a.kind == K::ClaimMapping && a.sha256 == spec.mapping_sha256)
+        .ok_or(Failure::Config)?;
+    public(
+        &PublicArtifact {
+            path: reference.path.clone(),
+            sha256: reference.sha256,
+        },
+        1_048_576,
+    )
 }
 
 #[cfg(test)]

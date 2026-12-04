@@ -9,7 +9,7 @@ use teeport_acquisition::{
     Credential, ExactPath, Origin, Segment, Transport, Venice, VeniceEndpoint,
 };
 use teeport_api::Error;
-use teeport_attestation::{broker::BootBroker, gpu::SignedGpuVerifier, OfflineCpuVerifier};
+use teeport_attestation::{broker::BootBroker, gpu::LocalGpuVerifier, OfflineCpuVerifier};
 use teeport_codec::{ProtectedTranscript, ValidatedCompletion};
 use teeport_crypto::CanonicalPublicKey;
 use teeport_foundation::{clock::sample_clock, config::Config};
@@ -22,6 +22,7 @@ pub(crate) struct Production {
     boot: Option<Arc<BootBroker>>,
     execution: Option<Arc<teeport_policy::VerifierExecution>>,
     collateral: Option<Vec<u8>>,
+    local_gpu: std::collections::HashMap<String, Arc<LocalGpuVerifier>>,
 }
 impl Production {
     pub fn new(config: &Config) -> Result<Self, Failure> {
@@ -62,7 +63,29 @@ impl Production {
                     .map_err(|_| Failure::Config)?;
             }
         }
+        let mut local_gpu = std::collections::HashMap::new();
+        for route in &config.routes {
+            let spec = installed
+                .policy()
+                .gpu_verifier_spec(route.policy_route.as_str())
+                .map_err(|_| Failure::Config)?;
+            if spec.adapter == teeport_policy::GpuAdapter::LocalNvat {
+                let verifier = LocalGpuVerifier::new(
+                    crate::config::gpu_package(config, &spec)?,
+                    &crate::config::gpu_manifest(config, &spec)?,
+                )
+                .map_err(|_| Failure::Config)?;
+                if spec
+                    .declared_serving_gpu_count
+                    .is_some_and(|n| n != verifier.expected_device_count())
+                {
+                    return Err(Failure::Config);
+                }
+                local_gpu.insert(route.policy_route.as_str().to_owned(), Arc::new(verifier));
+            }
+        }
         Ok(Self {
+            local_gpu,
             installed: Arc::new(Mutex::new(installed)),
             execution,
             transport: Transport::new(config.limits.clone()).map_err(|_| Failure::Config)?,
@@ -92,7 +115,7 @@ impl Production {
         ),
         Error,
     > {
-        let (mut challenge, plan, roots, gpu_trust, gpu_mapping) = {
+        let (mut challenge, plan, roots) = {
             let mut installed = self.installed.lock().map_err(|_| Error::InternalError)?;
             let challenge = installed
                 .begin_admission(route_id, &permit)
@@ -104,15 +127,7 @@ impl Production {
                 .artifact(ArtifactKind::TrustBundle, plan.tls_roots_sha256)
                 .map_err(|_| Error::AdmissionDenied)?
                 .to_vec();
-            let trust = installed
-                .artifact(ArtifactKind::TrustBundle, plan.gpu_trust_sha256)
-                .map_err(|_| Error::AdmissionDenied)?
-                .to_vec();
-            let mapping = installed
-                .artifact(ArtifactKind::ClaimMapping, plan.gpu_mapping_sha256)
-                .map_err(|_| Error::AdmissionDenied)?
-                .to_vec();
-            (challenge, plan, roots, trust, mapping)
+            (challenge, plan, roots)
         };
         let verification_deadline = permit
             .phase_deadline(teeport_runtime::Phase::Verification)
@@ -154,6 +169,7 @@ impl Production {
             .clone()
             .ok_or(Error::VerificationUnavailable)?;
         let nonce = challenge.nonce();
+        let local_gpu = self.local_gpu.get(route_id).cloned();
         let fallback_collateral = self.collateral.clone();
         let credential_context = *context.identity();
         let (permit, admitted) = tokio::time::timeout_at(
@@ -185,25 +201,14 @@ impl Production {
                         cancelled,
                     )
                     .map_err(|_| Error::AdmissionDenied)?;
-                let tokens = match evidence.gpu {
-                    GpuInput::Signed(tokens) => tokens,
-                    GpuInput::Raw(payload) => {
-                        if payload.len() > 8_388_608 {
-                            return Err(Error::AdmissionDenied);
-                        }
-                        return Err(Error::VerificationUnavailable);
-                    }
-                };
-                let gpu = SignedGpuVerifier::new(&gpu_trust, &gpu_mapping)
-                    .map_err(|_| Error::AdmissionDenied)?
-                    .verify(
-                        &tokens,
-                        &nonce.0,
-                        lower,
-                        upper,
-                        plan.declared_serving_gpu_count,
-                    )
-                    .map_err(|_| Error::AdmissionDenied)?;
+                let gpu = GpuAppraisal {
+                    plan: &plan,
+                    local: local_gpu.as_deref(),
+                    nonce,
+                    cancelled,
+                }
+                .verify(evidence.gpu)
+                .map_err(|_| Error::AdmissionDenied)?;
                 if cancelled.load(std::sync::atomic::Ordering::Acquire) {
                     return Err(Error::AdmissionDenied);
                 }
@@ -307,8 +312,34 @@ struct Evidence {
     gpu: GpuInput,
 }
 enum GpuInput {
-    Signed(Vec<String>),
     Raw(String),
+}
+/// The private GPU interface deliberately has no credential/transcript arguments.
+struct GpuAppraisal<'a> {
+    plan: &'a RoutePlan,
+    local: Option<&'a LocalGpuVerifier>,
+    nonce: teeport_crypto::Challenge,
+    cancelled: &'a std::sync::atomic::AtomicBool,
+}
+impl GpuAppraisal<'_> {
+    fn verify(
+        &self,
+        input: GpuInput,
+    ) -> Result<teeport_attestation::gpu::VerifiedGpu, teeport_attestation::Error> {
+        use teeport_attestation::Error as E;
+        match (self.plan.gpu_adapter, input) {
+            (teeport_policy::GpuAdapter::LocalNvat, GpuInput::Raw(payload)) => {
+                self.local.ok_or(E::ArtifactMissing)?.verify(
+                    &payload,
+                    self.nonce,
+                    self.plan.declared_serving_gpu_count,
+                    Duration::from_secs(self.plan.execution_seconds),
+                    self.cancelled,
+                )
+            }
+            _ => Err(E::FormatUnsupported),
+        }
+    }
 }
 impl Evidence {
     fn parse(
@@ -334,9 +365,7 @@ impl Evidence {
             "intel_quote",
             "event_log",
             "vm_config",
-            "collateral",
             "nvidia_payload",
-            "gpu_tokens",
             "server_verification",
             "tee_provider",
             "attestation",
@@ -424,48 +453,44 @@ impl Evidence {
         if event_log.len() > 4_194_304 || vm_config.len() > 65_536 {
             return Err(Error::AdmissionDenied);
         }
-        let collateral_aliases = [
-            p.get("collateral"),
-            p.get("attestation").and_then(|a| a.get("collateral")),
-            nested.and_then(|a| a.get("collateral")),
-        ]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>();
-        if collateral_aliases.windows(2).any(|v| v[0] != v[1]) {
+        // Venice supplies no Intel collateral. Only the bounded administrator-
+        // provisioned bundle participates; provider fields cannot override it.
+        if p.get("collateral").is_some()
+            || p.get("attestation")
+                .and_then(|a| a.get("collateral"))
+                .is_some()
+            || nested.and_then(|a| a.get("collateral")).is_some()
+        {
             return Err(Error::AdmissionDenied);
         }
-        let inline_collateral = collateral_aliases.first();
-        let collateral = if let Some(value) = inline_collateral {
-            serde_json::to_vec(value).map_err(|_| Error::AdmissionDenied)?
-        } else {
-            fallback_collateral
-                .ok_or(Error::VerificationUnavailable)?
-                .to_vec()
-        };
-        let gpu = if let Some(tokens) = p.get("gpu_tokens") {
-            if p.get("nvidia_payload").is_some() {
-                return Err(Error::AdmissionDenied);
-            }
-            GpuInput::Signed(
-                serde_json::from_value(tokens.clone()).map_err(|_| Error::AdmissionDenied)?,
-            )
-        } else {
+        let collateral = fallback_collateral
+            .ok_or(Error::VerificationUnavailable)?
+            .to_vec();
+        let gpu = {
             let payload = field("nvidia_payload")?;
             let shape = teeport_attestation::parse_evidence_json(payload.as_bytes())
                 .map_err(|_| Error::AdmissionDenied)?;
-            if shape.is_array() {
-                GpuInput::Signed(serde_json::from_value(shape).map_err(|_| Error::AdmissionDenied)?)
-            } else {
+            {
                 let records = shape["evidence_list"]
                     .as_array()
                     .ok_or(Error::AdmissionDenied)?;
+                let keys = |value: &serde_json::Value, allowed: &[&str]| {
+                    value
+                        .as_object()
+                        .is_some_and(|m| m.keys().all(|k| allowed.contains(&k.as_str())))
+                };
                 if !matches!(shape["arch"].as_str(), Some("HOPPER" | "BLACKWELL"))
+                    || plan.gpu_adapter != teeport_policy::GpuAdapter::LocalNvat
+                    || !keys(&shape, &["arch", "evidence_list", "nonce"])
                     || records.is_empty()
                     || records.len() > 8
                     || shape["nonce"].as_str() != Some(hex::encode(nonce).as_str())
                     || records.iter().any(|r| {
-                        r["certificate"].as_str().is_none() || r["evidence"].as_str().is_none()
+                        !keys(r, &["arch", "certificate", "evidence", "nonce"])
+                            || r["arch"] != shape["arch"]
+                            || r["certificate"].as_str().is_none_or(str::is_empty)
+                            || r["evidence"].as_str().is_none_or(str::is_empty)
+                            || r.get("nonce").is_some_and(|n| n != &shape["nonce"])
                     })
                 {
                     return Err(Error::AdmissionDenied);
@@ -499,6 +524,8 @@ mod tests {
             gpu_mapping_sha256: "3".repeat(64).parse().unwrap(),
             declared_serving_gpu_count: 4,
             quote_framing: teeport_attestation::QuoteFraming::Exact,
+            gpu_adapter: teeport_policy::GpuAdapter::LocalNvat,
+            execution_seconds: 180,
         }
     }
     fn envelope() -> serde_json::Value {
@@ -560,6 +587,136 @@ mod tests {
         let duplicate = format!("{{\"model\":\"model\",{}", &raw[1..]);
         assert!(
             Evidence::parse(duplicate.as_bytes(), &plan(), &[9; 32], Some(b"collateral")).is_err()
+        );
+    }
+    #[test]
+    fn local_raw_reports_are_closed_and_cannot_select_tokens_or_forward_other_fields() {
+        let value = envelope();
+        let parse = |v: &serde_json::Value| {
+            Evidence::parse(
+                &serde_json::to_vec(v).unwrap(),
+                &plan(),
+                &[9; 32],
+                Some(b"provisioned collateral"),
+            )
+        };
+        for (path, replacement) in [
+            (
+                "/credential",
+                serde_json::json!("TEEPORT_SYNTHETIC_CREDENTIAL_CANARY"),
+            ),
+            (
+                "/evidence_list/0/credential",
+                serde_json::json!("TEEPORT_SYNTHETIC_CREDENTIAL_CANARY"),
+            ),
+            (
+                "/evidence_list/0/nonce",
+                serde_json::json!(hex::encode([8; 32])),
+            ),
+            ("/evidence_list/0/arch", serde_json::json!("HOPPER")),
+        ] {
+            let mut changed = value.clone();
+            let mut raw: serde_json::Value =
+                serde_json::from_str(changed["nvidia_payload"].as_str().unwrap()).unwrap();
+            let (parent, key) = path.rsplit_once('/').unwrap();
+            let slot = if parent.is_empty() {
+                &mut raw
+            } else {
+                raw.pointer_mut(parent).unwrap()
+            };
+            slot[key] = replacement;
+            changed["nvidia_payload"] = serde_json::json!(raw.to_string());
+            assert!(parse(&changed).is_err(), "{path}");
+        }
+        let mut signed = value.clone();
+        signed["nvidia_payload"] = serde_json::json!("[\"synthetic token\"]");
+        assert!(parse(&signed).is_err());
+        let mut signed_plan = plan();
+        signed_plan.gpu_adapter = teeport_policy::GpuAdapter::SignedNras;
+        assert!(Evidence::parse(
+            &serde_json::to_vec(&value).unwrap(),
+            &signed_plan,
+            &[9; 32],
+            Some(b"provisioned collateral")
+        )
+        .is_err());
+        let stopped = std::sync::atomic::AtomicBool::new(false);
+        let appraisal = GpuAppraisal {
+            plan: &signed_plan,
+            local: None,
+            nonce: teeport_crypto::Challenge([9; 32]),
+            cancelled: &stopped,
+        };
+        assert!(matches!(
+            appraisal.verify(GpuInput::Raw("synthetic raw reports".into())),
+            Err(teeport_attestation::Error::FormatUnsupported)
+        ));
+    }
+    #[test]
+    #[ignore = "shape-only archived public provider capture, not fresh evidence or admission"]
+    fn archived_provider_envelope_shape_and_exact_raw_report_bytes() {
+        let bytes =
+            std::fs::read(std::env::var_os("TEEPORT_TEST_VENICE_CAPTURE").unwrap()).unwrap();
+        let nonce =
+            std::fs::read_to_string(std::env::var_os("TEEPORT_TEST_VENICE_NONCE_FILE").unwrap())
+                .unwrap();
+        let nonce = hex::decode(nonce.trim()).unwrap().try_into().unwrap();
+        let mut selected = plan();
+        selected.model = std::env::var("TEEPORT_TEST_VENICE_MODEL").unwrap();
+        let parsed = Evidence::parse(
+            &bytes,
+            &selected,
+            &nonce,
+            Some(b"shape-only collateral sentinel"),
+        )
+        .unwrap();
+        let source: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(
+            hex::encode(parsed.quote),
+            source["intel_quote"].as_str().unwrap()
+        );
+        assert!(
+            matches!(parsed.gpu,GpuInput::Raw(ref raw) if Some(raw.as_str())==source["nvidia_payload"].as_str())
+        );
+    }
+    #[test]
+    #[ignore = "requires immutable production GPU package, real reports, healthy kernel time and isolated root socket; GPU bridge scope only"]
+    fn actual_enrolled_production_appraiser_missing_claims_cannot_dispatch() {
+        let read = |name| std::fs::read(std::env::var_os(name).unwrap()).unwrap();
+        let package = serde_json::from_slice(&read("TEEPORT_TEST_GPU_PACKAGE")).unwrap();
+        let verifier = LocalGpuVerifier::new(&package, &read("TEEPORT_TEST_GPU_MANIFEST")).unwrap();
+        let raw = String::from_utf8(read("TEEPORT_TEST_GPU_EVIDENCE")).unwrap();
+        let nonce = teeport_crypto::Challenge(
+            hex::decode(std::env::var("TEEPORT_TEST_GPU_NONCE").unwrap())
+                .unwrap()
+                .try_into()
+                .unwrap(),
+        );
+        let mut selected = plan();
+        selected.declared_serving_gpu_count = verifier.expected_device_count();
+        let cancelled = std::sync::atomic::AtomicBool::new(false);
+        let appraisal = GpuAppraisal {
+            plan: &selected,
+            local: Some(&verifier),
+            nonce,
+            cancelled: &cancelled,
+        };
+        let upstream = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        upstream.set_nonblocking(true).unwrap();
+        let result = appraisal.verify(GpuInput::Raw(raw)).map(|_| {
+            use std::io::Write;
+            let mut socket = std::net::TcpStream::connect(upstream.local_addr().unwrap()).unwrap();
+            socket
+                .write_all(b"POST /inference HTTP/1.1\r\nContent-Length: 0\r\n\r\n")
+                .unwrap();
+        });
+        assert!(matches!(
+            result,
+            Err(teeport_attestation::Error::RequiredClaimMissing)
+        ));
+        assert_eq!(
+            upstream.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
         );
     }
 }

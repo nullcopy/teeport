@@ -17,6 +17,8 @@
 //! ```
 
 mod admission;
+mod gpu;
+pub use gpu::{GpuAdapter, GpuVerifierSpec};
 mod cpu;
 mod diagnostic;
 mod files;
