@@ -1,0 +1,104 @@
+{
+  "qualification": "source-and-unit-readiness-contract-not-executed-vm",
+  "historical_named_failure_cause": "unclassified",
+  "historical_failure_reclassified": false,
+  "new_vm_executed": false,
+  "foreign_branch_code_imported": false,
+  "runtime_modified": false,
+  "upstream_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "upstream_runtime_nar": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "source": {
+    "packages/core/src/session/prompt.ts": {
+      "sha256": "2dc36aec1918c76ed0158577a7bcba4f55318188ab5be2bd0a2d8b260145a8ba",
+      "lines": "34-42",
+      "fact": "SessionPrompt.prepare awaits Plugin.awaitActivation before prompt hooks and admission"
+    },
+    "packages/core/src/session/session.ts": {
+      "sha256": "b6e75a3551c2f684a1a3b63edd2bef229282ce33f7f4d6e7afdf31e391fd1747",
+      "lines": "166-203",
+      "fact": "Session.prompt awaits preparation and admission before waking execution and returning"
+    },
+    "packages/core/src/plugin.ts": {
+      "sha256": "e393fb5321877ac24439c3f34dae27d53fd12b54a99198c6e36a143a58648541",
+      "lines": "138-198,269-273",
+      "fact": "Plugin.awaitActivation uses the readiness latch around activation and registration"
+    },
+    "packages/core/src/plugin/supervisor.ts": {
+      "sha256": "853eae38a4bae445d01aed1204a7ab9e5e9adee1eed83a6236c4ea82173c425a",
+      "lines": "119-131,234-269",
+      "fact": "Supervisor holds initial readiness before launching activation and releases only when announced work settles"
+    },
+    "packages/server/src/handlers/model.ts": {
+      "sha256": "fec62a07f6009048fb49324493c875bba90cfcdd709a68b2a80d3325bd71d5eb",
+      "lines": "11-15",
+      "fact": "model.list reads currently available models without awaiting plugin activation"
+    }
+  },
+  "deadline_defect": {
+    "source": "setup.ts accepted provider presence before checking elapsed time",
+    "cancellation_limit": "AbortSignal alone cannot preempt blocking or noncooperative in-process work",
+    "targeted_diagnostic_first_catalog_to_credential_ms": 10753,
+    "targeted_diagnostic_ledger": "targeted-invalid-protected-1.json",
+    "exact_historical_catalog_completion_time_available": false,
+    "historical_timing_limit": "checkpoint timings retain first occurrence; the credential marker follows catalog completion",
+    "historical_failure_causation_established": false
+  },
+  "new_order": [
+    "install-fetch-origin-redirect-and-request-contract-guards-at-sdk-creation",
+    "resolve-location-under-existing-sdk-stage",
+    "seed-existing-synthetic-credential",
+    "create-existing-planned-session",
+    "await-first-existing-planned-prompt-native-activation-and-admission",
+    "start-original-thirty-second-session-wait-signal",
+    "assert-real-teeport-catalog-once-with-strict-ten-second-success-deadline",
+    "wait-with-the-same-thirty-second-signal-without-reset",
+    "continue-original-workflow-and-independent-oracles"
+  ],
+  "unit_preflight": {
+    "status": "failed",
+    "tests_passed": 23,
+    "tests_failed": 1,
+    "classification": "existing-config-source-test-requires-OPENCODE_TEST_SOURCE-environment",
+    "corrected_by": "supply-exact-immutable-source-path-no-code-relaxation"
+  },
+  "validation": {
+    "bun": {"tests": 26, "failed": 0, "expectations": 117, "files": 7,
+            "source_environment": "/nix/store/2v71w5ysaj50fqwqr19gw108jxbzrqch-opencode-offline-sdk-2.4.3-81e5d488"},
+    "independent_oracle_regressions": {"tests": 7, "failed_methods": []},
+    "static_profile_regressions": {"tests": 12, "failed_methods": []},
+    "historical_setup_captures": {"hashes_verified": 5}
+  },
+  "catalog_rejections": [
+    "blocked-or-failed-native-activation-does-not-start-catalog-observation",
+    "empty-post-activation-catalog",
+    "successful-provider-response-at-or-after-ten-seconds",
+    "deadline-exceeded-during-diagnostic-persistence",
+    "read-ignores-cancellation-and-never-settles",
+    "model-list-failure"
+  ],
+  "unchanged_expected_counts": {"happy_native_posts": 10, "hostile_native_posts": 1, "happy_real_tool_rounds": 6},
+  "unchanged_budgets_seconds": {"source": 120, "scenario": 180, "daemon_sdk_process": 160,
+                              "catalog": 10, "session_wait": 30, "oracle": 10,
+                              "coding_service": 320, "daemon_aggregate": 920},
+  "historical_five_run_scope": {
+    "evidence_commit": "fa8ce73",
+    "ledger": "../../coding-profile/candidate-6/series-3.json",
+    "capture_root": "/tmp/opencode/stock-five-fresh-302fe1f",
+    "summary_hashes_revalidated": true,
+    "original_outcomes_changed": false,
+    "qualifies_updated_harness": false,
+    "timing_bracket": "first-catalog-list-marker-to-subsequent-credential-create-marker",
+    "attempts": [
+      {"attempt": 1, "catalog_list_to_credential_ms": 3456, "catalog_calls": 9,
+       "summary_sha256": "6868ef2aa2fd69c3f55f80a7df9ad8be9432076a0581a424d292ec3a7d709080"},
+      {"attempt": 2, "catalog_list_to_credential_ms": 4602, "catalog_calls": 11,
+       "summary_sha256": "93ccb3060c1561f71afb4e7b47890e846a08f7bf32e4d3a93c49049c354ffc9b"},
+      {"attempt": 3, "catalog_list_to_credential_ms": 5963, "catalog_calls": 12,
+       "summary_sha256": "32e3d3f8ec872310b32821c5739805182d5939aa488e9849bc8fb3e321b3a7d2"},
+      {"attempt": 4, "catalog_list_to_credential_ms": 3585, "catalog_calls": 12,
+       "summary_sha256": "f2bb99355fa7f3b141188e3f46bb2d854273f86003b657299a1ce01601594ac2"},
+      {"attempt": 5, "catalog_list_to_credential_ms": 6331, "catalog_calls": 10,
+       "summary_sha256": "1707c457f91ebc69fc6b7f816c02d006cb415078777ab1c1e9712db309ef7a4e"}
+    ]
+  }
+}

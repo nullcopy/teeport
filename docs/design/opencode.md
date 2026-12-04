@@ -247,6 +247,13 @@ A single [targeted diagnostic](../../tests/opencode/daemon/evidence/targeted-inv
 passes invalid-protected with the same immutable named fixture, SDK and workers,
 but does not reproduce the named failure or establish its cause. It is not a
 passing full check and adds no timeout, retry or terminal-observation workaround.
+The [readiness contract audit](../../tests/opencode/daemon/evidence/readiness-contract-audit.json)
+separately establishes source/unit-only corrections: the first existing planned
+prompt awaits native plugin activation before a single strictly bounded catalog
+assertion. Credentials and fetch guards are installed first; no model operation
+is added. Catalog work consumes the existing post-prompt wait window without
+resetting it. The revised harness has no full-VM qualification yet and does not
+explain or regrade the historical named failure.
 Use synthetic content and test credentials until the separately authorized live
 gate. Fill route and policy values from the release manifest rather than guessing
 budgets or evidence provenance. The following procedures distinguish the

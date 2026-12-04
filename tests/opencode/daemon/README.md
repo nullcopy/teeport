@@ -176,3 +176,29 @@ persists SDK/fixture exits, stdout/stderr byte counts and fixed timeout labels.
 The diagnostic driver copies captures and exports service/kernel classifications
 before assertions. Raw SDK errors, assistant content and credentials are not
 included in public diagnostic summaries.
+
+## Planned-prompt readiness contract
+
+The source/unit audit in `evidence/readiness-contract-audit.json` pins the
+unchanged SDK's native activation boundary. `SessionPrompt.prepare` awaits
+`Plugin.awaitActivation`; `model.list` only reads current availability.
+The clients install fetch guards, resolve the Location, seed the existing
+synthetic credential and create the planned session. They then await the first
+already-planned prompt before asserting the real Teeport catalog once.
+There is no warmup prompt, extra model operation or pre-prompt catalog polling.
+The happy and hostile plans still expect ten and one native requests.
+
+Catalog success must complete strictly before ten seconds, including an
+explicit elapsed-time check after the SDK call and diagnostic persistence.
+An abort race bounds noncooperative asynchronous reads; the elapsed-time check
+rejects late success when in-process work blocks timer delivery. This is not a
+claim that JavaScript can preempt blocked synchronous work; the enclosing
+process/stage bounds remain mandatory.
+
+The original thirty-second session-wait signal starts at prompt acceptance,
+before catalog observation, and is reused afterward without resetting it.
+Source, SDK/process, oracle and aggregate ceilings do not increase.
+Units cover blocked/failed activation, empty/late catalogs, ignored cancellation,
+fixed diagnostics and both actual-client call orderings. This contract has
+source/unit evidence only; no updated full VM is executed or qualified.
+The historical named failure remains unclassified.

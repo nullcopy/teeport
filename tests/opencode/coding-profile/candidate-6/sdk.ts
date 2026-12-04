@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { config, plan } from "./config"
 import { caseContract, ensure, httpContract, trafficContract } from "../candidate-4/contract"
-import { catalogReady, setupDiagnostic } from "./setup"
+import { locationReady, promptWithCatalogCheck, setupDiagnostic } from "./setup"
 
 const output = process.env.OPENCODE_TEST_OUTPUT!, project = process.env.OPENCODE_TEST_PROJECT!
 const requests: any[] = [], responses: any[] = []
@@ -100,18 +100,23 @@ async function main() {
       },
     })
     phase = "catalog"
-    await catalogReady(sdk, project, diagnostic)
+    await locationReady(sdk, project, diagnostic)
     diagnostic.at("credential-create")
     await sdk.credential.create({ integrationID: "teeport", label: "Synthetic coding fixture",
       value: { type: "key", key: "TEEPORT_SYNTHETIC_CODING_KEY" } })
-    diagnostic.at("ready")
     for (const item of plan.cases) {
       phase = item.id
       const session = await sdk.sessions.create({ location: { directory: project } })
       cases[item.id] = { sessionID: session.id, status: "running" }
       try {
-        await sdk.sessions.prompt({ sessionID: session.id, text: item.prompt })
-        await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
+        const input = { sessionID: session.id, text: item.prompt }
+        let waitSignal: AbortSignal
+        if (item === plan.cases[0]) waitSignal = await promptWithCatalogCheck(sdk, input, project, diagnostic)
+        else {
+          await sdk.sessions.prompt(input)
+          waitSignal = AbortSignal.timeout(30000)
+        }
+        await sdk.experimental.session.wait({ sessionID: session.id }, { signal: waitSignal })
         const deadline = performance.now() + 30000
         while (true) {
           const remaining = Math.ceil(deadline - performance.now())
