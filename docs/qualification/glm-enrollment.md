@@ -37,6 +37,45 @@ adapter in [decision 0008](../design/decisions/0008-explicit-quote-envelope-fram
 An implemented adapter does not authenticate this capture or turn computed
 measurement agreement into admission.
 
+## GPU state candidates and precise semantic gap
+
+The retained-source recheck uses official
+[NVAT 2.1.0 at `14ac893d93b2a9e233bbade7971d51750ffeadd8`](https://github.com/NVIDIA/attestation-sdk/tree/14ac893d93b2a9e233bbade7971d51750ffeadd8).
+Opaque field 34 is the version and field 36 the feature enum:
+[0 = MPT, 1 = SPT, 2 = PPCIE](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/include/nv_attestation/gpu/evidence.h#L99-L104).
+The [report-verification path](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/evidence.cpp#L332-L387)
+verifies the report excluding its final 96 signature bytes, using SHA-384 for
+Blackwell, then parses the opaque data. The
+[mode extraction](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/verify.cpp#L437-L459)
+uses opaque version ≥1. The four genuine captured GB110 reports, driver
+`595.91.07` and VBIOS `97.10.64.00.0C`, have legacy opaque version 1 and feature
+1: **SPT**, not an authenticated CC-On/DevTools-off conjunction.
+
+There is also an official partial measurement-derived candidate:
+[reference-measurement matching](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/verify.cpp#L417-L425)
+sets `secboot:true` and `dbgstat:"disabled"` exactly when the measurements match;
+both are null on mismatch. The
+[claims serializer](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/claims.cpp#L204-L208)
+exports those verifier-derived results, not an explicit signed DevTools field.
+The retained source/RIMs do not establish their equivalence to DevTools-off or
+CC-On. Thus partial signed-mode and official debug-state candidates exist, but
+do not satisfy the required approved states. NVML
+[`ccFeature`/`multiGpuMode` queries](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/nvml_client.cpp#L251-L273)
+and the [CC-or-PPCIe collection gate](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/nvml_client.cpp#L435-L451)
+are unsigned local queries, not authenticated report state.
+
+The specific missing input is a NVIDIA-authoritative attestation profile or
+semantic reference scoped to **GB110 / 595.91.07 / 97.10.64.00.0C / legacy opaque
+v1**: identify which signature-covered fields or complete production-RIM
+constraints establish **each** of CC-On and DevTools-off, and whether the allowed
+measurements exclude DevTools-on and CC-off configurations. Independent review,
+a reviewed protocol version and authentic matching fixtures remain required;
+current appraisal v2 cannot complete merely by supplying a mapping approval.
+The separate revocation record still authenticates only six of ten required
+pairs, with four missing independent delegated-responder coverage.
+Independent workload/custody approval remains mandatory. This recheck supplies
+no fresh attestation, complete GPU state, usable route or deployment claim.
+
 ## Finite source/build inventory
 
 | Component | Reviewed source/build correspondence |
