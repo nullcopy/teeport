@@ -103,6 +103,22 @@ let
       }
     )).services.teeport.configFile;
   runtimeClosure = pkgs.closureInfo { rootPaths = [ gpuConfigFile ]; };
+  deferredPolicy = pkgs.runCommand "teeport-deferred-context-policy" { } ''
+    mkdir -p "$out"
+    printf 'deferred context fixture\n' > "$out/policy.json"
+  '';
+  # Serialization-only fixture: preserve buildable derivation context without
+  # requiring this output to exist during evaluation.
+  deferredConfig = import ./public-config.nix {
+    inherit pkgs;
+    inherit (pkgs) lib;
+    settings = {
+      policy_file = "${deferredPolicy}/policy.json";
+      routes = [ ];
+      limits = { };
+    };
+  };
+  deferredClosure = pkgs.closureInfo { rootPaths = [ deferredConfig ]; };
   fails =
     extra:
     !(builtins.tryEval (builtins.deepSeq (evaluate extra).system.build.toplevel.drvPath true)).success;
@@ -213,6 +229,15 @@ pkgs.runCommand "teeport-deployment-module"
             assert "/".join(value.split("/")[:4]) in roots, "runtime artifact absent from closure"
     check(json.loads(Path(sys.argv[1]).read_text()))
     print("Inline runtime artifacts retained in configuration closure.")
+    PY
+    python3 - ${deferredConfig} ${deferredClosure}/store-paths <<'PY'
+    import sys, tomllib
+    from pathlib import Path
+    value = tomllib.loads(Path(sys.argv[1]).read_text())
+    path = Path(value["policy_file"])
+    assert path.read_text() == "deferred context fixture\n"
+    assert str(path.parent) in Path(sys.argv[2]).read_text().splitlines()
+    print("Unbuilt public values retain buildable derivation context.")
     PY
     touch "$out"
   ''
