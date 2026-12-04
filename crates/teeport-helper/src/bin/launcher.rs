@@ -73,7 +73,7 @@ fn run() -> Result<i32, ()> {
             return Err(());
         }
         let mut action: libc::sigaction = std::mem::zeroed();
-        action.sa_sigaction = stop as usize;
+        action.sa_sigaction = stop as *const () as usize;
         libc::sigemptyset(&mut action.sa_mask);
         if libc::sigaction(libc::SIGTERM, &action, std::ptr::null_mut()) != 0 {
             return Err(());

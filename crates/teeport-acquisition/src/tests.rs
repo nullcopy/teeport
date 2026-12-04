@@ -117,26 +117,30 @@ impl Fixture {
     }
     fn venice(&self) -> VeniceEndpoint {
         VeniceEndpoint::from_admin(
-            Origin::from_admin("https://acquisition.test", &[self.root.clone()]).unwrap(),
+            Origin::from_admin("https://acquisition.test", std::slice::from_ref(&self.root))
+                .unwrap(),
             ExactPath::from_admin("/api/v1/tee/attestation").unwrap(),
         )
     }
     fn collateral(&self) -> CollateralEndpoint {
         CollateralEndpoint::from_admin(
-            Origin::from_admin("https://acquisition.test", &[self.root.clone()]).unwrap(),
+            Origin::from_admin("https://acquisition.test", std::slice::from_ref(&self.root))
+                .unwrap(),
             PathTemplate::from_admin("/collateral/", ".json").unwrap(),
             Media::Json,
         )
     }
     fn nvidia(&self) -> NvidiaEndpoint {
         NvidiaEndpoint::from_admin(
-            Origin::from_admin("https://acquisition.test", &[self.root.clone()]).unwrap(),
+            Origin::from_admin("https://acquisition.test", std::slice::from_ref(&self.root))
+                .unwrap(),
             ExactPath::from_admin("/v3/attest/gpu").unwrap(),
         )
     }
     fn nras(&self) -> NrasEndpoint {
         NrasEndpoint::from_admin(
-            Origin::from_admin("https://acquisition.test", &[self.root.clone()]).unwrap(),
+            Origin::from_admin("https://acquisition.test", std::slice::from_ref(&self.root))
+                .unwrap(),
             ExactPath::from_admin("/v3/attest/gpu").unwrap(),
         )
     }
@@ -486,7 +490,7 @@ async fn hostname_validation_header_deadline_and_no_get_retry() {
     let f = Fixture::new(small(), false).await;
     let t = f.transport();
     let endpoint = VeniceEndpoint::from_admin(
-        Origin::from_admin("https://wrong-host.test", &[f.root.clone()]).unwrap(),
+        Origin::from_admin("https://wrong-host.test", std::slice::from_ref(&f.root)).unwrap(),
         ExactPath::from_admin("/evidence").unwrap(),
     );
     assert!(t
@@ -580,7 +584,7 @@ async fn query_collateral_paths_and_process_wide_concurrency() {
     let other = f.transport();
     assert!(Arc::ptr_eq(&t.slots, &other.slots));
     let endpoint = CollateralQueryEndpoint::from_admin(
-        Origin::from_admin("https://acquisition.test", &[f.root.clone()]).unwrap(),
+        Origin::from_admin("https://acquisition.test", std::slice::from_ref(&f.root)).unwrap(),
         ExactPath::from_admin("/tdx/certification/v4/tcb").unwrap(),
         &[("encoding", "der")],
         Some("fmspc"),

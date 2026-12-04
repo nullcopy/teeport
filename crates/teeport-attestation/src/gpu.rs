@@ -7,6 +7,8 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::{Error, MAX_OBJECT};
+mod local;
+pub use local::{LocalGpuIdentity, LocalGpuManifest, LocalGpuVerifier};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -43,6 +45,7 @@ pub struct VerifiedGpu {
     trust_sha256: [u8; 32],
     mapping_sha256: [u8; 32],
     evidence_sha256: [u8; 32],
+    local: Option<LocalGpuIdentity>,
 }
 impl VerifiedGpu {
     pub fn nonce(&self) -> &[u8; 32] {
@@ -62,6 +65,9 @@ impl VerifiedGpu {
     }
     pub fn evidence_sha256(&self) -> [u8; 32] {
         self.evidence_sha256
+    }
+    pub fn local_identity(&self) -> Option<&LocalGpuIdentity> {
+        self.local.as_ref()
     }
 }
 
@@ -291,6 +297,7 @@ impl SignedGpuVerifier {
             trust_sha256: self.trust_sha256,
             mapping_sha256: self.mapping_sha256,
             evidence_sha256: evidence_hash.finalize().into(),
+            local: None,
         })
     }
 }
@@ -429,7 +436,7 @@ mod tests {
         }
         let good = token(&key, &payload);
         assert!(verifier
-            .verify(&[good.clone()], &[8; 32], NOW, NOW + 5, 1)
+            .verify(std::slice::from_ref(&good), &[8; 32], NOW, NOW + 5, 1)
             .is_err());
         assert!(verifier
             .verify(&[good.clone(), good], &[7; 32], NOW, NOW + 5, 2)

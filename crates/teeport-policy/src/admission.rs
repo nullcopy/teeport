@@ -23,6 +23,8 @@ pub struct RoutePlan {
     pub gpu_mapping_sha256: PolicyDigest,
     pub declared_serving_gpu_count: usize,
     pub quote_framing: teeport_attestation::QuoteFraming,
+    pub gpu_adapter: crate::GpuAdapter,
+    pub execution_seconds: u64,
 }
 pub struct AdmissionChallenge {
     route: String,
@@ -204,7 +206,6 @@ impl InstalledPolicy {
             .ok_or(Error::Invalid)?;
         for (id, expected) in [
             (&route.intel_verifier_id, execution.digest),
-            (&route.gpu_verifier_id, execution.digest),
             (&route.measured_boot_verifier_id, execution.boot),
         ] {
             let verifier = self
@@ -217,6 +218,10 @@ impl InstalledPolicy {
             if verifier.artifact_sha256 != expected {
                 return Err(Error::Invalid);
             }
+        }
+        let gpu = self.policy().gpu_verifier_spec(route_id)?;
+        if gpu.adapter == crate::GpuAdapter::SignedNras && gpu.artifact_sha256 != execution.digest {
+            return Err(Error::Invalid);
         }
         Ok(())
     }
@@ -316,6 +321,8 @@ impl InstalledPolicy {
                 .map_or(profile.expected_gpu_count, |devices| devices.gpu_count)
                 as usize,
             quote_framing: route.quote_framing,
+            gpu_adapter: self.policy().gpu_verifier_spec(route_id)?.adapter,
+            execution_seconds: d.limits.execution_seconds,
         })
     }
 
@@ -400,11 +407,7 @@ impl InstalledPolicy {
             .iter()
             .find(|r| r.id.as_str() == request.route)
             .ok_or(Error::Invalid)?;
-        for id in [
-            &route.intel_verifier_id,
-            &route.measured_boot_verifier_id,
-            &route.gpu_verifier_id,
-        ] {
+        for id in [&route.intel_verifier_id, &route.measured_boot_verifier_id] {
             let verifier = self
                 .policy()
                 .data
@@ -463,6 +466,25 @@ impl InstalledPolicy {
             }
         }
         let matched = matched.ok_or(Error::BindingMissing)?;
+        let spec = self.policy().gpu_verifier_spec(&request.route)?;
+        match (spec.adapter, gpu.local_identity()) {
+            (crate::GpuAdapter::SignedNras, None) if spec.artifact_sha256 == execution.digest => (),
+            (crate::GpuAdapter::LocalNvat, Some(actual)) => {
+                let manifest = teeport_attestation::gpu::LocalGpuManifest::parse(
+                    self.artifact(ArtifactKind::ClaimMapping, spec.mapping_sha256)?,
+                )
+                .map_err(|_| Error::BindingMissing)?;
+                if actual.helper_sha256() != *spec.artifact_sha256.as_bytes()
+                    || actual.helper_sha256() != *manifest.worker_sha256.as_bytes()
+                    || actual.configuration_sha256() != *manifest.configuration_sha256.as_bytes()
+                    || actual.appraisal_policy_sha256()
+                        != *manifest.appraisal_policy_sha256.as_bytes()
+                {
+                    return Err(Error::BindingMissing);
+                }
+            }
+            _ => return Err(Error::BindingMissing),
+        }
         if !binding.matches_request(permit.context_id(), &key, request.nonce, None)
             || gpu.nonce() != &request.nonce.0
             || gpu.device_count() != plan.declared_serving_gpu_count
