@@ -5,23 +5,36 @@
 Teeport is a Rust project for a local, self-hostable Venice legacy-E2EE relay
 for stock OpenCode.
 
-**The daemon, CLI and isolated CPU/boot worker are implemented**, with scoped
-offline evidence and a test-only encrypted socket backend. Five stock OpenCode
-VM runs pass against controlled fixtures and encrypted codec replay. A separate
-historical expression-based actual SDK-to-daemon fixture VM passes. The restored
-named check's unclassified failure and one targeted diagnostic pass remain separate.
-A later fresh four-scenario run **fails**: the happy SDK process reaches its
-160-second limit after persisting ten requests, six tool rounds and two titles.
-Eleven of twelve oracles pass, not the complete check; the timeout cause is
-unclassified. Shutdown diagnostics have no qualifying VM result.
+**Offline package/build/local-lifecycle engineering has revision-scoped PASS
+evidence.** The daemon, CLI, isolated workers, policy resource ceilings,
+confirmed-cleanup transport and post-exec hardening are implemented. Recorded
+VM passes cover worker isolation, shared-slot cleanup, limited configuration,
+archived-GPU partial-claim denial and the packaged service's shutdown/restart/
+privacy/core and durable policy-floor behavior across an actual guest reboot.
 
-Policy resource ceilings, confirmed-cleanup transport and post-exec dump
-hardening are implemented with scoped Rust/review passes. Earlier pre-VM Nix
-failures and a separate executed module-regression pass do not qualify the
-running hardening Nix series.
-**Packageable engineering is NOT YET GRADED; deployable-for-use is NOT
-ESTABLISHED.** No usable authenticated route or final integrated qualification
-is claimed.
+The fresh full stock SDK run at `133d6758` passes all four scenarios and twelve
+oracles through its own encrypted socket fixture and workers: thirteen POSTs,
+thirteen evidence GETs, six tool rounds, two titles and natural zero exits.
+This uses private synthetic admission, not an authenticated model route.
+Historical full-run failures and targeted diagnostic passes remain separate
+and unregraded.
+
+The [qualification record](docs/qualification/phase2.md) aggregates exact
+component revisions through `402b40d`. Final independent source/evidence review
+passes with no production defects found. All crate/Cargo and production
+Nix code is unchanged from `0b69e73`; SDK execution/oracle files and actual
+executable identities match the `133d6758` pass. Final pinned-Rust-1.88 workspace,
+strict Clippy and formatting checks also pass. This is **not** one current
+whole-flake check, independent-builder reproduction, fresh hardware proof or
+live-performance qualification.
+**Deployable-for-use is NOT ESTABLISHED.** Local GPU appraisal v2 rejects full
+completion; a positive authenticated path needs a separately reviewed complete
+protocol, approved official state mapping and authentic fixtures. One shared
+responder-status proof for four certificate pairs and independent workload/
+custody/logging/worker-selection approvals also remain required.
+Finally, actual enrollment must pass fresh CPU/GPU, exact-key/nonce and
+trusted-time checks against the exact approved pins. No usable approved model
+route or nonzero authenticated admission is recorded.
 **Live model/tool compliance is not run, and no host deployment is reported.**
 See [qualification status](docs/qualification/phase2.md) for revision-scoped
 offline evidence and the separately graded production-delivery status.

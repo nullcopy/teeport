@@ -74,6 +74,46 @@ packaged by `nix/service-fixture.nix`. It must not replace `bin/teeport`.
 Its scripted authorization tests runtime/codec plumbing, not real hardware
 attestation. SDK/stock decoder checks belong to the OpenCode integration suite.
 
+## Recorded qualification through `402b40d`
+
+All planned offline engineering VM boundaries have revision-scoped passing
+executions. This is an aggregate of separate pinned component runs, not one
+current whole-flake check, independent-builder result or usable-route approval.
+
+| Record | Passing scope | Retained limitation |
+| --- | --- | --- |
+| [0b69e73](evidence/0b69e73-qualification.json) | Production package/module, worker-containment VM, inventory/notices; ten ordinary library tests and two daemon privacy tests | Original command failed/incomplete; worker-IPC/manifests/examples were cached successes, not reexecutions |
+| [5f4faa9](evidence/5f4faa9-continuation.json) | Genuine pinned NVAT 2.1.0 source build | Not prebuilt SDK substitution; command/VM failures remain failed |
+| [41100a7](evidence/41100a7-continuation.json) | Transport VM: five native appraisals, descendant cleanup and actual shared slot; limited configuration VM: two positive checks and thirteen mutation denials | Other two targets failed in this run; no full-state/freshness/admission proof |
+| [dfd1c88](evidence/dfd1c88-continuation.json) | Both remaining fresh VMs pass: enrolled-GPU partial denial and complete packaged-service lifecycle, including actual reboot and durable floor denial | Controlled historical GPU clock; no positive authenticated admission, live inference or host deployment |
+
+The final enrolled-GPU VM sets epoch `1646096400`
+(`2022-03-01T01:00:00Z`) inside the archived certificate-validity intersection.
+Real native signature appraisal passes before typed `RequiredClaimMissing`;
+the production selector denies and an actual upstream TCP listener receives
+zero connections. Worker units end inactive; the daemon does not run.
+This is not current NTP, fresh hardware or a complete GPU-state result.
+
+The final service VM observes its authenticated incomplete request still pending
+before stop, then **empty EOF, zero bytes and PID absence** within the unchanged
+absolute eleven-second oracle. The exact fixed-408 alternative is permitted
+but was not observed; exact elapsed seconds are not retained. Restart/readiness,
+sentinel/privacy/core checks, actual guest reboot, successful reconnection,
+exact floor-byte persistence and post-reboot rollback/startup denial all pass.
+
+Historical [5f4faa9](evidence/5f4faa9-continuation.json),
+[41100a7](evidence/41100a7-continuation.json) and
+[871bab0](evidence/871bab0-continuation.json) failures retain their original
+stages and outcomes. Later passes do not erase them or turn cached checks into
+fresh executions. The [full SDK pass](../opencode/daemon/evidence/full-133d6758.json)
+is separate: a fresh direct named-driver execution with original assertions,
+its own fixture/workers and all twelve oracles, not a realized named Nix check
+output or hardware admission. See the
+[overall status and remaining gates](../../docs/qualification/phase2.md):
+LocalNvat v2 still rejects completion; a reviewed complete protocol, approved
+state semantics/authentic fixtures, the shared responder proof and independent
+workload/custody/logging/worker-selection approvals remain required.
+
 ## Helper transport
 
 The runtime's pinned launcher is a fixed socket client, not the networkless
