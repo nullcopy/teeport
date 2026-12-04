@@ -149,3 +149,30 @@ builder and inaccessible to the host test user. No inference count or release
 claim is established for that failed scenario. The service exits, MainPID is
 zero and the guest clock is reset. This is a failed named check, distinct from
 the passing expression-based artifact.
+
+## Targeted denial diagnostics
+
+`evidence/targeted-invalid-protected-1.json` records one authorized offline
+invalid-protected diagnostic. The supported test-driver `--test-script` override
+runs the exact named driver, fixture executable, stock SDK and workers with
+host-owned captures. Only test-harness diagnostics change. The 120-second source,
+180-second scenario, 160-second SDK process, 30-second session wait and 10-second
+oracle bounds are unchanged.
+
+The diagnostic passes with exactly one native request, one encrypted POST and
+one evidence GET, zero releases and zero privacy violations. SDK and fixture
+exit zero. The observed assistant has terminal `error` and empty content;
+setup completes without a recorded failure. No timeout or kernel OOM is
+observed. Both independent hostile-response oracles pass.
+
+This does not reproduce or classify the original named failure. It is neither a
+passing full check nor a regrade. No terminal-observation barrier, extra delay
+or model retry is added. The failed named capture remains private and retained;
+the ordinary Nix archive read fails because that output is not registered.
+
+`denial.json` persists only fixed progress/failure labels, bounded assistant
+finish/content counts, native-request counts and setup timings. `execution.json`
+persists SDK/fixture exits, stdout/stderr byte counts and fixed timeout labels.
+The diagnostic driver copies captures and exports service/kernel classifications
+before assertions. Raw SDK errors, assistant content and credentials are not
+included in public diagnostic summaries.
