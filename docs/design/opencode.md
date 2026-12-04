@@ -268,6 +268,10 @@ observed SDK close/main return. It measures SDK close at 6,203 ms and retains
 ten encrypted POSTs, six tool rounds and zero privacy violations.
 This is not full four-scenario qualification or evidence of either historical
 failure's cause.
+The [integrated `133d6758` preparation](../../tests/opencode/daemon/evidence/prepared-133d6758.json)
+records evaluation-only identities for that source's own fixture, workers and
+full-check driver. It performs no heavy build or VM execution and establishes
+no ELF identity or new qualification result.
 Use synthetic content and test credentials until the separately authorized live
 gate. Fill route and policy values from the release manifest rather than guessing
 budgets or evidence provenance. The following procedures distinguish the

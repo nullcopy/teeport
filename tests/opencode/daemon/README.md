@@ -321,3 +321,25 @@ Units execute the actual finalizer bodies with stubs and require exactly-once
 cleanup plus rejection/nonzero failure handling. No SDK, listener or VM is
 started by those units. These changes add no timer, model operation, retry,
 forced exit or budget increase, and do not explain either historical failure.
+
+## Integrated full-check preparation
+
+`evidence/prepared-133d6758.json` pins the approved integrated source and records
+evaluation-only driver, fixture and worker derivations. The fixture constructor,
+SSE encoder, independent oracles and original VM test script match `c20e069`;
+production server/helper/acquisition sources and `Cargo.lock` differ.
+Rust/Cargo sources match the `0b69` integrated baseline.
+
+The evaluated fixture and worker paths are this source's own outputs. They
+are not substituted with artifacts from the earlier diagnostic. Their ELF/NAR
+identity remains unknown until actual realization and hashing; preparation
+starts neither realization nor a VM. The canonical fixture package includes
+the production measured-boot dependency feature without granting authentic
+admission to the synthetic fixture.
+
+`full-observer.py` exports host-owned fixed metadata, per-scenario lifecycle
+snapshots and capture hashes before executing the original assertions verbatim.
+It does not change guest source, clients, fixtures, limits or acceptance.
+An eventual run still requires all twelve original oracles and natural
+SDK/fixture zero exits. Build and execution require separate explicit approval
+after the independent Nix series; nothing is queued automatically.
