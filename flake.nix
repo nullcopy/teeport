@@ -202,6 +202,7 @@
         deployment-examples = import ./nix/check-deployment-examples.nix {
           inherit pkgs;
           module = self.nixosModules.default;
+          transport = opencodeTransport;
         };
         deployment-workers = import ./tests/nixos/workers.nix {
           inherit pkgs;

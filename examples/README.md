@@ -124,7 +124,18 @@ Pass the enrolled local `routeAlias` and the route's reviewed **usable decoded**
 `decodedLimits = { context = ...; input = ...; output = ...; }`. These are not
 guessed upstream catalog limits: encrypted framing and complete transcript
 overhead must fit Teeport's stricter limits. No key, Authorization header,
-provider environment entry, plugin, or database edit belongs in this function.
+provider environment entry, third-party plugin, or database edit belongs in this function.
+
+Import the function from the complete pinned Teeport source tree: it derives
+the native V2 configuration from `tests/opencode/stock/opencode.json` and overlays
+only the enrolled alias, display name and reviewed token limits. Its nine native
+plugin directives disable the broad builtin tool set and separate OpenCode tools,
+select only read/edit/write/shell, and disable Ollama/LMStudio/vLLM discovery.
+Do not copy the module alone or merge back an implicit full tool catalog.
+Custom/MCP tools require a separate effective-catalog audit. The
+`deployment-examples` check decodes the rendered JSON with the pinned V2 `Info`
+and executes the pinned resolver's pure builtin branch against its source
+inventory; it performs no SDK sessions, tool execution, or HTTP.
 
 The settings target unmodified OpenCode V2 2.4.3, source revision
 `81e5d488bcc24575cf27c8fd5754b70f598ff27b`. Keep the stock binary and SDK unpatched.
