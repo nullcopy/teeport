@@ -71,6 +71,26 @@ def build(source):
     for key in (*helper_fields, "intel_collateral"):
         if source.get(key) is not None:
             result[key] = pin(source[key])
+    helpers = source.get("gpu_helpers", [])
+    if not isinstance(helpers, list) or len(helpers) > 16:
+        raise ValueError("runtime_gpu_helper_limit")
+    sockets, enrollments = set(), set()
+    result["gpu_helpers"] = []
+    for helper in helpers:
+        fields = {"enrollment", "launcher", "worker", "configuration"}
+        if set(helper) != fields | {"worker_socket"}:
+            raise ValueError("runtime_gpu_helper_invalid")
+        socket = helper["worker_socket"]
+        if not re.fullmatch(r"/run/teeport-workers/[A-Za-z0-9_.-]+[.]sock", socket) or len(socket) >= 108:
+            raise ValueError("runtime_gpu_socket_invalid")
+        value = {key: pin(helper[key]) for key in fields}
+        enrollment = value["enrollment"]["sha256"]
+        if socket in sockets or enrollment in enrollments:
+            raise ValueError("runtime_gpu_helper_duplicate")
+        sockets.add(socket)
+        enrollments.add(enrollment)
+        value["worker_socket"] = socket
+        result["gpu_helpers"].append(value)
     return result
 
 

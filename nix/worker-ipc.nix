@@ -7,7 +7,7 @@
 pkgs.stdenv.mkDerivation {
   pname =
     if worker == null then "teeport-worker-socket-supervisor" else "teeport-worker-socket-client";
-  version = "1";
+  version = "2";
   dontUnpack = true;
   strictDeps = true;
   nativeBuildInputs = [ pkgs.python3 ];

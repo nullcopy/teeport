@@ -14,7 +14,7 @@ let
       }
       ''
         mkdir -p "$out/bin"
-        for name in teeport teeport-schema-worker teeport-helper-launcher; do
+        for name in teeport teeport-schema-worker teeport-helper-launcher teeport-admission-worker teeport-nvidia-offline; do
           printf 'option evaluation only; not an executable\n' > "$out/bin/$name"
         done
       '';
@@ -54,6 +54,55 @@ let
     artifacts = [ ];
   };
   runtime = evaluate { services.teeport.settings = { inherit runtimeFile; }; };
+  gpuSettings = {
+    services.teeport.workers = {
+      attestationConfig = policy;
+      nvidiaPackage = evaluationPackage // {
+        config = policy;
+      };
+    };
+  };
+  gpu = evaluate gpuSettings;
+  gpuRuntimeFile = import ./runtime-inventory.nix {
+    inherit pkgs;
+    schemaLauncher = gpu.services.teeport.workers.schemaLauncher;
+    schemaWorker = "${evaluationPackage}/bin/teeport-schema-worker";
+    images = [ ];
+    artifacts = [ ];
+    gpuHelpers = [
+      {
+        enrollment = policy;
+        launcher = gpu.services.teeport.workers.nvidiaLauncher;
+        worker = "${evaluationPackage}/bin/teeport-nvidia-offline";
+        configuration = policy;
+        worker_socket = "/run/teeport-workers/nvidia.sock";
+      }
+    ];
+  };
+  gpuRuntime = builtins.fromJSON (
+    builtins.unsafeDiscardStringContext (builtins.readFile gpuRuntimeFile)
+  );
+  wrongGpuSocket = pkgs.writeText "teeport-module-wrong-gpu-socket.json" (
+    builtins.toJSON (
+      gpuRuntime
+      // {
+        gpu_helpers = map (
+          helper:
+          helper
+          // {
+            worker_socket = "/run/teeport-workers/not-deployed.sock";
+          }
+        ) gpuRuntime.gpu_helpers;
+      }
+    )
+  );
+  gpuConfigFile =
+    (evaluate (
+      pkgs.lib.recursiveUpdate gpuSettings {
+        services.teeport.settings.runtimeFile = gpuRuntimeFile;
+      }
+    )).services.teeport.configFile;
+  runtimeClosure = pkgs.closureInfo { rootPaths = [ gpuConfigFile ]; };
   fails =
     extra:
     !(builtins.tryEval (builtins.deepSeq (evaluate extra).system.build.toplevel.drvPath true)).success;
@@ -68,6 +117,21 @@ assert !(daemon ? LoadCredential) && !(daemon ? EnvironmentFile);
 assert !(daemon.PrivateNetwork or false) && !(daemon ? IPAddressDeny);
 assert floor.User == "root" && floor.PrivateNetwork && floor.IPAddressDeny == "any";
 assert floor.StateDirectory == "teeport-policy";
+assert gpu.systemd.services."teeport-nvidia-worker@".serviceConfig.RuntimeMaxSec == "10s";
+assert gpu.systemd.services."teeport-nvidia-worker@".serviceConfig.TimeoutStopSec == "2s";
+assert gpu.systemd.services."teeport-nvidia-worker@".partOf == [ "teeport.service" ];
+assert gpu.systemd.services."teeport-admission-worker@".serviceConfig.RuntimeMaxSec == "35s";
+assert pkgs.lib.all (check: check.assertion)
+  (evaluate (
+    pkgs.lib.recursiveUpdate gpuSettings {
+      services.teeport.settings.runtimeFile = gpuRuntimeFile;
+    }
+  )).assertions;
+assert fails (
+  pkgs.lib.recursiveUpdate gpuSettings {
+    services.teeport.settings.runtimeFile = wrongGpuSocket;
+  }
+);
 assert base.networking.firewall.allowedTCPPorts == [ ];
 assert runtime.services.teeport.settings.memoryBudgetBytes == 3221225472;
 assert runtime.services.teeport.resources.memoryMax == 3221225472;
@@ -134,5 +198,21 @@ pkgs.runCommand "teeport-deployment-module"
   ''
     python3 ${../tests/nixos/check_module.py} \
       ${configFile} ${defaults} ${src}/crates/teeport-foundation/src/limits.rs
+    python3 - ${gpuRuntimeFile} ${runtimeClosure}/store-paths <<'PY'
+    import json, sys
+    from pathlib import Path
+    roots = set(Path(sys.argv[2]).read_text().splitlines())
+    def check(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                check(item)
+        elif isinstance(value, list):
+            for item in value:
+                check(item)
+        elif isinstance(value, str) and value.startswith("/nix/store/"):
+            assert "/".join(value.split("/")[:4]) in roots, "runtime artifact absent from closure"
+    check(json.loads(Path(sys.argv[1]).read_text()))
+    print("Inline runtime artifacts retained in configuration closure.")
+    PY
     touch "$out"
   ''

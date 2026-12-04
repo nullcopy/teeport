@@ -4,6 +4,21 @@
   settings,
 }:
 let
+  # Parsed JSON loses Nix string context. Preserve every immutable store root
+  # referenced by an inline public value in the generated configuration closure.
+  storeString =
+    value:
+    let
+      matched = builtins.match "(/nix/store/[0-9a-z]{32}-[^/]+)(/.*)?" value;
+    in
+    if matched == null then
+      value
+    else
+      builtins.appendContext value {
+        "${builtins.head matched}" = {
+          path = true;
+        };
+      };
   # Recursive values occur only in the closed public artifact inventory.
   scalar =
     value:
@@ -15,6 +30,8 @@ let
       } }"
     else if builtins.isList value then
       "[${lib.concatMapStringsSep ", " scalar value}]"
+    else if builtins.isString value then
+      builtins.toJSON (storeString value)
     else
       builtins.toJSON value;
   fields =

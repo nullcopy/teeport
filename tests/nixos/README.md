@@ -12,12 +12,15 @@ the heavyweight interactive shell is not needed to run the checks.
 | Check | Exercised boundary |
 | --- | --- |
 | `deployment-package` | Production CLI, fixture exclusion, unchanged stock-provider example, installed contracts, original license and exact-lock upstream-notice receipt |
-| `deployment-module` | Closed options, exact public policy digest/TOML, Rust/Nix limit parity, reservation overflow, 2/3 GiB runtime memory boundaries, reduced-limit acceptance |
+| `deployment-module` | Closed options, exact public policy digest/TOML, retained runtime-artifact closure, Rust/Nix limit parity, reservation overflow, 2/3 GiB runtime memory boundaries, reduced-limit acceptance, GPU socket pins and 10-second wall limit |
 | `worker-ipc` | Native bounded frames, worker-exit/EOF barrier, failed-exit/trailing/oversized reply suppression, fixed worker selection, stderr suppression, cancellation cleanup |
 | `worker-manifest` | All five immutable invocation digests and manifest changes on configuration substitution |
+| `gpu-worker-manifest` | Five exact GPU enrollment/invocation/subpolicy pins, closed runtime records, duplicate and socket-path rejection |
 | `deployment-workers` | Production socket units, actual cold schema engine through `SchemaWorker` and the pinned client, network namespace, UID/capabilities/seccomp, socket permissions, resources and cleanup |
 | `deployment-service` | Actual packaged `bin/teeport`, root-only floor initialization/rotation/substitution/rollback/reboot, IPv4/IPv6, Host/Origin/auth, diagnostics, aggregate limits, secret sentinels, shutdown/restart and piped-core exclusion |
-| `deployment-enabled-route` | Actual packaged `check-config` with a selected route, direct isolated admission config, five-pin Intel/replay manifest, public collateral and image records; missing/substituted helper and collateral pins deny |
+| `deployment-enabled-route` | Actual packaged `check-config` with a synthetic limited route, narrowed/exact policy token ceilings, direct isolated admission config, five-pin Intel/replay manifest, public collateral and image records; widened limits, policy weakening and missing/substituted helper/collateral pins deny |
+| `deployment-gpu-enrolled` | Production-purpose enrollment, actual module socket/supervisor/native worker, genuine archived-report signature pass, typed partial-claim denial, production-selector denial with zero upstream connections |
+| `nvidia-socket-transport` | Repeated native transport, completion/cancellation/deadline/failed-exit/truncation cleanup, descendant reaping and actual shared GPU/schema helper slot |
 | `deployment-examples` | Public stock-provider routing, enabled explicit alias, no key/unsupported retry option, disabled host opt-in |
 
 `startup-fixture.nix` installs synthetic public approval records solely to exercise
@@ -29,6 +32,19 @@ are not deployment examples or authentic positive admission evidence.
 The startup VM's root-only clock setup changes only the disposable guest's real
 kernel clock and synchronization status before the unchanged service starts.
 There is no production clock override or disabled clock-health mode.
+
+The GPU bridge VM uses unchanged archived official NVIDIA reports and their
+historical nonce, not newly acquired hardware evidence. Its root-only setup places
+the disposable guest's real healthy clock inside the report certificate interval.
+Both ignored Rust targets must execute: real-native appraisal establishes a
+signature pass before the typed wrapper denies missing state; the production
+selector independently denies dispatch to an actual TCP listener. The daemon
+does not start, and no fixture becomes an approved GPU mapping or usable route.
+The separate transport VM has no production-enrollment or NTP option. It uses
+the packaged supervisor and a disposable process-tree probe. Only that adversarial
+probe has a 12-second unit wall bound so the broker's own 10-second deadline can
+trigger cancellation first; native GPU worker units retain the 10-second bound
+and 2-second cleanup grace.
 
 The actual-socket encrypted SDK fixture is a separate `cfg(test)` executable,
 packaged by `nix/service-fixture.nix`. It must not replace `bin/teeport`.
@@ -48,10 +64,22 @@ The private socket protocol accepts one bounded nonempty u32-BE request frame.
 The client leaves its write half open while awaiting completion. Additional
 input, write-half-close, full close, or deadline cancels the invocation.
 On client cancellation a reserved byte requests cleanup while retaining the
-read half for the cleanup/EOF barrier. The supervisor feeds a separate pipe
-containing the original frame plus EOF to the fixed helper launcher.
-It releases no reply until the worker supervisor has exited successfully and a
-single bounded reply frame plus EOF is complete. Worker stderr is discarded.
+read half. The supervisor feeds a separate pipe containing the original frame
+plus EOF to the fixed helper launcher. After normal launcher exit other than
+reserved exit 125, it wraps a successful worker reply as u32-BE payload length,
+payload, the exact eight-byte trailer `TPCL\\x00\\x00\\x00\\x01`, then EOF.
+Confirmed failure/cancellation uses a zero-length payload plus trailer and EOF.
+Abnormal launcher death, forced cleanup and exit 125 produce no confirmation.
+Worker stderr is discarded.
+
+The client parses the trailer only at the declared boundary, never by scanning
+payload/discarded bytes, and forwards only the original positive worker frame.
+Internal exit 125 means uncertain cleanup/quarantine; exit 126 means confirmed
+failure or no complete request sent. EOF alone, reset, malformed/truncated
+trailers and surplus bytes cannot confirm cleanup. Every connected failure
+without confirmation attempts bounded cancellation and draining. If confirmation
+is absent after the existing 900 ms cleanup grace, the actual helper slot must
+remain quarantined.
 
 The runtime must retain its shared helper reservation through cleanup.
 Per-class socket connection limits do not replace that process-wide reservation.

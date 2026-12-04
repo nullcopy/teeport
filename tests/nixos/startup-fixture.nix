@@ -2,6 +2,7 @@
   pkgs,
   package,
   schemaLauncher,
+  limitedRoute ? false,
 }:
 let
   # No quote or usable approved inference route is present.
@@ -13,6 +14,8 @@ let
   noteDigest = sha note;
   worker = admissionWorker;
   workerDigest = sha worker;
+  daemon = "${package}/bin/teeport";
+  daemonDigest = sha daemon;
   admissionWorker = "${package}/bin/teeport-admission-worker";
   imageFiles = {
     "bios" = note;
@@ -22,6 +25,7 @@ let
       bios = "bios";
       kernel = "kernel";
       initrd = "initrd";
+      cmdline = "console=ttyS0";
       version = "synthetic-startup-only";
       is_dev = false;
     };
@@ -120,6 +124,7 @@ let
     (artifact "trust-bundle" note)
     (artifact "claim-mapping" workerManifest)
     (artifact "verifier" worker)
+    (artifact "verifier" daemon)
     (artifact "measurement-profile" measurement)
     (artifact "key-custody-profile" custody)
     (artifact "serving-path-profile" serving)
@@ -127,7 +132,7 @@ let
   policyFile = pkgs.writeText "teeport-synthetic-startup-policy.json" (
     builtins.toJSON {
       schema = "teeport.policy.v1";
-      profile = "legacy-confidential-v1";
+      profile = if limitedRoute then "legacy-operator-trusted-route-v1" else "legacy-confidential-v1";
       epoch = 1;
       purpose = "production";
       not_before = "2026-12-01T00:00:00Z";
@@ -162,7 +167,7 @@ let
         secure_boot = true;
         debug = false;
         devtools = false;
-        minimum_relationship_scope = "boot_bound";
+        minimum_relationship_scope = if limitedRoute then "operator_trusted" else "boot_bound";
       };
       network_profiles = [
         {
@@ -185,14 +190,14 @@ let
             {
               id = kind;
               inherit kind;
-              artifact_sha256 = workerDigest;
+              artifact_sha256 = if kind == "measured-boot-helper" then workerDigest else daemonDigest;
               format_version = "v1";
               trust_bundle_sha256 = noteDigest;
               claim_mapping_sha256 = sha workerManifest;
               network_ids = [ ];
             }
             // pkgs.lib.optionalAttrs (kind != "intel-local") {
-              executable = worker;
+              executable = if kind == "measured-boot-helper" then worker else daemon;
               ipc_version = "v1";
             }
           )
@@ -206,7 +211,7 @@ let
           id = "synthetic-workload";
           approval_sha256 = noteDigest;
           source_revision = "1111111111111111111111111111111111111111";
-          os_image_sha256 = noteDigest;
+          os_image_sha256 = image.os_image_sha256;
           compose_sha256 = noteDigest;
           container_image_sha256s = [ noteDigest ];
           measurement_profile_sha256 = sha measurement;
@@ -215,27 +220,43 @@ let
         }
       ];
       routes = [
-        {
-          id = "synthetic-startup";
-          model = "synthetic-startup";
-          protocol = "venice-legacy";
-          binding = "legacy-address-nonce-v1";
-          network_id = "synthetic-origin";
-          workload_ids = [ "synthetic-workload" ];
-          intel_verifier_id = "intel-local";
-          measured_boot_verifier_id = "measured-boot-helper";
-          gpu_verifier_id = "nvidia-helper";
-          credential_scope = "request-key";
-          required_properties = [
-            "cpu"
-            "key_nonce"
-            "workload"
-            "gpu_state"
-            "cpu_gpu_relationship"
-            "confidential_serving_path"
-          ];
-          permitted_unknown_properties = [ ];
-        }
+        (
+          {
+            id = "synthetic-startup";
+            model = "synthetic-startup";
+            protocol = "venice-legacy";
+            binding = "legacy-address-nonce-v1";
+            network_id = "synthetic-origin";
+            workload_ids = [ "synthetic-workload" ];
+            intel_verifier_id = "intel-local";
+            measured_boot_verifier_id = "measured-boot-helper";
+            gpu_verifier_id = "nvidia-helper";
+            credential_scope = "request-key";
+            required_properties = [
+              "cpu"
+              "key_nonce"
+              "workload"
+              "gpu_state"
+            ]
+            ++ pkgs.lib.optionals (!limitedRoute) [
+              "cpu_gpu_relationship"
+              "confidential_serving_path"
+            ];
+            permitted_unknown_properties = pkgs.lib.optionals limitedRoute [
+              "cpu_gpu_relationship"
+              "confidential_serving_path"
+            ];
+          }
+          // pkgs.lib.optionalAttrs limitedRoute {
+            serving_devices.gpu_count = 1;
+            token_limits = {
+              context_tokens = 32768;
+              input_tokens = 24576;
+              output_tokens = 8192;
+              token_estimator = "utf8-bytes-v1";
+            };
+          }
+        )
       ];
     }
   );

@@ -50,6 +50,18 @@
           }
         }/bin/worker-ipc";
       };
+      limitedStartupFixture = import ./tests/nixos/startup-fixture.nix {
+        inherit pkgs;
+        package = teeport;
+        limitedRoute = true;
+        schemaLauncher = "${
+          import ./nix/worker-ipc.nix {
+            inherit pkgs;
+            worker = "${teeport}/bin/teeport-schema-worker";
+            socket = "/run/teeport-workers/schema.sock";
+          }
+        }/bin/worker-ipc";
+      };
       clockProbe = rustPlatform.buildRustPackage {
         pname = "teeport-clock-probe";
         version = "0.1.0";
@@ -146,6 +158,7 @@
     {
       lib.mkRuntimeInventory = import ./nix/runtime-inventory.nix;
       lib.mkAdmissionConfig = import ./nix/admission-config.nix;
+      lib.mkGpuWorkerManifest = import ./nix/gpu-worker-manifest.nix;
       lib.mkWorkerManifest = import ./nix/worker-manifest.nix;
       nixosModules.default = import ./nix/module.nix { teeportPackage = teeport; };
       packages.${system} = {
@@ -199,7 +212,7 @@
         };
         deployment-enabled-route = import ./tests/nixos/service.nix {
           inherit pkgs;
-          inherit (startupFixture)
+          inherit (limitedStartupFixture)
             policyFile
             runtimeFile
             workerSettings
@@ -211,6 +224,22 @@
         };
         worker-ipc = import ./nix/worker-ipc.nix { inherit pkgs; };
         worker-manifest = import ./nix/check-worker-manifest.nix { inherit pkgs; };
+        gpu-worker-manifest = import ./nix/check-gpu-worker-manifest.nix { inherit pkgs; };
+        deployment-gpu-enrolled = import ./nix/check-gpu-enrolled.nix {
+          inherit pkgs rustPlatform serviceFixture;
+          src = pkgs.lib.cleanSource self;
+          native = nvatNative;
+          baselineHelper = nvidiaOffline;
+          module = self.nixosModules.default;
+          package = teeport;
+        };
+        nvidia-socket-transport = import ./nix/nvat/socket-appraisal-vm.nix {
+          inherit pkgs rustPlatform;
+          src = pkgs.lib.cleanSource self;
+          helper = nvidiaOffline;
+          launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
+          schemaWorker = "${schemaResources.workers}/bin/teeport-schema-worker";
+        };
         deployment-examples = import ./nix/check-deployment-examples.nix {
           inherit pkgs;
           module = self.nixosModules.default;

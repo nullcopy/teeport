@@ -66,6 +66,15 @@ independent workload reference pins, authenticated NVIDIA device state,
 freshness, revocation, origin/TLS, encryption, limits, and dispatch/release
 rechecks remain mandatory.
 
+Each limited-profile policy route requires a closed `token_limits` object with
+`context_tokens`, `input_tokens`, `output_tokens`, and
+`token_estimator = "utf8-bytes-v1"`. Configured ceilings may only narrow those
+approved policy values. The synthetic selected-route VM uses policy ceilings
+32768/24576/8192 and a narrower 16384/12288/4096 configuration; these are contract
+test values, not model approval. The estimator counts encoded system/transcript
+UTF-8 bytes plus 256 framing tokens, and reserves output inside the context
+ceiling. The strict `legacy-confidential-v1` policy rejects `token_limits`.
+
 Pin `runtime.schema_launcher` to
 `config.services.teeport.workers.schemaLauncher` and `schema_worker` to the
 packaged schema binary. Pin `admission_launcher` to
@@ -97,11 +106,33 @@ configuration/manifest; the policy is bound dynamically in each admission
 context. An independent helper appraisal-policy identity is not the root
 authorization policy's digest.
 
-GPU state still requires an independently approved signed-GPU trust bundle and
-closed claim mapping. The optional `nvidiaPackage` worker is separate from the
-canonical signed-GPU path; enabling a diagnostic/raw-report helper does not
-enroll a verifier or establish mandatory GPU state. Unsupported raw evidence
-denies. No example supplies missing hardware approval or a GPU-state waiver.
+For the enrolled local GPU adapter, supply the public `nvidiaPackage`, its
+production-purpose enrollment, and a separately reviewed appraisal subpolicy.
+Pass a `gpuHelpers` array to `mkRuntimeInventory`, with each record containing
+`enrollment`, `launcher`, `worker`, `configuration`, and `worker_socket`. The
+module supports one GPU worker at `/run/teeport-workers/nvidia.sock`; pin its
+launcher to `config.services.teeport.workers.nvidiaLauncher`, its worker to
+`${nvidiaPackage}/bin/teeport-nvidia-offline`, and its configuration to
+`nvidiaPackage.config`. The isolated unit has a 10-second wall limit and
+2-second kill/reap grace, inside the aggregate slice.
+
+`teeport.lib.mkGpuWorkerManifest { pkgs; enrollment; launcher; worker;
+configuration; appraisalPolicy; workerSocket; }` emits the closed five-pin
+`teeport.gpu-worker-manifest.v1` record. Select `kind = "nvidia-helper"`,
+`format_version = "nvat-local-v2"`, `ipc_version = "appraisal-v2"`, and
+`network_ids = []` in the reviewed GPU verifier profile. Its executable and
+artifact digest identify the native worker, not the daemon. The trust-bundle
+digest identifies enrollment bytes, and the claim-mapping digest identifies the
+GPU manifest. Include enrollment as `trust-bundle`, launcher and worker as
+`verifier`, and configuration, appraisal subpolicy, and manifest as
+`claim-mapping` inventory artifacts. The subpolicy cannot depend on the root
+policy or manifest that references it.
+
+These pins authenticate tooling, not GPU security state. Current local
+`appraisal.v2` cannot establish CC-On/DevTools-off or return a complete result;
+partial appraisals must deny dispatch. Signed NRAS verification is a library
+capability, not an operational token-acquisition path for this adapter. Neither
+this wiring nor the limited route profile supplies missing GPU proof or a waiver.
 
 Supply the public policy/artifacts from the independently reviewed enrollment,
 not current endpoint discovery. This repository cannot invent the user's

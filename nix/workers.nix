@@ -35,6 +35,7 @@ let
       arguments = [ ];
       memory = 268435456;
       connections = 1;
+      runtime = "35s";
     };
   }
   // lib.optionalAttrs (cfg.workers.attestationConfig != null) {
@@ -43,6 +44,7 @@ let
       arguments = [ admissionConfig ];
       memory = 1073741824;
       connections = 1;
+      runtime = "35s";
     };
   }
   // lib.optionalAttrs (cfg.workers.nvidiaPackage != null) {
@@ -51,6 +53,7 @@ let
       arguments = [ cfg.workers.nvidiaPackage.config ];
       memory = 1073741824;
       connections = 1;
+      runtime = "10s";
     };
   };
 in
@@ -178,7 +181,7 @@ in
           TasksMax = 64;
           LimitNOFILE = 64;
           CPUQuota = "100%";
-          RuntimeMaxSec = "35s";
+          RuntimeMaxSec = spec.runtime;
           TimeoutStopSec = "2s";
           Restart = "no";
         };

@@ -103,7 +103,10 @@ def main():
         helper.connect("/run/teeport-workers/admission.sock")
         payload = b'{"schema":"invalid","sentinel":"' + helper_marker + b'"}'
         helper.sendall(len(payload).to_bytes(4, "big") + payload)
-        assert helper.recv(1) == b"", "failed admission worker released output"
+        denied = bytearray()
+        while part := helper.recv(4096):
+            denied.extend(part)
+        assert bytes(denied) in (b"", b"\x00\x00\x00\x00TPCL\x00\x00\x00\x01"), "failed admission worker released findings"
     helper_journal = command("journalctl", "--no-pager", "-u", "teeport-admission-worker@*")
     assert helper_marker.decode() not in helper_journal
     assert (process / "ns/net").readlink() == Path("/proc/1/ns/net").readlink()
