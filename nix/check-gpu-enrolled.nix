@@ -86,7 +86,8 @@ let
     buildPhase = ''
       runHook preBuild
       cargo test --locked --offline --release --package teeport-attestation \
-        --test gpu_enrolled --no-run --message-format=json > artifacts.json
+        --features measured-boot --test gpu_enrolled --no-run \
+        --message-format=json > artifacts.json
       runHook postBuild
     '';
     installPhase = ''

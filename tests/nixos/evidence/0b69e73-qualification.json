@@ -1,0 +1,96 @@
+{
+  "schema": "teeport.nixos-qualification.v1",
+  "source_commit": "0b69e7399d2338de5509c03914c82a7940ff9707",
+  "overall": "failed_incomplete",
+  "terminal_reason": "The command reached its 1800-second limit during native NVAT compilation. An independent GPU test-harness build had already failed.",
+  "jobs": 1,
+  "cores": 2,
+  "log": "/home/nullcopy/.local/share/opencode/shell/b89cfcd658724d1edc8bb05dbd1fcfab25f5919b/sh_2422cecd1001XQsuJE8uQlzigH.out",
+  "production_package": {
+    "status": "built",
+    "out": "/nix/store/0jvx0miq9977hg4d9ray9cyhjfxx0ng3-teeport-0.1.0",
+    "ordinary_library_tests_passed": 10,
+    "actual_daemon_privacy_tests_passed": 2,
+    "ignored_tests_are_not_qualification": true
+  },
+  "checks": {
+    "deployment-module": {
+      "status": "passed_executed",
+      "drv": "/nix/store/2g5r60n95v9nf58dw97qnvsqy7h68a8i-teeport-deployment-module.drv",
+      "out": "/nix/store/26vsb4jngb7d54xi2sd1zcr16xzdjir8-teeport-deployment-module"
+    },
+    "deployment-package": {
+      "status": "passed_executed",
+      "drv": "/nix/store/c34kl4qh28c4zanvidi0cckvcwa6v4iw-teeport-package-contract.drv",
+      "out": "/nix/store/vd3jc3nikb03spgik7f4ry8xsmx1iv9m-teeport-package-contract"
+    },
+    "deployment-workers": {
+      "status": "passed_executed_vm",
+      "duration_seconds": 67.72,
+      "drv": "/nix/store/w18rqq6xj5lyx13vmrs33h0vll5cpkc4-vm-test-run-teeport-deployment-workers.drv",
+      "out": "/nix/store/wfzczlgnpk2iqqww8234xsadjriha78q-vm-test-run-teeport-deployment-workers"
+    },
+    "deployment-service": {
+      "status": "not_run",
+      "drv": "/nix/store/f259pxx3prhj6h18bmfmjdm2f6fbwsbz-vm-test-run-teeport-deployment-service.drv"
+    },
+    "deployment-enabled-route": {
+      "status": "not_run",
+      "drv": "/nix/store/2fmnpk4bljngavazxsf6cjph7dx0yanq-vm-test-run-teeport-deployment-enabled-route-config.drv"
+    },
+    "deployment-gpu-enrolled": {
+      "status": "blocked_before_vm",
+      "drv": "/nix/store/dvjdnj00420b5243c1j7l8abglygj408-vm-test-run-teeport-enrolled-gpu-production-bridge.drv",
+      "failed_dependency": "/nix/store/ddj81bygx2cbhacblhiqqhg5f8vzwd74-teeport-enrolled-gpu-tests-0.1.0.drv",
+      "retained_build": "/nix/var/nix/builds/nix-3606275-4145499232/build",
+      "compiler_error": "E0599: ImmutableArtifact::load_image is unavailable without measured-boot. The harness omitted that production feature."
+    },
+    "nvidia-socket-transport": {
+      "status": "blocked_before_vm",
+      "drv": "/nix/store/hk8q4fwd9wk2rz4xsgp1s611dzb5sd84-vm-test-run-teeport-native-nvidia-socket.drv",
+      "interrupted_dependency": "/nix/store/cy03ykf0y5sndgsnvl3zim0dd6h0mvh8-teeport-nvat-native-2.1.0.drv",
+      "native_progress_percent": 54
+    },
+    "worker-ipc": {
+      "status": "cached_success_not_reexecuted",
+      "drv": "/nix/store/4plfaml1pc9403pfi7z06hm059qwx3kn-teeport-worker-socket-supervisor-2.drv",
+      "out": "/nix/store/4ari6jqhk2xgr8l21hcmayq2rr9wg5a2-teeport-worker-socket-supervisor-2"
+    },
+    "worker-manifest": {
+      "status": "cached_success_not_reexecuted",
+      "drv": "/nix/store/k2bb3p2qmzljpra80al4j6vxp8v8dqdy-teeport-worker-manifest-check.drv",
+      "out": "/nix/store/9j4ls5w90wsmx2z5xmqjaxp17ym3c3yz-teeport-worker-manifest-check"
+    },
+    "gpu-worker-manifest": {
+      "status": "cached_success_not_reexecuted",
+      "drv": "/nix/store/s3708wgbpi5ynjbn2agiwq81k1lbnq01-teeport-gpu-worker-manifest-check.drv",
+      "out": "/nix/store/iqjn16s0cgqmpigg6fdnia10acsl4kpw-teeport-gpu-worker-manifest-check"
+    },
+    "deployment-examples": {
+      "status": "cached_success_not_reexecuted",
+      "drv": "/nix/store/yhx6k4c0v5q008pk4rz1zx0hsywpfb66-teeport-deployment-examples.drv",
+      "out": "/nix/store/0zixz71jf4hysfqa5p5j9r6r3w8p6562-teeport-deployment-examples"
+    },
+    "license-inventory": {
+      "status": "passed_executed",
+      "drv": "/nix/store/0hq51kghyf35rslz6k1h248vcl10agan-teeport-license-inventory.drv",
+      "out": "/nix/store/n1iqf68ai43as4ddylva37wajsaajnrh-teeport-license-inventory"
+    },
+    "license-notices": {
+      "status": "passed_executed",
+      "drv": "/nix/store/f7iycb7i9a0wbv03ykfawh3100vjc2km-teeport-pinned-upstream-notices.drv",
+      "out": "/nix/store/wxbl8s2i7kankqasspylmfwmyhnfqiaj-teeport-pinned-upstream-notices",
+      "files": 9775,
+      "legal_clearance": false
+    }
+  },
+  "scope": {
+    "sdk_vm_run": false,
+    "gpu_native_signature_vm_executed": false,
+    "gpu_test_clock": "Controlled historical kernel-clock fixture at certificate-interval midpoint; not genuine current NTP or authentic freshness.",
+    "fresh_hardware_evidence": false,
+    "approved_route_admission": false,
+    "live_inference": false,
+    "prior_failed_runs_regraded": false
+  }
+}
