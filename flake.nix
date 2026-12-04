@@ -50,6 +50,18 @@
           }
         }/bin/worker-ipc";
       };
+      limitedStartupFixture = import ./tests/nixos/startup-fixture.nix {
+        inherit pkgs;
+        package = teeport;
+        limitedRoute = true;
+        schemaLauncher = "${
+          import ./nix/worker-ipc.nix {
+            inherit pkgs;
+            worker = "${teeport}/bin/teeport-schema-worker";
+            socket = "/run/teeport-workers/schema.sock";
+          }
+        }/bin/worker-ipc";
+      };
       clockProbe = rustPlatform.buildRustPackage {
         pname = "teeport-clock-probe";
         version = "0.1.0";
@@ -200,7 +212,7 @@
         };
         deployment-enabled-route = import ./tests/nixos/service.nix {
           inherit pkgs;
-          inherit (startupFixture)
+          inherit (limitedStartupFixture)
             policyFile
             runtimeFile
             workerSettings

@@ -66,6 +66,15 @@ independent workload reference pins, authenticated NVIDIA device state,
 freshness, revocation, origin/TLS, encryption, limits, and dispatch/release
 rechecks remain mandatory.
 
+Each limited-profile policy route requires a closed `token_limits` object with
+`context_tokens`, `input_tokens`, `output_tokens`, and
+`token_estimator = "utf8-bytes-v1"`. Configured ceilings may only narrow those
+approved policy values. The synthetic selected-route VM uses policy ceilings
+32768/24576/8192 and a narrower 16384/12288/4096 configuration; these are contract
+test values, not model approval. The estimator counts encoded system/transcript
+UTF-8 bytes plus 256 framing tokens, and reserves output inside the context
+ceiling. The strict `legacy-confidential-v1` policy rejects `token_limits`.
+
 Pin `runtime.schema_launcher` to
 `config.services.teeport.workers.schemaLauncher` and `schema_worker` to the
 packaged schema binary. Pin `admission_launcher` to

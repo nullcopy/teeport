@@ -31,6 +31,17 @@ assert lib.all (property: builtins.elem property route.permitted_unknown_propert
   "confidential_serving_path"
 ];
 assert policy.gpu.required && policy.gpu.minimum_relationship_scope == "operator_trusted";
+assert
+  builtins.attrNames route.token_limits == [
+    "context_tokens"
+    "input_tokens"
+    "output_tokens"
+    "token_estimator"
+  ];
+assert tokenEstimator == "utf8-bytes-v1" && tokenEstimator == route.token_limits.token_estimator;
+assert reviewedTokenLimits.context <= route.token_limits.context_tokens;
+assert reviewedTokenLimits.input <= route.token_limits.input_tokens;
+assert reviewedTokenLimits.output <= route.token_limits.output_tokens;
 {
   imports = [ ./modules/teeport.nix ];
   infra.teeport = {
