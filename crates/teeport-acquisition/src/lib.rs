@@ -371,6 +371,18 @@ pub struct Context {
     credential: Option<Credential>,
 }
 impl Context {
+    pub fn deadline(&self) -> Instant {
+        self.deadline
+    }
+    fn check(&self) -> Result<(), Error> {
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Err(Error::Cancelled);
+        }
+        if Instant::now() >= self.deadline {
+            return Err(Error::Deadline);
+        }
+        Ok(())
+    }
     pub fn nonce(&self) -> &[u8; 32] {
         &self.nonce
     }
@@ -414,6 +426,7 @@ type TestResolver = Arc<dyn Fn(&str) -> Result<Vec<SocketAddr>, Error> + Send + 
 
 pub struct Transport {
     limits: Limits,
+    fetch_timeout: Duration,
     slots: Arc<Semaphore>,
     builder: reqwest::Client,
     #[cfg(test)]
@@ -426,6 +439,16 @@ pub struct Transport {
 static FETCH_SLOTS: OnceLock<(u64, Arc<Semaphore>)> = OnceLock::new();
 impl Transport {
     pub fn new(limits: Limits) -> Result<Self, Error> {
+        Self::new_inner(limits, Duration::from_secs(20))
+    }
+    /// Effective bounds come from the policy intersected with local settings.
+    /// Attempt ceilings never enable retries: every operation still sends once.
+    pub fn with_verification_limits(
+        limits: teeport_policy::VerificationLimits,
+    ) -> Result<Self, Error> {
+        Self::new_inner(limits.limits().clone(), limits.fetch_timeout())
+    }
+    fn new_inner(limits: Limits, fetch_timeout: Duration) -> Result<Self, Error> {
         limits.validate().map_err(|_| Error::PolicyInvalid)?;
         if limits.verification_ms > 30_000
             || limits.verification_fetches > 16
@@ -466,6 +489,7 @@ impl Transport {
         Ok(Self {
             slots: slots.clone(),
             limits,
+            fetch_timeout,
             builder,
             #[cfg(test)]
             address: None,
@@ -488,12 +512,30 @@ impl Transport {
         challenge: &mut teeport_policy::AdmissionChallenge,
         credential: Credential,
     ) -> Result<Context, Error> {
+        self.start_admission_until(challenge, credential, self.new_deadline()?)
+    }
+    /// The caller's single total-verification deadline is never restarted here.
+    pub fn start_admission_until(
+        &self,
+        challenge: &mut teeport_policy::AdmissionChallenge,
+        credential: Credential,
+        deadline: Instant,
+    ) -> Result<Context, Error> {
+        if Instant::now() >= deadline {
+            return Err(Error::Deadline);
+        }
         let mut context = self.start_inner(Some(credential))?;
+        context.deadline = context.deadline.min(deadline);
         context.nonce = challenge.nonce().0;
         context.identity = challenge
             .claim_credential_context()
             .map_err(|_| Error::PolicyInvalid)?;
         Ok(context)
+    }
+    fn new_deadline(&self) -> Result<Instant, Error> {
+        Instant::now()
+            .checked_add(Duration::from_millis(self.limits.verification_ms))
+            .ok_or(Error::PolicyInvalid)
     }
     fn start_inner(&self, credential: Option<Credential>) -> Result<Context, Error> {
         let mut nonce = [0; 32];
@@ -507,7 +549,7 @@ impl Transport {
         Ok(Context {
             nonce,
             identity,
-            deadline: Instant::now() + Duration::from_millis(self.limits.verification_ms),
+            deadline: self.new_deadline()?,
             attempts: AtomicU64::new(0),
             bytes: AtomicU64::new(0),
             cancelled: AtomicBool::new(false),
@@ -532,7 +574,7 @@ impl Transport {
             context,
             &endpoint.origin,
             url,
-            Media::Json,
+            (Media::Json, self.limits.evidence_bytes),
             context.credential.as_ref(),
             None,
         )
@@ -546,8 +588,15 @@ impl Transport {
     ) -> Result<Acquired, Error> {
         let mut url = endpoint.origin.base.clone();
         url.set_path(&endpoint.path.expand(segment));
-        self.fetch(context, &endpoint.origin, url, endpoint.media, None, None)
-            .await
+        self.fetch(
+            context,
+            &endpoint.origin,
+            url,
+            (endpoint.media, self.limits.collateral_bytes),
+            None,
+            None,
+        )
+        .await
     }
     pub async fn collateral_query(
         &self,
@@ -559,7 +608,7 @@ impl Transport {
             context,
             &endpoint.origin,
             endpoint.url(value)?,
-            endpoint.media,
+            (endpoint.media, self.limits.collateral_bytes),
             None,
             None,
         )
@@ -572,8 +621,15 @@ impl Transport {
     ) -> Result<Acquired, Error> {
         let mut url = endpoint.origin.base.clone();
         url.set_path(&endpoint.path.0);
-        self.fetch(context, &endpoint.origin, url, Media::Json, None, None)
-            .await
+        self.fetch(
+            context,
+            &endpoint.origin,
+            url,
+            (Media::Json, self.limits.collateral_bytes),
+            None,
+            None,
+        )
+        .await
     }
     /// Explicit non-idempotent operation: exactly one send, never retried even
     /// after an ambiguous transport failure. No caller credential can be supplied.
@@ -592,7 +648,7 @@ impl Transport {
             context,
             &endpoint.origin,
             url,
-            Media::Json,
+            (Media::Json, self.limits.evidence_bytes),
             None,
             Some(bounded_json),
         )
@@ -603,13 +659,23 @@ impl Transport {
         context: &Context,
         origin: &Origin<R>,
         url: Url,
-        media: Media,
+        (media, limit): (Media, u64),
         credential: Option<&Credential>,
         post: Option<Vec<u8>>,
     ) -> Result<Acquired, Error> {
-        let deadline = context
-            .deadline
-            .min(Instant::now() + Duration::from_secs(20));
+        context.check()?;
+        // Exhausted contexts do not queue behind unrelated network work. The
+        // atomic charge below still arbitrates simultaneous admitted attempts.
+        if context.attempts.load(Ordering::SeqCst) >= self.limits.verification_fetches
+            || context.bytes.load(Ordering::SeqCst) >= self.limits.verification_bytes
+        {
+            return Err(Error::ResourceLimit);
+        }
+        let deadline = context.deadline.min(
+            Instant::now()
+                .checked_add(self.fetch_timeout)
+                .ok_or(Error::PolicyInvalid)?,
+        );
         let work = async {
             let _permit = self.slots.acquire().await.map_err(|_| Error::Cancelled)?;
             if Instant::now() >= deadline {
@@ -679,7 +745,6 @@ impl Transport {
             {
                 return Err(Error::ResourceLimit);
             }
-            let limit = self.limits.evidence_bytes.min(self.limits.collateral_bytes);
             let host = origin.base.host_str().ok_or(Error::PolicyInvalid)?;
             let connect_deadline = deadline
                 .min(Instant::now() + Duration::from_millis(self.limits.connect_ms.min(5000)));

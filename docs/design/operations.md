@@ -300,7 +300,8 @@ diagnostic worker is a different protocol and cannot supply those findings.
 Kernel-enforced network denial precedes input. The launcher enforces the
 1 GiB address-space cap; the broker bounds requests/replies to 8 MiB/1 MiB and
 its execution to twenty seconds within the existing total verification budget.
-The one shared Runner slot remains owned through descendant cleanup.
+Runner owns the shared `HelperSlot` through confirmed cleanup or quarantines
+it if cleanup is uncertain; see the resource contract below.
 Public-image scratch is fixed private volatile state, not a configurable path.
 
 ### GPU trust and evidence inputs
@@ -481,9 +482,10 @@ checked reservation plus headroom fits memoryBudgetBytes. CPU quotas constrain
 throughput; deadline expiry under throttling must still fail closed.
 The schema-only checked reservation includes 256 MiB for one active schema
 worker and retains its 2 GiB memory-budget default. Runtime full-boot
-verification needs a 1 GiB helper reservation. Schema and full-boot helpers
-share **one** process-wide slot, so runtime mode replaces that 256 MiB component
-with 1 GiB: it adds exactly 768 MiB (805306368 bytes), once, to the existing
+verification needs a 1 GiB helper reservation. Schema, full-boot and external
+GPU helpers share **one** actual process-wide `teeport_helper::HelperSlot`, so
+runtime mode replaces that 256 MiB component with 1 GiB: it adds exactly
+768 MiB (805306368 bytes), once, to the existing
 checked reservation. It does not hide helper memory outside the service budget
 or multiply concurrent helpers behind a single charged slot.
 
@@ -499,14 +501,50 @@ MemoryHigh < MemoryMax
 Default runtime-enabled budgets and `MemoryMax` are at least 3 GiB
 (3221225472 bytes); lower budgets require independently reduced limits that
 actually satisfy the runtime equation, not omitted verifier charges.
-Headroom remains explicit, normally 512 MiB. The helper and its descendants
-remain within the unit's memory accounting. Acquire the shared slot and charge
-before spawning either worker. On cancellation, timeout, error and shutdown,
-retain ownership until the child/descendants are terminated and reaped and
-bounded scratch/buffers are released. Merely dropping a future or signaling
-the process is not completed cleanup; another request must not reuse the slot
-early. Candidate VM/resource tests must demonstrate the equation and actual
-slot/cgroup ownership, not just configuration arithmetic.
+Headroom remains explicit, normally 512 MiB. Aggregate `teeport.slice` accounting
+must charge the daemon **and** externally managed worker units/descendants;
+the daemon unit's `MemoryMax` does not automatically include those workers.
+Apply the checked aggregate budget to the slice as well as the appropriate
+per-unit limits. Worker units require `PartOf=teeport.service` and bounded
+control-group stop/kill cleanup as restart/shutdown backstops. A daemon restart
+must not make quarantined capacity reusable while old workers remain alive.
+
+Runner owns the slot for schema/CPU calls; `SocketClient` owns the same slot for
+GPU exchanges. Enrolled appraisal must not acquire a second guard. Reserve
+before launch/exchange, not after evidence has reached a worker. Pre-launch
+failures release the reservation. Once a GPU exchange starts, release only
+after the trusted supervisor's exact cleanup confirmation **and EOF**, including
+for an error or cancellation. Quarantine only uncertain cleanup, retaining the
+reservation until process restart; a confirmed failure is not uncertainty.
+
+The socket supervisor wrapper is a big-endian u32 payload length, that payload,
+the exact eight-byte trailer `54 50 43 4c 00 00 00 01` (`TPCL` plus version 1),
+then EOF. Zero payload with that exact trailer and EOF confirms cleanup after
+failure/cancellation, never successful findings. Parse the trailer at the exact
+frame boundary, not by searching payload or discarded bytes. EOF alone, reset,
+missing/truncated confirmation or surplus bytes cannot establish cleanup.
+The trusted wrapper may emit confirmation only after launcher/tree cleanup.
+For socket-backed Runner calls the C client must strip this wrapper and restore
+Runner's original nonempty u32-length-prefixed reply protocol; no helper JSON
+schema changes. Inability to confirm cleanup must propagate reserved exit 125.
+
+Runner likewise quarantines on trusted-launcher exit 125, signal termination or
+unobserved cleanup. Other normal launcher statuses permit release only under
+the trusted launcher contract: it returns normal worker status after reaping
+the whole tree through `ECHILD`. A nonzero status still rejects the reply.
+On cancellation/error Runner gives the supervisor one second to clean up
+before forced direct-child kill/reap; expiry leaves cleanup uncertain and
+capacity quarantined. The cgroup backstop handles eventual tree termination,
+not an absolute userspace cleanup-latency guarantee. Dropping a future,
+signaling a process or reaping only its direct child is not whole-tree proof.
+
+The Rust resource contract is implemented by `10cff8b` and `5326316`. Matching
+C supervisor/client packaging and final Nix/VM qualification remain pending.
+Historical containment/socket VM results do not qualify this cleanup marker
+end to end. Candidate VM/resource tests must demonstrate the equation, actual
+slot/slice ownership, confirmation framing and restart cleanup, not just
+configuration arithmetic.
+
 Expose no global or OpenCode-user configuration mutation.
 
 Credential-free bootstrap NixOS example:

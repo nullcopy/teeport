@@ -23,6 +23,7 @@ pub(crate) struct Production {
     execution: Option<Arc<teeport_policy::VerifierExecution>>,
     collateral: Option<Vec<u8>>,
     local_gpu: std::collections::HashMap<String, Arc<LocalGpuVerifier>>,
+    verification: teeport_policy::VerificationLimits,
 }
 impl Production {
     pub fn new(config: &Config) -> Result<Self, Failure> {
@@ -34,6 +35,12 @@ impl Production {
         )
         .map_err(|_| Failure::Policy)?;
         crate::config::validate_routes(config, installed.policy())?;
+        let verification = installed
+            .policy()
+            .verification_limits(&config.limits)
+            .map_err(|_| Failure::Config)?;
+        let transport = Transport::with_verification_limits(verification.clone())
+            .map_err(|_| Failure::Config)?;
         for r in &config.routes {
             installed
                 .route_plan(r.policy_route.as_str())
@@ -89,14 +96,15 @@ impl Production {
             local_gpu,
             installed: Arc::new(Mutex::new(installed)),
             execution,
-            transport: Transport::new(config.limits.clone()).map_err(|_| Failure::Config)?,
+            transport,
             boot,
             collateral: config
                 .runtime
                 .as_ref()
                 .and_then(|r| r.intel_collateral.as_ref())
-                .map(|a| crate::config::public(a, 8 * 1024 * 1024))
+                .map(|a| crate::config::public(a, verification.limits().collateral_bytes as usize))
                 .transpose()?,
+            verification,
         })
     }
 
@@ -116,6 +124,17 @@ impl Production {
         ),
         Error,
     > {
+        // One immutable deadline covers challenge setup, fetch, parsing and all
+        // native verification. No phase or helper starts a fresh allowance.
+        let verification_deadline = tokio::time::Instant::now()
+            .checked_add(self.verification.total_timeout())
+            .ok_or(Error::VerificationUnavailable)?
+            .min(
+                permit
+                    .phase_deadline(teeport_runtime::Phase::Verification)
+                    .map_err(runtime_error)?,
+            )
+            .min(permit.deadline());
         let (mut challenge, plan, roots) = {
             let mut installed = self.installed.lock().map_err(|_| Error::InternalError)?;
             let challenge = installed
@@ -130,9 +149,6 @@ impl Production {
                 .to_vec();
             (challenge, plan, roots)
         };
-        let verification_deadline = permit
-            .phase_deadline(teeport_runtime::Phase::Verification)
-            .map_err(runtime_error)?;
         let credential = credential.with_venice_credential(|bytes| {
             std::str::from_utf8(bytes)
                 .map_err(|_| Error::InvalidCredential)
@@ -140,8 +156,9 @@ impl Production {
         })?;
         let context = self
             .transport
-            .start_admission(&mut challenge, credential)
+            .start_admission_until(&mut challenge, credential, verification_deadline)
             .map_err(|_| Error::VerificationUnavailable)?;
+        let verification_deadline = verification_deadline.min(context.deadline());
         let roots = tls_roots(&roots)?;
         let origin = Origin::<Venice>::from_admin(&plan.origin, &roots)
             .map_err(|_| Error::AdmissionDenied)?;
@@ -153,10 +170,7 @@ impl Production {
         let model = Segment::new(&plan.model).map_err(|_| Error::AdmissionDenied)?;
         let bytes = tokio::time::timeout_at(
             verification_deadline,
-            permit.run_phase(
-                teeport_runtime::Phase::Verification,
-                self.transport.venice(&context, &endpoint, &model),
-            ),
+            permit.run(self.transport.venice(&context, &endpoint, &model)),
         )
         .await
         .map_err(|_| Error::VerificationUnavailable)?
@@ -170,64 +184,75 @@ impl Production {
             .clone()
             .ok_or(Error::VerificationUnavailable)?;
         let nonce = challenge.nonce();
+        if tokio::time::Instant::now() >= verification_deadline {
+            return Err(Error::VerificationUnavailable);
+        }
         let local_gpu = self.local_gpu.get(route_id).cloned();
         let fallback_collateral = self.collateral.clone();
+        let verification = self.verification.clone();
         let credential_context = *context.identity();
         let (permit, admitted) = tokio::time::timeout_at(
             verification_deadline,
             permit.blocking(move |permit, cancelled| {
-                if cancelled.load(std::sync::atomic::Ordering::Acquire) {
-                    return Err(Error::AdmissionDenied);
-                }
-                let evidence =
-                    Evidence::parse(&bytes, &plan, &nonce.0, fallback_collateral.as_deref())?;
+                let work = VerificationWork {
+                    deadline: verification_deadline.into_std(),
+                    cancelled,
+                };
+                let evidence = work.run(|| {
+                    check_evidence_sizes(&bytes, fallback_collateral.as_deref(), &verification)?;
+                    Evidence::parse(&bytes, &plan, &nonce.0, fallback_collateral.as_deref())
+                })?;
                 let sample = sample_clock().map_err(|_| Error::AdmissionDenied)?;
                 let health = sample.assess(None).map_err(|_| Error::AdmissionDenied)?;
                 let lower = health.earliest_utc().as_secs();
                 let upper = ceil(health.latest_utc())?;
                 let collateral = evidence.collateral;
-                let cpu = OfflineCpuVerifier::from_acquired(collateral.clone())
-                    .map_err(|_| Error::AdmissionDenied)?
-                    .verify_framed(&evidence.quote, plan.quote_framing, lower, upper)
-                    .map_err(|_| Error::AdmissionDenied)?;
-                if cancelled.load(std::sync::atomic::Ordering::Acquire) {
-                    return Err(Error::AdmissionDenied);
-                }
-                let measurements = boot
-                    .verify(
+                let verifier = work.run(|| {
+                    OfflineCpuVerifier::from_acquired(collateral.clone())
+                        .map_err(|_| Error::AdmissionDenied)
+                })?;
+                let cpu = work.run(|| {
+                    verifier
+                        .verify_framed(&evidence.quote, plan.quote_framing, lower, upper)
+                        .map_err(|_| Error::AdmissionDenied)
+                })?;
+                let measurements = work.run(|| {
+                    boot.verify(
                         &cpu,
                         &collateral,
                         evidence.event_log.as_bytes(),
                         &evidence.vm_config,
                         cancelled,
                     )
-                    .map_err(|_| Error::AdmissionDenied)?;
-                let gpu = GpuAppraisal {
-                    plan: &plan,
-                    local: local_gpu.as_deref(),
-                    nonce,
-                    cancelled,
-                }
-                .verify(evidence.gpu)
-                .map_err(|_| Error::AdmissionDenied)?;
-                if cancelled.load(std::sync::atomic::Ordering::Acquire) {
-                    return Err(Error::AdmissionDenied);
-                }
-                installed
-                    .lock()
-                    .map_err(|_| Error::InternalError)?
-                    .admit(
-                        challenge,
-                        permit,
-                        teeport_policy::AdmissionEvidence {
-                            key: evidence.key,
-                            cpu: &cpu,
-                            boot: &measurements,
-                            gpu: &gpu,
-                            execution: &execution,
-                        },
-                    )
                     .map_err(|_| Error::AdmissionDenied)
+                })?;
+                let gpu = work.run(|| {
+                    GpuAppraisal {
+                        plan: &plan,
+                        local: local_gpu.as_deref(),
+                        nonce,
+                        cancelled,
+                    }
+                    .verify(evidence.gpu)
+                    .map_err(|_| Error::AdmissionDenied)
+                })?;
+                work.run(|| {
+                    let mut installed = installed.lock().map_err(|_| Error::InternalError)?;
+                    work.check()?;
+                    installed
+                        .admit(
+                            challenge,
+                            permit,
+                            teeport_policy::AdmissionEvidence {
+                                key: evidence.key,
+                                cpu: &cpu,
+                                boot: &measurements,
+                                gpu: &gpu,
+                                execution: &execution,
+                            },
+                        )
+                        .map_err(|_| Error::AdmissionDenied)
+                })
             }),
         )
         .await
@@ -269,6 +294,44 @@ impl Production {
         let completion = completion?;
         Ok((permit, completion, lease, credential_context))
     }
+}
+
+struct VerificationWork<'a> {
+    deadline: std::time::Instant,
+    cancelled: &'a std::sync::atomic::AtomicBool,
+}
+impl VerificationWork<'_> {
+    fn check(&self) -> Result<(), Error> {
+        if std::time::Instant::now() >= self.deadline {
+            self.cancelled
+                .store(true, std::sync::atomic::Ordering::Release);
+        }
+        if self.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(Error::VerificationUnavailable);
+        }
+        Ok(())
+    }
+    /// Native calls are synchronous. Their owner remains held until they return;
+    /// an expired call's result cannot start another stage or authorize inference.
+    fn run<T>(&self, operation: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
+        self.check()?;
+        let result = operation();
+        self.check()?;
+        result
+    }
+}
+
+fn check_evidence_sizes(
+    evidence: &[u8],
+    collateral: Option<&[u8]>,
+    limits: &teeport_policy::VerificationLimits,
+) -> Result<(), Error> {
+    if evidence.len() as u64 > limits.limits().evidence_bytes
+        || collateral.is_some_and(|c| c.len() as u64 > limits.limits().collateral_bytes)
+    {
+        return Err(Error::VerificationUnavailable);
+    }
+    Ok(())
 }
 
 pub(crate) fn runtime_error(e: teeport_runtime::Error) -> Error {
@@ -513,6 +576,66 @@ impl Evidence {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    #[test]
+    fn approved_evidence_and_provisioned_collateral_caps_gate_parsing() {
+        let policy = teeport_policy::Policy::parse(include_bytes!(
+            "../../teeport-policy/fixtures/resource-policy.json"
+        ))
+        .unwrap();
+        let limits = policy
+            .verification_limits(&teeport_foundation::limits::Limits::default())
+            .unwrap();
+        let parsed = AtomicUsize::new(0);
+        for (evidence, collateral, accepted) in [(32, 16, true), (33, 16, false), (32, 17, false)] {
+            let result =
+                check_evidence_sizes(&vec![0; evidence], Some(&vec![0; collateral]), &limits).map(
+                    |_| {
+                        parsed.fetch_add(1, Ordering::SeqCst);
+                    },
+                );
+            assert_eq!(result.is_ok(), accepted);
+        }
+        assert_eq!(parsed.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn expired_native_verification_result_cannot_start_more_work_or_admission() {
+        let cancelled = AtomicBool::new(false);
+        let stages = AtomicUsize::new(0);
+        let work = VerificationWork {
+            deadline: std::time::Instant::now() + Duration::from_millis(20),
+            cancelled: &cancelled,
+        };
+        let result = work.run(|| {
+            stages.fetch_add(1, Ordering::SeqCst);
+            // Model a synchronous native call that returns after the deadline.
+            std::thread::sleep(Duration::from_millis(25));
+            Ok(())
+        });
+        assert_eq!(result, Err(Error::VerificationUnavailable));
+        assert!(cancelled.load(Ordering::Acquire));
+        assert!(work
+            .run(|| {
+                stages.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })
+            .is_err());
+        assert_eq!(stages.load(Ordering::SeqCst), 1);
+        let already_expired = VerificationWork {
+            deadline: std::time::Instant::now(),
+            cancelled: &cancelled,
+        };
+        assert!(already_expired
+            .run(|| {
+                stages.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })
+            .is_err());
+        assert_eq!(stages.load(Ordering::SeqCst), 1);
+    }
+
     fn plan() -> RoutePlan {
         RoutePlan {
             id: "route".into(),

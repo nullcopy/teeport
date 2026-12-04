@@ -26,6 +26,8 @@ pub mod floor;
 #[cfg(test)]
 mod lifecycle;
 mod profiles;
+mod resources;
+pub use resources::VerificationLimits;
 mod schema;
 mod timestamp;
 pub mod timing;
