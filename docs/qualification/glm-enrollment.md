@@ -89,10 +89,51 @@ scope. Independent review of that implication, a reviewed complete protocol
 version and authentic matching fixtures remain required; current appraisal v2
 cannot complete merely by supplying a mapping approval.
 The separate revocation record still authenticates only six of ten required
-pairs, with four missing independent delegated-responder coverage.
+pairs; the four remaining pair proofs share one missing responder-status proof,
+as detailed below.
 Independent workload/custody approval remains mandatory. This recheck supplies
 no new collateral-API acquisition, inference, fresh attestation, complete GPU
 state, usable route or deployment claim.
+
+### Bounded revocation request
+
+The offline independent input audit identifies missing pair indices **0, 3, 4,
+5**, issued by **NVIDIA GB110 Provisioner ICA00000**, with target serials:
+
+- `41C6952E8ECBEC7EF8`
+- `418E8DCACA0CCA8C55`
+- `417AC54019ADFF9AB4`
+- `417A32B0CE88A709F0`
+
+They share **one** blocking responder, **NVIDIA OCSP Responder L3 GB110
+ICA00000**, serial `7AF86ACEB0675DDDEA3EABF6FD1177EA`. The retained issuer
+certificate verifies all four targets and that responder; the audited AKI-to-SKI
+link is `737A9DEE56CF959E4FECB87167D854BD180D9474`. The responder certificate
+is **not self-signed**. Its critical EKU contains OCSPSigning and the OCSPNoCheck
+OID, but the separate RFC `nocheck` extension is absent. An EKU entry cannot
+substitute for that extension; this observation does not establish tampering
+or a vendor defect.
+
+The original target GOOD responses have valid signatures and matching nonces.
+Offline regeneration confirms correct SHA-384 CertIDs and the
+`http://ocsp.ndis.nvidia.com` / `https://ocsp.ndis.nvidia.com` endpoint identity.
+The correct responder/issuer query at pair index 10 returned UNKNOWN signed
+by that **same responder**: circular status evidence, not independent coverage
+and not a self-signed responder certificate. The responder has neither AIA nor
+CRL distribution points; the targets have no CRL distribution points.
+
+Request **one** authentic, applicable **complete CRL signed by NVIDIA GB110
+Provisioner ICA00000 covering its issued responder certificate**, or an
+independently covered, noncircular **GOOD OCSP proof for that responder**.
+Require the appropriate issuance scope and signed validity for the appraisal/
+lease. Cached `l2-gb100.crl` covers the Provisioner's own parent-issued status,
+not certificates the Provisioner issued. Guessed L3 URLs returned 403; the audit
+found no justified corrected network route. This is a bounded provider/NVIDIA
+collateral request, not authorization for another fetch. Historical missing
+store-object checks are a separate packaging question, not revocation proof.
+Six pair proofs remain established and four share this unresolved proof;
+semantic, complete-protocol and independent workload/custody approval gates
+are unchanged. No qualification result is regraded.
 
 ## Finite source/build inventory
 
