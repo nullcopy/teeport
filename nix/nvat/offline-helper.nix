@@ -1,4 +1,4 @@
-{ pkgs, native, config ? null }:
+{ pkgs, native, config ? null, vbiosXml ? null }:
 let
   archives = import ./sources.nix { inherit pkgs; };
   deps = import ./native-deps.nix { inherit pkgs archives; };
@@ -20,6 +20,9 @@ let
         "historical-nras.json": source / "sample_attestation_data/hopperClaimsv3_detached_eat.json",
         "unrelated-negative.pem": source / "x509_verified_path/unrelated.pem",
     }
+    ${pkgs.lib.optionalString (vbiosXml != null) ''
+    paths["vbios.xml"] = pathlib.Path("${vbiosXml}")
+    ''}
     records = {}
     for name, path in paths.items():
         body = path.read_bytes()
@@ -54,6 +57,15 @@ let
             },
         }],
     }
+    ${pkgs.lib.optionalString (vbiosXml != null) ''
+    config["rims"].append({
+        "id": "NV_GPU_VBIOS_G520_0200_885_9600A50001",
+        "artifact": {
+            "path": str(out / "vbios.xml"),
+            "sha256": records["vbios.xml"]["sha256"],
+        },
+    })
+    ''}
     (out / "config.json").write_text(json.dumps(config, separators=(",", ":")) + "\n")
     PY
   '';
@@ -97,7 +109,8 @@ pkgs.stdenv.mkDerivation {
       "-DHELPER_CONFIG_SHA256=$(sha256sum ${helperConfig} | cut -d' ' -f1)"
       "-DBUILD_POLICY_TESTS=ON"
       "-DPOLICY_TEST_SOURCE=${../../tests/nvat/offline-policy-tests.cpp}"
-      "-DPOLICY_FIXTURE_DIRECTORY=${assets}"
+       "-DPOLICY_FIXTURE_DIRECTORY=${assets}"
+       "-DPOLICY_EXPECT_VBIOS=${if vbiosXml == null then "OFF" else "ON"}"
     )
   '';
   doCheck = true;

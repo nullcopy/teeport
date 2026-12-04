@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include "nv_attestation/nv_ocsp.h"
 
@@ -50,7 +51,8 @@ public:
         int64_t acquired_lower = 0, acquired_upper = 0;
     };
     static std::shared_ptr<Cache> for_tests(const Operation& operation,
-        const std::vector<TestPair>& pairs, const std::vector<std::string>& test_roots);
+        const std::vector<TestPair>& pairs, const std::vector<std::string>& test_roots,
+        const std::vector<std::pair<std::string, std::string>>& issuer_crls = {});
 #endif
 
 private:

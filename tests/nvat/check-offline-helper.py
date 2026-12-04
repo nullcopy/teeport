@@ -45,7 +45,9 @@ def main():
         length, = struct.unpack(">I", result.stdout[:4])
         assert length <= 1024 * 1024 and len(result.stdout) == 4 + length, "reply_framing"
         response = json.loads(result.stdout[4:])
-        assert response["schema"] == "teeport.nvidia.findings.v1", "reply_schema"
+        appraisal = value and value.get("schema") == "teeport.nvidia.appraisal-request.v2"
+        expected_schema = "teeport.nvidia.appraisal.v2" if appraisal else "teeport.nvidia.findings.v1"
+        assert response["schema"] == expected_schema, "reply_schema"
         context = dict(value)
         del context["evidence"]
         context["request_sha256"] = hashlib.sha256(body).hexdigest()
@@ -80,6 +82,31 @@ def main():
     assert response["report_chain_validity"]["not_after"] > good["time"]["lease_end"]
     for name in ("revocation", "rim", "cc_on", "devtools_disabled"):
         assert response["checks"][name] == "unknown", "missing_check_fabricated"
+
+    v2 = request()
+    v2["schema"] = "teeport.nvidia.appraisal-request.v2"
+    appraisal = invoke(v2)
+    assert len(appraisal["devices"]) == 1, "appraisal_device_set"
+    device = appraisal["devices"][0]
+    assert device["identity"] == metadata["fixture_device_serial"], "appraisal_identity"
+    for name in ("signature", "chain", "nonce", "device_set"):
+        assert device["checks"][name] == "pass", "appraisal_report_authentication"
+    assert device["code"] == "rim_missing" and device["validity"] is None, "missing_rim_promoted"
+    assert set(device["missing_predicates"]) == {
+        "revocation", "rim", "secure_boot", "debug_disabled", "cc_on", "devtools_disabled", "time"
+    }, "appraisal_missing_predicates"
+    assert [r["id"] for r in device["references"]] == [
+        "NV_GPU_DRIVER_GH100_590.12", "NV_GPU_VBIOS_G520_0200_885_9600A50001"
+    ], "appraisal_rim_ids_not_parser_derived"
+    # A missing JSON envelope nonce does not replace the signed nonce check.
+    omitted = json.loads(historical)
+    del omitted[0]["nonce"]
+    without_echo = request(json.dumps(omitted, separators=(",", ":")))
+    without_echo["schema"] = "teeport.nvidia.appraisal-request.v2"
+    assert invoke(without_echo)["devices"][0]["checks"]["nonce"] == "pass", "signed_nonce_not_checked"
+    without_echo["nonce"] = "f" * 64
+    denied = invoke(without_echo)["devices"][0]
+    assert denied["code"] == "nonce_mismatch" and denied["checks"]["nonce"] == "unknown", "nonce_echo_bypass"
 
     raw = json.loads(historical)
     damaged = copy.deepcopy(raw)
