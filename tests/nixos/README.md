@@ -12,7 +12,7 @@ the heavyweight interactive shell is not needed to run the checks.
 | Check | Exercised boundary |
 | --- | --- |
 | `deployment-package` | Production CLI, fixture exclusion, unchanged stock-provider example, installed contracts, original license and exact-lock upstream-notice receipt |
-| `deployment-module` | Closed options, exact public policy digest/TOML, Rust/Nix limit parity, reservation overflow, 2/3 GiB runtime memory boundaries, reduced-limit acceptance |
+| `deployment-module` | Closed options, exact public policy digest/TOML, retained runtime-artifact closure, Rust/Nix limit parity, reservation overflow, 2/3 GiB runtime memory boundaries, reduced-limit acceptance, GPU socket pins and 10-second wall limit |
 | `worker-ipc` | Native bounded frames, worker-exit/EOF barrier, failed-exit/trailing/oversized reply suppression, fixed worker selection, stderr suppression, cancellation cleanup |
 | `worker-manifest` | All five immutable invocation digests and manifest changes on configuration substitution |
 | `gpu-worker-manifest` | Five exact GPU enrollment/invocation/subpolicy pins, closed runtime records, duplicate and socket-path rejection |
