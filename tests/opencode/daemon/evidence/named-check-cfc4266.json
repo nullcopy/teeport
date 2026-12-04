@@ -1,0 +1,82 @@
+{
+  "teeport_revision": "cfc42667d23eda6c247b502b0c13699fd78ffad6",
+  "rust_last_change": "ace6b0ab7c8dbfbc78b77dd2a66f41e2a84e6395",
+  "build_command": "nix build --offline --no-update-lock-file .#checks.x86_64-linux.opencode-daemon --keep-failed --no-link --print-build-logs --print-out-paths -j 1",
+  "named_flake_export": "checks.x86_64-linux.opencode-daemon",
+  "execution": "fresh-vm-not-cache-hit",
+  "build_exit": 1,
+  "status": "failed",
+  "classification": "invalid-protected-client-failure-cause-unclassified",
+  "build_log": "/tmp/opencode/stock-daemon-named-cfc4266.log",
+  "build_log_sha256": "c0392bbf073f574a02466569a64dd4a3ba12b65dcc8595db818520c2a4e8db05",
+  "driver": "/nix/store/ydqy37l0kk2q3vhpphmrkg3qnw42zq93-nixos-test-driver-teeport-opencode-daemon/bin/nixos-test-driver",
+  "derivation": "/nix/store/pk6kqw3d185836ykra1r86a82x70xy3p-vm-test-run-teeport-opencode-daemon.drv",
+  "failed_output": "/nix/store/d111hyax535m5ccpxh6gq9pmmhmng4hh-vm-test-run-teeport-opencode-daemon",
+  "retained_build_directory": "/nix/var/nix/builds/nix-3327969-3930723908/build",
+  "capture_access": "inner-directory-mode-0700-owned-by-nixbld10",
+  "capture_hashes": null,
+  "capture_hashes_unavailable_reason": "host-user-cannot-read-failed-build-private-capture",
+  "upstream_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "upstream_runtime_nar": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "fixture_executable": "/nix/store/v2klvb2yh23yw3r3gmn8q02spznhy2n9-teeport-socket-fixture-tests-0.1.0/bin/teeport-socket-fixture-tests",
+  "fixture_executable_sha256": "68ec2b38f3c6b3897bc7eb304f5be3a42ad75016ccfb8da2eb07d4b40a82aa4f",
+  "fixture_nar": "sha256-low5qT4hL8w8xe5gPEqtsx5A7E6p3+9vwMTaYmIicY0=",
+  "workers": "/nix/store/sfbyv4clviycxj6b1vcng8q31w2kjg1p-teeport-schema-resource-workers-0.1.0",
+  "workers_nar": "sha256-g6xLBBntXJlucVEbzFeuCjn4jeaH8Oj8CnZqevPHUwQ=",
+  "comparison_to_expression_pass": {
+    "ledger": "passing-vm.json",
+    "same_stock_sdk": true,
+    "same_fixture_source_bytes": true,
+    "same_sse_encoder_source_bytes": true,
+    "same_harness_bytes": true,
+    "same_worker_nar": true,
+    "same_fixture_executable_bytes": false,
+    "original_expression_result_reclassified": false
+  },
+  "source_sha256": {
+    "crates/teeport/src/socket_fixture.rs": "9db20fe2a019339a0689e94a5fd5e74274f2a60ab8ee2335f8673f0537046d71",
+    "crates/teeport-api/src/encode.rs": "65302f121d1e1c2af6fafca8cbe8c25f285140a661d61b612d38eea7adf9595c",
+    "crates/teeport-foundation/src/policy.rs": "7ef8bf3a2fb36eed0f0f40735af546e90049803a6d5c8251f1669941f40ba2c2",
+    "crates/teeport-policy/src/admission.rs": "832aff7b5fa93f83c3e657cc7c71245e8e1c4d5e19a64ac4c5f621477f95eaa7",
+    "crates/teeport/src/config.rs": "6d93ef2665fc71dd0a219066108ff7a68f352b13eea1f1b2ee195ddbaf6b4c4f"
+  },
+  "qualification": "actual-sdk-daemon-encrypted-http-runtime-plumbing",
+  "synthetic_admission": true,
+  "authentic_attestation": false,
+  "live_model_executed": false,
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 49209},
+  "budgets_seconds": {"source": 120, "scenario": 180, "independent_oracle": 10, "aggregate": 920},
+  "service_main_pid": 0,
+  "service_result": "exit-code",
+  "guest_clock_reset": true,
+  "scenarios": [
+    {
+      "scenario": "happy", "execution_exit": 0, "execution_timed_out": false, "execution_ms": 159350,
+      "oracle_exit": 0, "oracle_timed_out": false, "oracle_ms": 785, "tests": 6, "failed_methods": [],
+      "encrypted_inference_posts": 10, "evidence_gets": 10, "released": 10,
+      "completed_tool_rounds": 6, "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+      "counter_source": "passing-exact-independent-oracle"
+    },
+    {
+      "scenario": "plaintext", "execution_exit": 0, "execution_timed_out": false, "execution_ms": 120322,
+      "oracle_exit": 0, "oracle_timed_out": false, "oracle_ms": 404, "tests": 2, "failed_methods": [],
+      "encrypted_inference_posts": 1, "evidence_gets": 1, "released": 0,
+      "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+      "counter_source": "passing-exact-independent-oracle"
+    },
+    {
+      "scenario": "malformed-cipher", "execution_exit": 0, "execution_timed_out": false, "execution_ms": 65459,
+      "oracle_exit": 0, "oracle_timed_out": false, "oracle_ms": 327, "tests": 2, "failed_methods": [],
+      "encrypted_inference_posts": 1, "evidence_gets": 1, "released": 0,
+      "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+      "counter_source": "passing-exact-independent-oracle"
+    },
+    {
+      "scenario": "invalid-protected", "execution_exit": 1, "execution_timed_out": false, "execution_ms": 99994,
+      "oracle_exit": 1, "oracle_timed_out": false, "oracle_ms": 690, "tests": 2,
+      "failed_methods": ["test_actual_fixture_counters_and_no_daemon_inference_retry", "test_hostile_output_releases_nothing"],
+      "encrypted_inference_posts": null, "evidence_gets": null, "released": null,
+      "counter_source": "unavailable-private-capture"
+    }
+  ]
+}
