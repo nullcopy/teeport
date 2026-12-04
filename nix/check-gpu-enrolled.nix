@@ -111,22 +111,8 @@ let
         ];
       }
       ''
-        python3 - "$out" <<'PY'
-        import base64, json, subprocess, sys
-        from datetime import datetime, timezone
-        from pathlib import Path
-        reports = json.loads(Path("${baselineHelper.assets}/historical.json").read_text())
-        lower, upper = 0, 2**63-1
-        for report in reports:
-            cert = base64.b64decode(report["certificate"], validate=True)
-            dates = subprocess.check_output(
-                ["openssl","x509","-noout","-dates"], input=cert, stderr=subprocess.DEVNULL
-            ).decode().splitlines()
-            parse = lambda value: int(datetime.strptime(value.split("=",1)[1], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc).timestamp())
-            lower, upper = max(lower, parse(dates[0])), min(upper, parse(dates[1]))
-        assert upper - lower > 600
-        Path(sys.argv[1]).write_text(str((lower+upper)//2))
-        PY
+        python3 ${../tests/nixos/gpu_fixture_clock.py} \
+          ${baselineHelper.assets}/historical.json "$out"
       '';
   environment = {
     TEEPORT_TEST_GPU_PACKAGE = toString gpuPackage;
