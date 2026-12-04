@@ -24,6 +24,7 @@ let
       bios = "bios";
       kernel = "kernel";
       initrd = "initrd";
+      cmdline = "console=ttyS0";
       version = "synthetic-startup-only";
       is_dev = false;
     };
