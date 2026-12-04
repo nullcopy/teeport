@@ -57,24 +57,42 @@ sets `secboot:true` and `dbgstat:"disabled"` exactly when the measurements match
 both are null on mismatch. The
 [claims serializer](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/claims.cpp#L204-L208)
 exports those verifier-derived results, not an explicit signed DevTools field.
-The retained source/RIMs do not establish their equivalence to DevTools-off or
-CC-On. Thus partial signed-mode and official debug-state candidates exist, but
-do not satisfy the required approved states. NVML
+The pinned source alone does not establish the complete version-scoped
+implication required below. NVML
 [`ccFeature`/`multiGpuMode` queries](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/nvml_client.cpp#L251-L273)
 and the [CC-or-PPCIe collection gate](https://github.com/NVIDIA/attestation-sdk/blob/14ac893d93b2a9e233bbade7971d51750ffeadd8/nv-attestation-sdk-cpp/src/gpu/nvml_client.cpp#L435-L451)
 are unsigned local queries, not authenticated report state.
 
-The specific missing input is a NVIDIA-authoritative attestation profile or
-semantic reference scoped to **GB110 / 595.91.07 / 97.10.64.00.0C / legacy opaque
-v1**: identify which signature-covered fields or complete production-RIM
-constraints establish **each** of CC-On and DevTools-off, and whether the allowed
-measurements exclude DevTools-on and CC-off configurations. Independent review,
-a reviewed protocol version and authentic matching fixtures remain required;
-current appraisal v2 cannot complete merely by supplying a mapping approval.
+NVIDIA authority references supply a **documented conditional mapping
+candidate**, not an absence of official semantics:
+
+| NVIDIA reference and version/date | Established scope and limit |
+| --- | --- |
+| [Secure AI compatibility matrix v0.08](https://www.nvidia.com/content/dam/en-zz/Solutions/data-center/solutions/confidential-computing/compatibility-matrix/secure-ai-compatibility-matrix-v0.08.js), last modified 17 August 2026 | Lists the exact `595.91.07` / `97.10.64.00.0C` combination for HGX B300 / PG540 SKU216 as released with SPT/MPT support. Compatibility is not evidence of the captured deployment's state. |
+| [R595 TRD1 release notes, RN-12817-001_v02](https://docs.nvidia.com/595trd1-trusted-computing-solutions-release-notes.pdf), April 2026 | Feature table identifies SPT as confidential computing; page 9 states that a GPU booted in DevTools mode is clearly identified and attestation fails. The baseline is `595.58.03` with older local-verifier numbering, not exact proof for the retained SDK pin or `595.91.07` patch. |
+| [GPU Claims guide, v3/v4](https://docs.nvidia.com/attestation/advanced-documentation/latest/claims-guide/gpu_claims.html), updated 6 October 2026 | Defines `dbgstat:"disabled"` as GPU debug facilities disabled; V4 applies to C++ SDK ≥2.0.0. This gives the verifier-derived claim documented meaning, not an explicit signed DevTools field or the complete RIM implication. |
+| [C++ SDK 2.1.0 command reference](https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/2.1.0/sdk-cli/command-reference.html), updated 20 November 2026 | Example policy requires `secboot` and disabled `dbgstat`. An example policy does not establish every accepted measurement alternative's production-state exclusions. |
+| [Corelib introduction](https://docs.nvidia.com/attestation/corelib/latest/introduction.html), updated 6 October 2026 | Explicitly permits Blackwell SPDM evidence collection outside CC mode. Report availability or a valid signature alone therefore does not prove CC-On. |
+
+Together with signed opaque field 36 = 1 (SPT) and the SDK's
+measurement-derived `dbgstat`, these references support a conditional candidate;
+they do not approve SPT alone or transfer Hopper state assumptions to Blackwell.
+The dated/versioned scopes matter; `latest` documentation URLs are mutable and
+do not replace the pinned implementation or independent review.
+
+The precise missing implication is scoped to **GB110 / 595.91.07 /
+97.10.64.00.0C / legacy opaque v1**: matching **all approved production-RIM
+constraints**, together with signed SPT, must necessarily exclude **both CC-off
+and DevTools-on**, including **every accepted measurement alternative**.
+No located reference yet establishes that complete implication for this exact
+scope. Independent review of that implication, a reviewed complete protocol
+version and authentic matching fixtures remain required; current appraisal v2
+cannot complete merely by supplying a mapping approval.
 The separate revocation record still authenticates only six of ten required
 pairs, with four missing independent delegated-responder coverage.
 Independent workload/custody approval remains mandatory. This recheck supplies
-no fresh attestation, complete GPU state, usable route or deployment claim.
+no new collateral-API acquisition, inference, fresh attestation, complete GPU
+state, usable route or deployment claim.
 
 ## Finite source/build inventory
 
