@@ -1,0 +1,29 @@
+{
+  "qualification": "source-and-unit-exception-safe-harness-cleanup",
+  "diagnostic_baseline_revision": "f97d011",
+  "new_vm_executed": false,
+  "actual_runtime_modified": false,
+  "historical_timeout_cause_established": false,
+  "historical_results_reclassified": false,
+  "fix": "SDK close runs in finally even when final persistence or a preceding checkpoint throws",
+  "failure_semantics": {
+    "persist_failure_close_success": "original-persist-error-rejects",
+    "close_failure": "close-error-rejects",
+    "both_fail": "close-error-rejects-both-fixed-failure-records-retained",
+    "diagnostic_writer_failure": "best-effort-metadata-does-not-skip-close-or-suppress-resource-failure",
+    "checkpoint_callback_failure": "nested-finally-still-attempts-owned-close",
+    "success": "persist-and-close-each-once"
+  },
+  "scope": "independent-final-persist-exception-cleanup-gap-not-the-established-c20e069-cause",
+  "validation": {
+    "bun": {"tests": 38, "failed": 0, "expectations": 167, "files": 10},
+    "mocked_process_metadata": {"tests": 2, "failed_methods": []},
+    "independent_oracle_regressions": {"tests": 7, "failed_methods": []}
+  },
+  "unchanged": [
+    "stock SDK and fixture",
+    "model-operation and retry counts",
+    "natural process exit and independent termination oracle",
+    "source120/sdk-process160/scenario180/wait30/catalog10/oracle10 ceilings"
+  ]
+}

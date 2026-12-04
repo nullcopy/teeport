@@ -32,15 +32,58 @@ test("close errors reject and preserve a fixed close-stage failure without raw d
   expect(JSON.stringify(diagnostic.snapshot())).not.toContain("PRIVATE")
 })
 
-test("final-persist errors preserve the existing cleanup ordering and identify its limitation", async () => {
+test("final-persist errors still close exactly once and propagate the original failure", async () => {
   const diagnostic = lifecycleDiagnostic("unused", () => {})
   let closed = 0
   const error = Error("PRIVATE_PERSIST_ERROR")
   await expect(finalizeSdk({ close: async () => { closed++ } }, () => { throw error }, diagnostic)).rejects.toBe(error)
-  expect(closed).toBe(0)
+  expect(closed).toBe(1)
   expect(diagnostic.snapshot().failure).toEqual({
     checkpoint: "final-persist-before", classification: "final-persist-error", kind: "unclassified",
   })
+  expect(diagnostic.snapshot().sdk_closed).toBe(true)
+})
+
+test("persist and close errors remain failures with both fixed classifications", async () => {
+  const diagnostic = lifecycleDiagnostic("unused", () => {})
+  const persistError = Error("PRIVATE_PERSIST_ERROR"), closeError = Error("PRIVATE_CLOSE_ERROR")
+  let closed = 0
+  await expect(finalizeSdk({ close: async () => { closed++; throw closeError } },
+    () => { throw persistError }, diagnostic)).rejects.toBe(closeError)
+  expect(closed).toBe(1)
+  expect(diagnostic.snapshot().sdk_closed).toBe(false)
+  expect(diagnostic.snapshot().failures).toEqual({
+    "final-persist-error": { checkpoint: "final-persist-before", kind: "unclassified" },
+    "sdk-close-error": { checkpoint: "sdk-close-before", kind: "unclassified" },
+  })
+  expect(JSON.stringify(diagnostic.snapshot())).not.toContain("PRIVATE")
+})
+
+test("failing diagnostic writes cannot skip owned close or suppress persist failure", async () => {
+  const diagnostic = lifecycleDiagnostic("unused", () => { throw Error("PRIVATE_WRITE_ERROR") })
+  const persistError = Error("PRIVATE_PERSIST_ERROR")
+  let closed = 0
+  await expect(finalizeSdk({ close: async () => { closed++ } },
+    () => { throw persistError }, diagnostic)).rejects.toBe(persistError)
+  expect(closed).toBe(1)
+  expect(diagnostic.snapshot().sdk_closed).toBe(true)
+})
+
+test("even a checkpoint callback throwing before close cannot skip the owned close call", async () => {
+  const diagnostic = lifecycleDiagnostic("unused", () => {})
+  let closed = 0
+  const checkpointError = Error("PRIVATE_CHECKPOINT_ERROR")
+  const failing = { ...diagnostic, at: () => { throw checkpointError } }
+  await expect(finalizeSdk({ close: async () => { closed++ } }, () => {}, failing)).rejects.toBe(checkpointError)
+  expect(closed).toBe(1)
+})
+
+test("successful persistence and close each execute exactly once", async () => {
+  const diagnostic = lifecycleDiagnostic("unused", () => {})
+  let persisted = 0, closed = 0
+  await finalizeSdk({ close: async () => { closed++ } }, () => { persisted++ }, diagnostic)
+  expect([persisted, closed]).toEqual([1, 1])
+  expect(diagnostic.snapshot()).toMatchObject({ sdk_closed: true, failure: null })
 })
 
 test("fetch/header and cloned-body lifetimes are separate fixed counters", () => {

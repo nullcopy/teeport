@@ -62,20 +62,27 @@ export function lifecycleDiagnostic(output: string, write = (value: unknown) => 
 
 export async function finalizeSdk(sdk: { close: () => Promise<void> }, persist: () => void,
   diagnostic: ReturnType<typeof lifecycleDiagnostic>) {
-  diagnostic.at("final-persist-before")
   try {
-    persist()
-    diagnostic.at("final-persist-after")
-  } catch (error) {
-    diagnostic.failed("final-persist-error", error)
-    throw error
-  }
-  diagnostic.at("sdk-close-before")
-  try {
-    await sdk.close()
+    diagnostic.at("final-persist-before")
+    try {
+      persist()
+      diagnostic.at("final-persist-after")
+    } catch (error) {
+      diagnostic.failed("final-persist-error", error)
+      throw error
+    }
+  } finally {
+    // Observability must not become a prerequisite for releasing the owned SDK.
+    try {
+      diagnostic.at("sdk-close-before")
+    } finally {
+      try {
+        await sdk.close()
+      } catch (error) {
+        diagnostic.failed("sdk-close-error", error)
+        throw error
+      }
+    }
     diagnostic.at("sdk-close-after")
-  } catch (error) {
-    diagnostic.failed("sdk-close-error", error)
-    throw error
   }
 }
