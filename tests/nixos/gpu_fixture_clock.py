@@ -11,17 +11,24 @@ import sys
 
 # Conservative whole-second bound for Linux's signed nanosecond timekeeping.
 LINUX_MAX_SECONDS = (2**63 - 1) // 1_000_000_000 - 1
+BROKER_MAX_UTC = 4_102_444_800
+# Fixture-only room for service startup, 10s processing and the full 180s lease.
+MIN_VALIDITY_MARGIN = 600
 
 
 def historical_epoch(intervals):
     """Choose near the common notBefore, not a midpoint towards year 9999."""
     if not intervals or any(lower >= upper for lower, upper in intervals):
         raise ValueError("invalid certificate intervals")
-    lower = max(1, max(start for start, _ in intervals))
-    upper = min(LINUX_MAX_SECONDS, min(end for _, end in intervals))
-    if lower >= upper:
-        raise ValueError("no Linux-supported certificate interval")
-    return lower + min(3600, (upper - lower) // 2)
+    lower = max(0, max(start for start, _ in intervals))
+    latest = min(
+        LINUX_MAX_SECONDS - MIN_VALIDITY_MARGIN,
+        BROKER_MAX_UTC - MIN_VALIDITY_MARGIN,
+        min(end for _, end in intervals) - MIN_VALIDITY_MARGIN - 1,
+    )
+    if lower >= latest:
+        raise ValueError("no supported certificate interval with processing and lease room")
+    return lower + min(3600, max(1, (latest - lower) // 2))
 
 
 def certificate_intervals(reports):

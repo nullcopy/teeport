@@ -53,6 +53,10 @@ the disposable guest's real healthy clock inside the report certificate interval
 The chosen instant is near the common start of every included certificate's
 validity, within Linux timekeeping bounds. This controlled historical clock is
 not current NTP, authentic freshness, or new hardware evidence.
+The instant strictly follows every included certificate's validity start and
+leaves a fixture-only 600-second margin for startup, 10-second processing and the
+full 180-second lease. That margin must fit below the broker's UTC cap
+`4102444800` and strictly before every included certificate's expiry.
 Both ignored Rust targets must execute: real-native appraisal establishes a
 signature pass before the typed wrapper denies missing state; the production
 selector independently denies dispatch to an actual TCP listener. The daemon
