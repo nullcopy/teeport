@@ -64,15 +64,22 @@ The private socket protocol accepts one bounded nonempty u32-BE request frame.
 The client leaves its write half open while awaiting completion. Additional
 input, write-half-close, full close, or deadline cancels the invocation.
 On client cancellation a reserved byte requests cleanup while retaining the
-read half for the cleanup/EOF barrier. The supervisor feeds a separate pipe
-containing the original frame plus EOF to the fixed helper launcher.
-It releases no reply until the worker supervisor has exited successfully and a
-single bounded reply frame plus EOF is complete. Worker stderr is discarded.
-Socket clients reserve internal exit 124 for uncertain remote cleanup. Exit 125
-means no complete request was sent or cleanup EOF was observed; it is not a
-deadline substitute. Every connected failure without EOF attempts bounded cancellation and
-draining, including protocol errors. If EOF is not confirmed within the existing
-900 ms client cleanup grace, the actual helper slot must remain quarantined.
+read half. The supervisor feeds a separate pipe containing the original frame
+plus EOF to the fixed helper launcher. After normal launcher exit other than
+reserved exit 125, it wraps a successful worker reply as u32-BE payload length,
+payload, the exact eight-byte trailer `TPCL\\x00\\x00\\x00\\x01`, then EOF.
+Confirmed failure/cancellation uses a zero-length payload plus trailer and EOF.
+Abnormal launcher death, forced cleanup and exit 125 produce no confirmation.
+Worker stderr is discarded.
+
+The client parses the trailer only at the declared boundary, never by scanning
+payload/discarded bytes, and forwards only the original positive worker frame.
+Internal exit 125 means uncertain cleanup/quarantine; exit 126 means confirmed
+failure or no complete request sent. EOF alone, reset, malformed/truncated
+trailers and surplus bytes cannot confirm cleanup. Every connected failure
+without confirmation attempts bounded cancellation and draining. If confirmation
+is absent after the existing 900 ms cleanup grace, the actual helper slot must
+remain quarantined.
 
 The runtime must retain its shared helper reservation through cleanup.
 Per-class socket connection limits do not replace that process-wide reservation.

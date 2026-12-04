@@ -68,12 +68,14 @@ def main():
     arguments = b'{"x":1}'
     payload = b"\x01" + (100000).to_bytes(4, "big")
     payload += len(schema).to_bytes(4, "big") + schema + arguments
-    reply = exchange(payload)
+    wire = exchange(payload)
+    assert len(wire) == 30 and wire[-8:] == b"TPCL\x00\x00\x00\x01"
+    reply = wire[:-8]
     assert len(reply) == 22 and reply[:6] == b"\x00\x00\x00\x12\x01\x01"
     assert int.from_bytes(reply[6:14], "big") <= 64 * 1024 * 1024
     # A complete malformed operation is denied, never a fabricated valid result.
     denied = exchange(b"\xff")
-    assert denied != reply and denied[:6] != b"\x00\x00\x00\x12\x01\x01"
+    assert denied in (b"", b"\x00\x00\x00\x00TPCL\x00\x00\x00\x01")
     print(json.dumps({"schema_ipc": "passed", "isolation": "passed", "cleanup": "passed"}))
 
 

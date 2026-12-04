@@ -10,6 +10,7 @@ int main(void) {
     while (read(0, input, sizeof(input)) > 0) {}
     const char *mode = getenv("PROBE_MODE");
     if (!mode) return 2;
+    if (!strcmp(mode, "reserved")) return 125;
     static const unsigned char reply[] = {0, 0, 0, 2, 1, 1};
     if (!strcmp(mode, "hang") || !strcmp(mode, "escape")) {
         pid_t child = fork();
