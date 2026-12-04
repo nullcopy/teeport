@@ -253,6 +253,11 @@ explicitly unknown instead of reported as zero.
 Units demonstrate close stalls in unchanged stock response cancellation and
 runtime disposal without claiming either occurred in the failed VM. They also
 prove a separate harness cleanup limitation: a final-persist exception skips
-the following close call. That behavior is preserved and diagnosed, not fixed
-or asserted as the timeout cause. The diagnostic delta has no VM execution
-evidence; all 160/180/30/10-second bounds and the termination oracle remain.
+the following close call. The source/unit-only fix recorded in
+`evidence/exception-safe-cleanup.json` makes that cleanup exception-safe.
+Persistence failures still reject after successful close; close failures reject,
+and both fixed failure records remain when both operations fail. A nested
+cleanup boundary also prevents a checkpoint callback from skipping close.
+Best-effort diagnostic writes do not suppress resource failures.
+This independent fix is not established as the timeout cause and has no VM
+execution evidence. All 160/180/30/10-second bounds and the termination oracle remain.
