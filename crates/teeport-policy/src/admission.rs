@@ -68,6 +68,7 @@ pub struct AdmittedRoute {
     profile: String,
     challenge: Challenge,
     timing: DispatchTiming,
+    token_limits: crate::schema::TokenLimits,
 }
 pub struct SealedAdmission {
     admitted: AdmittedRoute,
@@ -407,6 +408,7 @@ impl InstalledPolicy {
             .iter()
             .find(|r| r.id.as_str() == request.route)
             .ok_or(Error::Invalid)?;
+        let token_limits = route.token_limits.ok_or(Error::Invalid)?;
         for id in [&route.intel_verifier_id, &route.measured_boot_verifier_id] {
             let verifier = self
                 .policy()
@@ -556,6 +558,7 @@ impl InstalledPolicy {
             profile: request.profile,
             challenge: request.nonce,
             timing,
+            token_limits,
         })
     }
 
@@ -591,6 +594,15 @@ impl InstalledPolicy {
             return Err(Error::ContextMismatch);
         }
         let plan = self.route_plan(&a.route)?;
+        let token_limits = self
+            .policy()
+            .data
+            .routes
+            .iter()
+            .find(|r| r.id.as_str() == a.route)
+            .and_then(|r| r.token_limits)
+            .ok_or(Error::Invalid)?;
+        sealed.check_token_budget(token_limits)?;
         if plan.model != a.model || plan.origin != a.origin || plan.inference_path != a.path {
             return Err(Error::ContextMismatch);
         }
@@ -645,6 +657,8 @@ impl AdmittedRoute {
         limits: teeport_foundation::limits::Limits,
         reasoning: ReasoningChannel,
     ) -> Result<SealedAdmission, Error> {
+        self.token_limits
+            .check(transcript.encoded_bytes(), transcript.controls().max_tokens)?;
         let pending =
             teeport_provider::prepare(transcript, &self.key, &self.model, limits, reasoning)
                 .map_err(|_| Error::ResourceLimit)?;
@@ -655,6 +669,14 @@ impl AdmittedRoute {
     }
 }
 impl SealedAdmission {
+    fn check_token_budget(&self, token_limits: crate::schema::TokenLimits) -> Result<(), Error> {
+        if token_limits != self.admitted.token_limits {
+            return Err(Error::ContextMismatch);
+        }
+        let (encoded_bytes, max_tokens) = self.pending.token_budget();
+        token_limits.check(encoded_bytes, max_tokens)
+    }
+
     pub fn request(&self) -> &teeport_provider::PreparedLegacyRequest {
         self.pending.request()
     }
@@ -709,6 +731,191 @@ impl InFlightLease {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn policy_token_budget_checks_each_ceiling_and_checked_arithmetic() {
+        let policy = crate::Policy::parse(
+            &serde_json::to_vec(&crate::schema::tests::limited_value()).unwrap(),
+        )
+        .unwrap();
+        let limits = policy.data.routes[0].token_limits.unwrap();
+        assert!(limits.check(1000, 8192).is_ok());
+        assert!(limits.check(1000, 8193).is_err());
+        assert!(limits.check(24576 - 256, 8192).is_ok());
+        assert!(limits.check(24576 - 256 + 1, 8192).is_err());
+        let mut context = limits;
+        context.context_tokens -= 1;
+        assert!(context.check(24576 - 256, 8192).is_err());
+        assert!(limits.check(usize::MAX, u64::MAX).is_err());
+    }
+
+    /// Only test-local route construction; no hardware findings or production
+    /// authorization are fabricated. The no-tool transcript uses the real codec.
+    #[tokio::test]
+    #[ignore = "requires immutable schema helper paths TEEPORT_TEST_SCHEMA_LAUNCHER and TEEPORT_TEST_SCHEMA_WORKER"]
+    async fn protected_transcript_policy_limits_gate_seal_and_dispatch() {
+        use teeport_foundation::clock::{ClockSample, ElapsedWindow, KernelClockStatus};
+        use teeport_foundation::limits::Limits;
+        let worker = teeport_schema::SchemaWorker::new(
+            std::env::var_os("TEEPORT_TEST_SCHEMA_LAUNCHER")
+                .unwrap()
+                .into(),
+            std::env::var_os("TEEPORT_TEST_SCHEMA_WORKER")
+                .unwrap()
+                .into(),
+        )
+        .unwrap();
+        let mut value = crate::schema::tests::limited_value();
+        value["routes"][0]["token_limits"] = json!({
+            "context_tokens":8000,"input_tokens":6000,"output_tokens":128,
+            "token_estimator":"utf8-bytes-v1"
+        });
+        let policy = crate::Policy::parse(&serde_json::to_vec(&value).unwrap()).unwrap();
+        let approved = policy.data.routes[0].token_limits.unwrap();
+        let runtime =
+            teeport_runtime::Runtime::new(Limits::default(), 2_147_483_648, 536_870_912).unwrap();
+        let permit = runtime
+            .reserve()
+            .unwrap()
+            .body_received()
+            .unwrap()
+            .acquire()
+            .await
+            .unwrap();
+        let key = teeport_crypto::ReplyKey::generate().unwrap().public_key();
+        let sample = ClockSample {
+            utc_before: Duration::from_secs(1000),
+            utc: Duration::from_secs(1000),
+            elapsed: ElapsedWindow {
+                monotonic_before: Duration::ZERO,
+                monotonic_after: Duration::ZERO,
+                boottime_before: Duration::ZERO,
+                boottime_after: Duration::ZERO,
+            },
+            kernel: KernelClockStatus {
+                state: 0,
+                flags: 0,
+                maxerror_micros: 0,
+            },
+        };
+        let admitted = |token_limits| AdmittedRoute {
+            route: "route".into(),
+            model: "model".into(),
+            origin: "https://api.example.com".into(),
+            path: "/v1/chat/completions".into(),
+            key: key.clone(),
+            context: permit.context_id().clone(),
+            credential_context: [1; 32],
+            policy: "1".repeat(64).parse().unwrap(),
+            epoch: 1,
+            profile: "legacy-operator-trusted-route-v1".into(),
+            challenge: Challenge([2; 32]),
+            timing: DispatchTiming::evaluate(
+                crate::timing::AcquisitionTiming {
+                    started: Duration::ZERO,
+                    sample,
+                    outer_deadline: Duration::from_secs(180),
+                },
+                sample,
+                crate::timing::ValidityWindow {
+                    not_before: Duration::from_secs(900),
+                    expires: Duration::from_secs(1400),
+                },
+                TimingLimits {
+                    challenge: Duration::from_secs(60),
+                    dispatch: Duration::from_secs(60),
+                    acquisition: Duration::from_secs(30),
+                    execution: Duration::from_secs(180),
+                    uncertainty: Duration::from_secs(30),
+                },
+            )
+            .unwrap(),
+            token_limits,
+        };
+        let transcript = |max_tokens| {
+            let mut value = json!({
+                "model":"alias","messages":[{"role":"user","content":"é\n\""}],
+                "max_tokens": max_tokens
+            });
+            if max_tokens == 0 {
+                value.as_object_mut().unwrap().remove("max_tokens");
+            }
+            teeport_codec::ValidatedRequest::parse(
+                &serde_json::to_vec(&value).unwrap(),
+                Limits::default(), // caller codec caps deliberately exceed policy
+            )
+            .unwrap()
+            .prepare(&worker)
+            .unwrap()
+        };
+        let sealed = admitted(approved)
+            .seal(
+                transcript(128),
+                Limits::default(),
+                ReasoningChannel::Disabled,
+            )
+            .unwrap();
+        assert!(sealed.check_token_budget(approved).is_ok());
+        assert_eq!(sealed.pending.token_budget().1, 128);
+        let mut changed_policy = approved;
+        changed_policy.output_tokens += 1;
+        assert!(matches!(
+            sealed.check_token_budget(changed_policy),
+            Err(Error::ContextMismatch)
+        ));
+        assert!(matches!(
+            admitted(approved).seal(
+                transcript(129),
+                Limits::default(),
+                ReasoningChannel::Disabled
+            ),
+            Err(Error::ResourceLimit)
+        ));
+        assert_eq!(
+            transcript(0).controls().max_tokens,
+            Limits::default().default_output_tokens
+        );
+        assert!(matches!(
+            admitted(approved).seal(transcript(0), Limits::default(), ReasoningChannel::Disabled,),
+            Err(Error::ResourceLimit)
+        ));
+        let encoded_bytes = transcript(128).encoded_bytes();
+        for field in ["input", "context"] {
+            let mut tight = approved;
+            let input = u64::try_from(encoded_bytes).unwrap() + 256;
+            match field {
+                "input" => tight.input_tokens = input - 1,
+                _ => tight.context_tokens = input + 128 - 1,
+            }
+            assert!(matches!(
+                admitted(tight).seal(
+                    transcript(128),
+                    Limits::default(),
+                    ReasoningChannel::Disabled
+                ),
+                Err(Error::ResourceLimit)
+            ));
+        }
+        // A deliberately bypassed test-only seal still fails the real dispatch
+        // budget check, which reads the retained transcript rather than metadata.
+        let bypass = SealedAdmission {
+            admitted: admitted(approved),
+            pending: teeport_provider::prepare(
+                transcript(129),
+                &key,
+                "model",
+                Limits::default(),
+                ReasoningChannel::Disabled,
+            )
+            .unwrap(),
+        };
+        assert!(matches!(
+            bypass.check_token_budget(approved),
+            Err(Error::ResourceLimit)
+        ));
+    }
+
     #[test]
     fn complete_worker_invocation_manifest_is_closed_and_every_pin_is_checked() {
         let value = serde_json::json!({"schema":"teeport.worker-manifest.v1",

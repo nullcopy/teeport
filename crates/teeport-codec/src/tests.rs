@@ -54,6 +54,45 @@ fn completion(v: &Value, output: &str) -> Result<ValidatedCompletion, Error> {
 }
 
 #[test]
+fn protected_token_accounting_counts_encoded_system_history_tools_and_output_default() {
+    let mut value = with_tool();
+    value["messages"] = json!([
+        {"role":"system","content":"é\n\""},
+        {"role":"user","content":"history"},
+        {"role":"assistant","content":"prior reply"},
+        {"role":"user","content":"next"}
+    ]);
+    for output in [None, Some(17)] {
+        let mut value = value.clone();
+        if let Some(output) = output {
+            value["max_tokens"] = json!(output);
+        }
+        let transcript = parse(&value).unwrap().prepare_test();
+        let bytes = transcript.system_plaintext().len() + transcript.user_plaintext().len();
+        assert_eq!(transcript.encoded_bytes(), bytes);
+        assert!(transcript.user_plaintext().contains("\\n\\\""));
+        assert!(transcript.user_plaintext().contains("parameters"));
+        assert!(transcript.user_plaintext().contains("prior reply"));
+        let reserved = output.unwrap_or(Limits::default().default_output_tokens);
+        assert_eq!(transcript.controls().max_tokens, reserved);
+        let input = u64::try_from(bytes).unwrap() + 256;
+        let check = |context, input_cap, output_cap| {
+            teeport_foundation::tokens::check_budget(
+                u64::try_from(transcript.encoded_bytes()).unwrap(),
+                transcript.controls().max_tokens,
+                context,
+                input_cap,
+                output_cap,
+            )
+        };
+        assert!(check(input + reserved, input, reserved).is_ok());
+        assert!(check(input + reserved - 1, input, reserved).is_err());
+        assert!(check(input + reserved, input - 1, reserved).is_err());
+        assert!(check(input + reserved, input, reserved - 1).is_err());
+    }
+}
+
+#[test]
 fn exact_independently_written_jcs_golden() {
     let v = json!({"model":"synthetic-local","messages":[
         {"role":"system","content":"S"},{"role":"user","content":[

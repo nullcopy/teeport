@@ -33,6 +33,7 @@ impl Production {
             &crate::config::inventory(config),
         )
         .map_err(|_| Failure::Policy)?;
+        crate::config::validate_routes(config, installed.policy())?;
         for r in &config.routes {
             installed
                 .route_plan(r.policy_route.as_str())

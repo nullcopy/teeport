@@ -77,21 +77,7 @@ impl Service {
             .ok_or(Error::ModelNotAvailable)?
             .clone();
         drop(initial);
-        let mut limits = self.config.limits.clone();
-        limits.output_tokens = limits.output_tokens.min(route.output_tokens);
-        limits.default_output_tokens = limits.default_output_tokens.min(limits.output_tokens);
-        limits.context_tokens = limits.context_tokens.min(route.context_tokens);
-        let request = head.parse_chat(RequestBody::new(body, &limits)?, limits.clone())?;
-        let input = (request.encoded_bytes() as u64)
-            .checked_add(256)
-            .ok_or(Error::ContextLengthExceeded)?;
-        if input > route.input_tokens
-            || input
-                .checked_add(request.controls().max_tokens)
-                .is_none_or(|n| n > route.context_tokens)
-        {
-            return Err(Error::ContextLengthExceeded);
-        }
+        let (request, limits) = parse_route_request(&head, body, &route, &self.config.limits)?;
         let options = teeport_codec::LocalOptions {
             stream: request.local_options().stream,
             include_usage: request.local_options().include_usage,
@@ -186,6 +172,28 @@ impl Service {
         }
         result
     }
+}
+
+fn parse_route_request(
+    head: &teeport_api::AuditedHead,
+    body: Vec<u8>,
+    route: &teeport_foundation::config::RouteConfig,
+    configured_limits: &Limits,
+) -> Result<(teeport_codec::ValidatedRequest, Limits), Error> {
+    let mut limits = configured_limits.clone();
+    limits.output_tokens = limits.output_tokens.min(route.output_tokens);
+    limits.default_output_tokens = limits.default_output_tokens.min(limits.output_tokens);
+    limits.context_tokens = limits.context_tokens.min(route.context_tokens);
+    let request = head.parse_chat(RequestBody::new(body, &limits)?, limits.clone())?;
+    teeport_foundation::tokens::check_budget(
+        u64::try_from(request.encoded_bytes()).map_err(|_| Error::ContextLengthExceeded)?,
+        request.controls().max_tokens,
+        limits.context_tokens,
+        route.input_tokens,
+        limits.output_tokens,
+    )
+    .map_err(|_| Error::ContextLengthExceeded)?;
+    Ok((request, limits))
 }
 
 pub async fn serve(config: Config) -> Result<(), Failure> {
@@ -486,4 +494,120 @@ async fn write_fixed(
     .await
     .map_err(|_| Error::DeadlineExceeded)?
     .map_err(|_| Error::InternalError)
+}
+
+#[cfg(test)]
+mod token_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn config() -> Config {
+        Config::parse(
+            format!(
+                "schema_version=1\npolicy_file=\"/etc/synthetic.json\"\npolicy_sha256=\"{}\"\n\
+            [[routes]]\nalias=\"alias\"\nprotocol=\"venice-legacy\"\npolicy_route=\"route\"\n\
+            context_tokens=32768\ninput_tokens=24576\noutput_tokens=128\n\
+            token_estimator=\"utf8-bytes-v1\"\n",
+                "1".repeat(64)
+            )
+            .as_bytes(),
+        )
+        .unwrap()
+    }
+    fn parse(
+        value: &serde_json::Value,
+        route: &teeport_foundation::config::RouteConfig,
+        limits: &Limits,
+    ) -> Result<(teeport_codec::ValidatedRequest, Limits), Error> {
+        let body = serde_json::to_vec(value).unwrap();
+        let head = format!(
+            "POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:8787\r\n\
+            Authorization: Bearer synthetic-only\r\nContent-Type: application/json\r\n\
+            Content-Length: {}\r\n\r\n",
+            body.len()
+        );
+        let head = teeport_api::validate_head(
+            head.as_bytes(),
+            "127.0.0.1:8787".parse().unwrap(),
+            "127.0.0.1:12345".parse().unwrap(),
+            limits,
+        )
+        .unwrap();
+        parse_route_request(&head, body, route, limits)
+    }
+
+    #[tokio::test]
+    async fn request_boundary_default_explicit_and_context_denials_send_nothing() {
+        // The actual route parser gates a real local send oracle. No evidence,
+        // route eligibility or hardware authorization is fabricated.
+        let config = config();
+        let route = &config.routes[0];
+        let value = json!({"model":"alias","messages":[{"role":"user","content":"é\n\""}]});
+        let (request, _) = parse(&value, route, &config.limits).unwrap();
+        assert_eq!(request.controls().max_tokens, 128);
+        let input = u64::try_from(request.encoded_bytes()).unwrap() + 256;
+        let mut exact = route.clone();
+        exact.input_tokens = input;
+        exact.context_tokens = input + 128;
+        let (request, _) = parse(&value, &exact, &config.limits).unwrap();
+        assert_eq!(request.controls().max_tokens, 128);
+
+        let upstream = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = upstream.local_addr().unwrap();
+        let mut sends = 0;
+        for case in 0..4 {
+            let mut denied = exact.clone();
+            let mut body = value.clone();
+            match case {
+                0 => denied.input_tokens -= 1,
+                1 => denied.context_tokens -= 1, // default output is fully reserved
+                2 => body["max_tokens"] = json!(129),
+                _ => {
+                    denied.context_tokens -= 1;
+                    body["max_tokens"] = json!(128);
+                }
+            }
+            let parsed = parse(&body, &denied, &config.limits);
+            match parsed {
+                Ok(_) => {
+                    let mut socket = TcpStream::connect(address).await.unwrap();
+                    socket.write_all(b"synthetic-send").await.unwrap();
+                    sends += 1;
+                }
+                Err(error) => {
+                    assert_eq!(
+                        error,
+                        if case == 2 {
+                            Error::InvalidRequest
+                        } else {
+                            Error::ContextLengthExceeded
+                        }
+                    );
+                }
+            }
+        }
+        assert_eq!(sends, 0);
+        assert!(timeout(Duration::from_millis(20), upstream.accept())
+            .await
+            .is_err());
+
+        // A smaller explicit reservation fits where the output default did not.
+        let mut narrower = exact;
+        narrower.context_tokens -= 1;
+        let mut explicit = value;
+        explicit["max_tokens"] = json!(127);
+        let (request, _) = parse(&explicit, &narrower, &config.limits).unwrap();
+        assert_eq!(request.controls().max_tokens, 127);
+        let mut socket = TcpStream::connect(address).await.unwrap();
+        socket.write_all(b"synthetic-send").await.unwrap();
+        sends += 1;
+        let (mut accepted, _) = timeout(Duration::from_secs(1), upstream.accept())
+            .await
+            .unwrap()
+            .unwrap();
+        let mut bytes = [0; 14];
+        accepted.read_exact(&mut bytes).await.unwrap();
+        assert_eq!(&bytes, b"synthetic-send");
+        assert_eq!(sends, 1);
+    }
 }
