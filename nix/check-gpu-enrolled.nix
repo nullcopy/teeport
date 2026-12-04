@@ -167,7 +167,9 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("multi-user.target")
     machine.wait_for_unit("teeport-nvidia-worker.socket")
     machine.succeed("${clockSetup}/bin/healthy-clock $(cat ${clockEpoch})")
-    assert machine.succeed("systemctl show teeport-nvidia-worker@.service -p RuntimeMaxUSec --value").strip() == "10s"
+    assert machine.succeed("systemctl show teeport-nvidia-worker@qualification.service -p LoadState --value").strip() == "loaded"
+    assert machine.succeed("systemctl show teeport-nvidia-worker@qualification.service -p RuntimeMaxUSec --value").strip() == "10s"
+    assert machine.succeed("systemctl show teeport-nvidia-worker@qualification.service -p ActiveState --value").strip() == "inactive"
     failures = []
     for name in ["gpu-real-native-test", "gpu-production-selector-test"]:
         status, output = machine.execute(f"systemctl start {name}.service")
