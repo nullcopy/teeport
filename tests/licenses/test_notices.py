@@ -24,9 +24,9 @@ class PublishedManifest(unittest.TestCase):
 
     def test_complete_pinned_scope_and_missing_notice_coverage(self):
         sources, packages = notices.validate_manifest(self.manifest)
-        self.assertEqual(sum(s["kind"] == "crate-archive" for s in sources.values()), 504)
+        self.assertEqual(sum(s["kind"] == "crate-archive" for s in sources.values()), 507)
         self.assertEqual(sum(s["kind"] == "native-archive" for s in sources.values()), 12)
-        self.assertEqual(len(packages), 524)
+        self.assertEqual(len(packages), 527)
         required = {
             "asn1-rs-impl@0.2.0", "binrw@0.15.2", "binrw_derive@0.15.2",
             "impl-trait-for-tuples@0.2.3", "jsonschema-macros@0.64.0",
@@ -119,7 +119,7 @@ class PublishedManifest(unittest.TestCase):
                 "declared_license": package["declared_license"],
                 "features": list(package["features_by_scope"]["root-linux-all-features"]),
             })
-        self.assertEqual(len(inventory["packages"]), 479)
+        self.assertEqual(len(inventory["packages"]), 482)
         inventory["packages"].append({"name": "teeport-nvidia-broker", "source": "workspace"})
         rustix = next(p for p in inventory["packages"]
                       if p["name"] == "rustix" and p["version"] == "1.1.6")
