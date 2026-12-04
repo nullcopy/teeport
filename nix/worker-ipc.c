@@ -21,7 +21,11 @@
 #define CONFIRMED_FAILURE 126
 static const unsigned char cleanup_marker[8] = {'T', 'P', 'C', 'L', 0, 0, 0, 1};
 static volatile sig_atomic_t stopping;
-static void stop(int signal_number) { (void)signal_number; stopping = 1; }
+static volatile sig_atomic_t completing_reply;
+static void stop(int signal_number) {
+    (void)signal_number;
+    if (!completing_reply) stopping = 1;
+}
 
 static int64_t milliseconds(void) {
     struct timespec now;
@@ -205,6 +209,14 @@ done:
     return result;
 }
 #else
+static void discard_peer_input(int64_t deadline) {
+    unsigned char discard[4096];
+    do {
+        ssize_t count = read(STDIN_FILENO, discard, sizeof(discard));
+        if (count <= 0) break;
+    } while (milliseconds() < deadline);
+}
+
 static int reap(pid_t child) {
     /* The fixed helper supervisor terminates and reaps its worker group. */
     kill(-child, SIGTERM);
@@ -296,8 +308,15 @@ done:
             kill(-child, SIGKILL);
             result = CLEANUP_UNCERTAIN;
         } else if (success) {
+            /* Cleanup is already proven. Cancellation must finish this one
+             * wrapper, never truncate it or append a second failure frame. */
+            completing_reply = 1;
+            stopping = 0;
             memcpy(reply + received, cleanup_marker, sizeof(cleanup_marker));
             result = write_all(STDOUT_FILENO, reply, received + sizeof(cleanup_marker), -1, NULL, deadline);
+            /* Consume pending cancellation input so closing the cleaned
+             * connection need not reset a fully emitted confirmation. */
+            discard_peer_input(deadline);
         } else {
             unsigned char failure[12] = {0};
             memcpy(failure + 4, cleanup_marker, sizeof(cleanup_marker));
@@ -306,6 +325,7 @@ done:
             (void)nonblocking(STDOUT_FILENO);
             ssize_t count = write(STDOUT_FILENO, failure, sizeof(failure));
             if (count != (ssize_t)sizeof(failure)) result = CLEANUP_UNCERTAIN;
+            discard_peer_input(deadline);
         }
     }
     for (size_t i = 0; i < 2; ++i) {

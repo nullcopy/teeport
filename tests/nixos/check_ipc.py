@@ -75,7 +75,7 @@ result = subprocess.run([client, "/test/unconfigured-worker"], input=request,
                         capture_output=True, timeout=2)
 assert result.returncode != 0 and not result.stdout and not result.stderr
 
-worker = threading.Thread(target=accept, args=("hang",))
+worker = threading.Thread(target=accept, args=("clean-hang",))
 worker.start()
 process = subprocess.Popen([client, "/test/fixed-worker"], stdin=subprocess.PIPE,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -92,9 +92,8 @@ else:
 descendant = int(Path("descendant.pid").read_text())
 os.kill(process.pid, signal.SIGTERM)
 process.wait(timeout=2)
-assert process.returncode in (125, 126)
-if process.returncode != 125:
-    absent_at_return(descendant)
+assert process.returncode == 126, "clean cancellation did not confirm reaping"
+absent_at_return(descendant)
 server = children.pop()
 server.wait(timeout=3)
 assert server.returncode != 0
@@ -178,6 +177,34 @@ for wire, expected in [
         assert result.stdout == wire[:-len(marker)]
     worker.join(timeout=3)
     assert not worker.is_alive()
+
+# A clean tree can leave a positive wrapper blocked on output. Cancellation
+# after its first byte must finish that same frame, never append a zero frame.
+for cancel in ["byte", "signal"]:
+    peer = socket.socket(socket.AF_UNIX)
+    peer.connect(socket_path)
+    connection, _ = listener.accept()
+    connection.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+    server = subprocess.Popen(
+        [supervisor, probe, "/test/fixed-worker"], stdin=connection, stdout=connection,
+        stderr=subprocess.PIPE, env=dict(os.environ, PROBE_MODE="bulk"),
+    )
+    connection.close()
+    peer.settimeout(3)
+    peer.sendall(request)
+    wire = bytearray(peer.recv(1))
+    assert len(wire) == 1
+    if cancel == "byte":
+        peer.sendall(b"\x00")
+    else:
+        os.kill(server.pid, signal.SIGTERM)
+    while part := peer.recv(4096):
+        wire.extend(part)
+    peer.close()
+    server.wait(timeout=3)
+    assert server.returncode == 0
+    assert not server.stderr.read()
+    assert bytes(wire) == b"\x00\x02\x00\x00" + b"z" * 131072 + marker
 
 # Killing either supervisor layer must not turn an early socket EOF into proof
 # that the still-live process tree has been reaped.
