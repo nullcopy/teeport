@@ -229,7 +229,7 @@ impl Broker {
     /// Use a root-configured isolated socket unit, bound by deployment to these
     /// exact immutable launcher/worker/config inputs. The unit must enforce a
     /// <=10s worker wall deadline and <=2s kill/reap grace. This is a transport
-    /// primitive; production uses EnrolledBroker's shared helper reservation.
+    /// primitive; its socket transport shares the schema/admission helper slot.
     pub fn new_socket(
         launcher: PathBuf,
         worker: PathBuf,

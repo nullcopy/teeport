@@ -18,7 +18,19 @@ use std::{
 // The trusted socket unit has a <=10s wall deadline and <=2s kill/reap grace.
 // Data arriving outside the broker's 10s clock envelope can never be accepted.
 const CLEANUP_GRACE: Duration = Duration::from_secs(2);
+const CLEANUP_CONFIRMED: &[u8; 8] = b"TPCL\0\0\0\x01";
 pub(crate) struct SocketClient(PathBuf);
+struct SocketReservation {
+    slot: teeport_helper::HelperSlot,
+    cleanup_confirmed: bool,
+}
+impl Drop for SocketReservation {
+    fn drop(&mut self) {
+        if !self.cleanup_confirmed {
+            self.slot.retain_on_uncertain_cleanup();
+        }
+    }
+}
 impl SocketClient {
     pub(crate) fn new(path: PathBuf) -> Result<Self, Error> {
         protected(&path)?;
@@ -27,6 +39,10 @@ impl SocketClient {
     pub(crate) fn run(&self, request: &[u8], cancelled: &AtomicBool) -> Result<Vec<u8>, Error> {
         check_cancelled(cancelled)?;
         protected(&self.0)?;
+        let mut reservation = SocketReservation {
+            slot: teeport_helper::HelperSlot::acquire().map_err(|_| Error::Unavailable)?,
+            cleanup_confirmed: true,
+        };
         let end = Instant::now() + PROCESSING_BUDGET;
         // SAFETY: fixed Linux AF_UNIX arguments; successful fd is immediately owned.
         let fd = unsafe {
@@ -101,7 +117,13 @@ impl SocketClient {
         {
             return Err(Error::Configuration);
         }
-        exchange(stream, request, cancelled, end)
+        exchange(
+            stream,
+            request,
+            cancelled,
+            end,
+            &mut reservation.cleanup_confirmed,
+        )
     }
 }
 fn protected(path: &Path) -> Result<(), Error> {
@@ -165,11 +187,58 @@ fn transient(error: &std::io::Error) -> bool {
         std::io::ErrorKind::WouldBlock | std::io::ErrorKind::Interrupted
     )
 }
+#[derive(Default)]
+struct ReplyFrame {
+    bytes: Vec<u8>,
+    invalid: bool,
+    eof: bool,
+}
+impl ReplyFrame {
+    fn read(&mut self, stream: &mut UnixStream) -> std::io::Result<()> {
+        let mut buffer = [0; 4096];
+        let count = stream.read(&mut buffer)?;
+        if count == 0 {
+            self.eof = true;
+        } else if !self.invalid {
+            if self.bytes.len() + count > MAX_REPLY + 4 + CLEANUP_CONFIRMED.len() {
+                self.invalid = true;
+            } else {
+                self.bytes.extend_from_slice(&buffer[..count]);
+                if self.bytes.len() >= 4 {
+                    let length = self.length();
+                    self.invalid = length > MAX_REPLY
+                        || self.bytes.len() > 4 + length + CLEANUP_CONFIRMED.len();
+                }
+            }
+        }
+        Ok(())
+    }
+    fn length(&self) -> usize {
+        u32::from_be_bytes(self.bytes[..4].try_into().unwrap()) as usize
+    }
+    fn confirmed(&self) -> bool {
+        self.eof
+            && !self.invalid
+            && self.bytes.len() >= 4 + CLEANUP_CONFIRMED.len()
+            && self.bytes.len() == 4 + self.length() + CLEANUP_CONFIRMED.len()
+            && self.bytes[4 + self.length()..] == CLEANUP_CONFIRMED[..]
+    }
+    fn payload(&self) -> Result<Vec<u8>, Error> {
+        if !self.confirmed() {
+            return Err(Error::InvalidResult);
+        }
+        if self.length() == 0 {
+            return Err(Error::Unavailable);
+        }
+        Ok(self.bytes[4..4 + self.length()].to_vec())
+    }
+}
 fn exchange(
     mut stream: UnixStream,
     request: &[u8],
     cancelled: &AtomicBool,
     end: Instant,
+    cleanup_confirmed: &mut bool,
 ) -> Result<Vec<u8>, Error> {
     if request.is_empty() || request.len() > teeport_helper::MAX_REQUEST_BYTES {
         return Err(Error::ResourceLimit);
@@ -177,21 +246,30 @@ fn exchange(
     stream
         .set_nonblocking(true)
         .map_err(|_| Error::Unavailable)?;
+    // No request bytes have been sent before this point. Once exchange starts,
+    // only an exact supervisor confirmation followed by EOF establishes cleanup.
+    *cleanup_confirmed = false;
     let mut request_complete = false;
-    let mut eof = false;
+    let mut reply = ReplyFrame::default();
     let result = exchange_frame(
         &mut stream,
         request,
         cancelled,
         end,
         &mut request_complete,
-        &mut eof,
+        &mut reply,
     );
-    if result.is_err() && !eof {
-        // EOF is the trusted supervisor's cleanup barrier, not just frame
-        // termination. Keep the read side alive while it kills/reaps workers.
-        cancel_and_drain(&mut stream, request_complete, end + CLEANUP_GRACE)?;
+    if result.is_err() && !reply.eof {
+        // A crashed supervisor also produces EOF. Require its versioned cleanup
+        // confirmation at the frame boundary, not a marker found in discarded data.
+        cancel_and_drain(
+            &mut stream,
+            request_complete,
+            end + CLEANUP_GRACE,
+            &mut reply,
+        )?;
     }
+    *cleanup_confirmed = reply.confirmed();
     result
 }
 fn exchange_frame(
@@ -200,7 +278,7 @@ fn exchange_frame(
     cancelled: &AtomicBool,
     end: Instant,
     request_complete: &mut bool,
-    eof: &mut bool,
+    reply: &mut ReplyFrame,
 ) -> Result<Vec<u8>, Error> {
     let header = (request.len() as u32).to_be_bytes();
     for part in [&header[..], request] {
@@ -223,47 +301,14 @@ fn exchange_frame(
     *request_complete = true;
     // The supervisor recognizes a request by its frame length. Any subsequent
     // readability, including a write-half EOF, means cancellation.
-    let mut read = |stream: &mut UnixStream, bytes: &mut [u8]| -> Result<(), Error> {
-        let mut offset = 0;
-        while offset < bytes.len() {
-            check_cancelled(cancelled)?;
-            if Instant::now() >= end {
-                return Err(Error::Unavailable);
-            }
-            match stream.read(&mut bytes[offset..]) {
-                Ok(0) => {
-                    *eof = true;
-                    return Err(Error::InvalidResult);
-                }
-                Ok(count) => offset += count,
-                Err(error) if transient(&error) => {
-                    ready(stream.as_raw_fd(), libc::POLLIN, end, Some(cancelled))?
-                }
-                Err(_) => return Err(Error::Unavailable),
-            }
-        }
-        Ok(())
-    };
-    let mut header = [0; 4];
-    read(stream, &mut header)?;
-    let length = u32::from_be_bytes(header) as usize;
-    if length == 0 || length > MAX_REPLY {
-        return Err(Error::InvalidResult);
-    }
-    let mut reply = vec![0; length];
-    read(stream, &mut reply)?;
-    let mut extra = [0; 1];
-    loop {
+    while !reply.eof {
         check_cancelled(cancelled)?;
         if Instant::now() >= end {
             return Err(Error::Unavailable);
         }
-        match stream.read(&mut extra) {
-            Ok(0) => {
-                *eof = true;
-                break;
-            }
-            Ok(_) => return Err(Error::InvalidResult),
+        match reply.read(stream) {
+            Ok(()) if reply.invalid => return Err(Error::InvalidResult),
+            Ok(()) => {}
             Err(error) if transient(&error) => {
                 ready(stream.as_raw_fd(), libc::POLLIN, end, Some(cancelled))?
             }
@@ -271,12 +316,13 @@ fn exchange_frame(
         }
     }
     check_cancelled(cancelled)?;
-    Ok(reply)
+    reply.payload()
 }
 fn cancel_and_drain(
     stream: &mut UnixStream,
     request_complete: bool,
     end: Instant,
+    reply: &mut ReplyFrame,
 ) -> Result<(), Error> {
     if request_complete {
         // Match the packaged IPC client: a cancellation byte, never a
@@ -290,32 +336,28 @@ fn cancel_and_drain(
                 Err(error) if transient(&error) => {
                     ready(stream.as_raw_fd(), libc::POLLOUT, end, None)?
                 }
-                _ => break, // The peer may already have closed; still require EOF.
+                _ => break, // Still require the exact confirmation and EOF.
             }
         }
     } else {
         // A truncated frame cannot launch a worker. Terminate only this
-        // incomplete input, retaining the read side for the supervisor's EOF.
+        // incomplete input, retaining the read side for cleanup confirmation.
         let _ = stream.shutdown(Shutdown::Write);
     }
-    let mut bytes = [0; 4096];
-    let mut reset_seen = false;
-    loop {
+    while !reply.eof {
         if Instant::now() >= end {
             return Err(Error::Unavailable);
         }
-        match stream.read(&mut bytes) {
-            Ok(0) => return Ok(()),
-            Ok(_) => {}
+        match reply.read(stream) {
+            Ok(()) => {}
             Err(error) if transient(&error) => ready(stream.as_raw_fd(), libc::POLLIN, end, None)?,
-            // The supervisor may close with the cancellation byte unread.
-            // Observe the subsequent EOF as well; a reset alone is not proof
-            // of cleanup and can never make a reply successful.
-            Err(error) if error.kind() == std::io::ErrorKind::ConnectionReset && !reset_seen => {
-                reset_seen = true;
-            }
             Err(_) => return Err(Error::Unavailable),
         }
+    }
+    if reply.confirmed() {
+        Ok(())
+    } else {
+        Err(Error::Unavailable)
     }
 }
 
@@ -347,6 +389,50 @@ mod tests {
             );
         }
     }
+    fn respond(worker: &mut UnixStream, payload: &[u8]) {
+        worker
+            .write_all(&(payload.len() as u32).to_be_bytes())
+            .unwrap();
+        worker.write_all(payload).unwrap();
+        worker.write_all(CLEANUP_CONFIRMED).unwrap();
+    }
+    #[test]
+    fn prelaunch_denial_and_confirmed_cleanup_release_the_shared_slot() {
+        let client = SocketClient(PathBuf::from("/tmp/not-a-worker"));
+        assert_eq!(
+            client.run(b"x", &AtomicBool::new(true)),
+            Err(Error::Cancelled)
+        );
+        assert_eq!(
+            client.run(b"x", &AtomicBool::new(false)),
+            Err(Error::Configuration)
+        );
+        let mut reservation = SocketReservation {
+            slot: teeport_helper::HelperSlot::acquire().unwrap(),
+            cleanup_confirmed: true,
+        };
+        assert!(teeport_helper::HelperSlot::acquire().is_err());
+        let (stream, mut worker) = UnixStream::pair().unwrap();
+        let server = thread::spawn(move || {
+            let mut input = [0; 5];
+            worker.read_exact(&mut input).unwrap();
+            respond(&mut worker, b"");
+        });
+        assert_eq!(
+            exchange(
+                stream,
+                b"x",
+                &AtomicBool::new(false),
+                Instant::now() + Duration::from_secs(1),
+                &mut reservation.cleanup_confirmed,
+            ),
+            Err(Error::Unavailable)
+        );
+        assert!(reservation.cleanup_confirmed);
+        server.join().unwrap();
+        drop(reservation);
+        assert!(teeport_helper::HelperSlot::acquire().is_ok());
+    }
     #[test]
     fn real_socket_framing_eof_surplus_and_cancellation_are_bounded() {
         for (surplus, cancel) in [(false, false), (true, false), (false, true)] {
@@ -370,7 +456,7 @@ mod tests {
                 if cancel {
                     worker_cancelled.store(true, Ordering::Release);
                 } else {
-                    worker.write_all(&[0, 0, 0, 2, b'o', b'k']).unwrap();
+                    respond(&mut worker, b"ok");
                     if surplus {
                         worker.write_all(b"x").unwrap();
                     }
@@ -379,6 +465,9 @@ mod tests {
                     worker.read_exact(&mut extra).unwrap();
                     assert_eq!(extra, [0]);
                     thread::sleep(Duration::from_millis(50));
+                    if cancel {
+                        respond(&mut worker, b"");
+                    }
                 }
                 worker_cleanup.store(true, Ordering::Release);
             });
@@ -387,6 +476,7 @@ mod tests {
                 b"x",
                 &cancelled,
                 Instant::now() + Duration::from_secs(2),
+                &mut true,
             );
             assert!(
                 cleanup.load(Ordering::Acquire),
@@ -396,7 +486,7 @@ mod tests {
             if cancel {
                 assert_eq!(result.unwrap_err(), Error::Cancelled);
             } else if surplus {
-                assert_eq!(result.unwrap_err(), Error::InvalidResult);
+                assert_eq!(result.unwrap_err(), Error::Unavailable);
             } else {
                 assert_eq!(result.unwrap(), b"ok");
             }
@@ -418,6 +508,7 @@ mod tests {
             worker.read_exact(&mut cancel).unwrap();
             assert_eq!(cancel, [0]);
             thread::sleep(Duration::from_millis(50));
+            worker.write_all(CLEANUP_CONFIRMED).unwrap();
             worker_cleanup.store(true, Ordering::Release);
         });
         let result = exchange(
@@ -425,6 +516,7 @@ mod tests {
             b"x",
             &cancelled,
             Instant::now() + Duration::from_secs(2),
+            &mut true,
         );
         assert_eq!(result.unwrap_err(), Error::Cancelled);
         assert!(cleanup.load(Ordering::Acquire));
@@ -435,15 +527,86 @@ mod tests {
         assert!(SocketClient::new(PathBuf::from("/tmp/socket")).is_err());
         let (client, _worker) = UnixStream::pair().unwrap();
         let start = Instant::now();
+        let mut cleanup_confirmed = true;
         assert!(exchange(
             client,
             b"x",
             &AtomicBool::new(false),
-            start + Duration::from_millis(30)
+            start + Duration::from_millis(30),
+            &mut cleanup_confirmed,
         )
         .is_err());
+        assert!(!cleanup_confirmed, "stalled peer cannot establish cleanup");
         assert!(start.elapsed() >= CLEANUP_GRACE);
         assert!(start.elapsed() < Duration::from_secs(3));
+    }
+    #[test]
+    fn cleanup_confirmation_is_exact_framed_and_never_payload_scanned() {
+        for (payload, trailer, surplus, confirmed) in [
+            (b"ok".as_slice(), CLEANUP_CONFIRMED.as_slice(), false, true),
+            (CLEANUP_CONFIRMED.as_slice(), b"".as_slice(), false, false),
+            (b"ok".as_slice(), &CLEANUP_CONFIRMED[..7], false, false),
+            (b"ok".as_slice(), b"TPCL\0\0\0\x02".as_slice(), false, false),
+            (b"ok".as_slice(), CLEANUP_CONFIRMED.as_slice(), true, false),
+            (b"".as_slice(), CLEANUP_CONFIRMED.as_slice(), false, true),
+        ] {
+            let (mut client, mut worker) = UnixStream::pair().unwrap();
+            worker
+                .write_all(&(payload.len() as u32).to_be_bytes())
+                .unwrap();
+            worker.write_all(payload).unwrap();
+            worker.write_all(trailer).unwrap();
+            if surplus {
+                worker.write_all(b"x").unwrap();
+            }
+            drop(worker);
+            let mut reply = ReplyFrame::default();
+            while !reply.eof {
+                reply.read(&mut client).unwrap();
+            }
+            assert_eq!(reply.confirmed(), confirmed);
+        }
+    }
+    #[test]
+    fn uncertain_cleanup_quarantines_only_the_child_process() {
+        const CHILD: &str = "TEEPORT_TEST_UNCERTAIN_GPU_CLEANUP_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            assert!(std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "socket::tests::uncertain_cleanup_quarantines_only_the_child_process",
+                    "--nocapture",
+                ])
+                .env(CHILD, "1")
+                .status()
+                .unwrap()
+                .success());
+            return;
+        }
+        let mut reservation = SocketReservation {
+            slot: teeport_helper::HelperSlot::acquire().unwrap(),
+            cleanup_confirmed: true,
+        };
+        let (client, mut worker) = UnixStream::pair().unwrap();
+        let server = thread::spawn(move || {
+            let mut request = [0; 5];
+            worker.read_exact(&mut request).unwrap();
+            // A complete-looking reply followed by a supervisor crash has EOF,
+            // but no supervisor-generated cleanup confirmation.
+            worker.write_all(&[0, 0, 0, 2, b'o', b'k']).unwrap();
+        });
+        assert!(exchange(
+            client,
+            b"x",
+            &AtomicBool::new(false),
+            Instant::now() + Duration::from_secs(1),
+            &mut reservation.cleanup_confirmed,
+        )
+        .is_err());
+        assert!(!reservation.cleanup_confirmed);
+        server.join().unwrap();
+        drop(reservation);
+        assert!(teeport_helper::HelperSlot::acquire().is_err());
     }
     #[test]
     #[ignore = "requires packaged native helper and root-owned isolated socket unit; transport/primitive scope only"]
@@ -522,7 +685,13 @@ mod tests {
         let mut truncated = UnixStream::connect(&client.0).unwrap();
         truncated.write_all(&[0, 0, 0, 2, b'q']).unwrap();
         truncated.set_nonblocking(true).unwrap();
-        cancel_and_drain(&mut truncated, false, Instant::now() + CLEANUP_GRACE).unwrap();
+        cancel_and_drain(
+            &mut truncated,
+            false,
+            Instant::now() + CLEANUP_GRACE,
+            &mut ReplyFrame::default(),
+        )
+        .unwrap();
         assert!(!pids.exists(), "truncated input launched a worker");
         // EOF already established cleanup; allow systemd to retire the accepted
         // connection before the next single-slot activation.
@@ -577,12 +746,12 @@ mod tests {
         };
         wrong.shutdown(Shutdown::Write).unwrap();
         wrong.set_read_timeout(Some(CLEANUP_GRACE)).unwrap();
-        let mut reply = [0; 1];
-        assert_eq!(
-            wrong.read(&mut reply).unwrap(),
-            0,
-            "half-close released a reply"
-        );
+        let mut reply = ReplyFrame::default();
+        while !reply.eof {
+            reply.read(&mut wrong).unwrap();
+        }
+        assert!(reply.confirmed());
+        assert_eq!(reply.length(), 0, "half-close released a worker reply");
         assert_reaped(&processes);
     }
     #[test]
@@ -638,8 +807,7 @@ mod tests {
         schema_request.extend_from_slice(br#"{"type":"object"}"#);
         assert_eq!(schema.run(&schema_request).unwrap().len(), 18);
 
-        // The reservation accounts resources, never authenticated state.
-        let reservation = HelperSlot::acquire().unwrap();
+        // The actual socket client owns the shared reservation through cleanup.
         let cancelled = AtomicBool::new(false);
         thread::scope(|scope| {
             let running = scope.spawn(|| client.run(&[b'p', 22], &cancelled));
@@ -659,12 +827,7 @@ mod tests {
             assert_eq!(running.join().unwrap().unwrap_err(), Error::Cancelled);
             assert_reaped(&processes);
         });
-        // EnrolledBroker retains even confirmed cancelled exchanges until exit.
-        reservation.retain_on_uncertain_cleanup();
-        drop(reservation);
-        assert_eq!(
-            schema.run(&schema_request).unwrap_err(),
-            teeport_helper::Error::Unavailable
-        );
+        // Cancellation with confirmed supervisor EOF must not poison capacity.
+        assert_eq!(schema.run(&schema_request).unwrap().len(), 18);
     }
 }
