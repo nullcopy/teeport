@@ -2,6 +2,9 @@
 
 ## Executed component results
 
+The following native/broker results are the revision-scoped checkpoint at
+`4888a798d53e70448e22f23665181aa311852ec2`, not a current integrated GPU VM grade.
+
 - Rust broker: 16 unit tests and 5 compile-fail API tests pass. Six opt-in
   real-worker/healthy-clock containment tests remain unrun in this execution.
   `cargo clippy -p teeport-nvidia-broker --all-targets -- -D warnings` passes.
@@ -39,14 +42,24 @@ clock sampling, production confinement, live challenge freshness or route
 admission. Raw captures, keys, device identities and evidence are not committed.
 Only sanitized fixed summaries are emitted.
 
+The raw-report service bridge is implemented through the policy-selected enrolled
+local appraiser, with no automatic signed-NRAS fallback. Current
+`teeport.nvidia.appraisal.v2` rejects CC-On/DevTools-off passes and
+`gpu_requirements_established:true`; accepted partial findings cannot construct
+`AuthenticatedGpu` or `VerifiedGpu`. Complete appraisal requires a reviewed
+protocol revision, independently approved authoritative semantics, authentic
+matching fixtures and complete required revocation/state findings. Supplying
+only a mapping approval does not enable completion. No usable route or new
+integrated GPU VM pass is established by this record.
+
 ## Reproduction
 
 Use the pinned development shell for Rust commands:
 
-The parent-owned lockfile needs only the existing pinned `"libc"` entry in
-`teeport-nvidia-broker`'s dependency list. Socket/enrollment tests and clippy
-pass in an isolated workspace copy with that entry; the shared workspace
-manifest, lock and flake remain unchanged.
+The committed workspace already includes the broker dependency, local raw-report
+service branch and pinned `libc` lock entry. The isolated-workspace socket/
+enrollment tests and Clippy result remain historical component evidence, not a
+fresh execution against the current integrated candidate.
 
 ```sh
 nix develop --offline --no-update-lock-file --command \

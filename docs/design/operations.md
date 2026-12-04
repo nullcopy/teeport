@@ -61,9 +61,11 @@ Before declaring deployable-for-use, supply and validate:
    Approval must cover unestablished build, shared-key, plaintext/logging and
    worker-selection assertions; none is an additional permitted unknown.
 3. Immutable verifier/helper artifacts and configuration, reviewed roots and
-   authoritative signed-claim mappings, plus required CPU/GPU collateral,
+   authoritative adapter-specific state semantics, plus required CPU/GPU collateral,
    reference measurements and complete revocation coverage. Incomplete GPU
-   appraisal or unknown required CC/DevTools state still prevents use.
+   appraisal or unknown required CC/DevTools state still prevents use. The local
+   v2 protocol requires a reviewed complete-state protocol revision; a mapping
+   approval alone cannot make it complete.
 4. Positive route-specific evidence that the required admission checks can
    pass using those actual inputs. Configuration parsing, model listing,
    readiness and controlled synthetic dispatch cannot establish this.
@@ -147,13 +149,36 @@ Each `routes` entry has only `alias`, `protocol`, `policy_route`, `context_token
 `input_tokens`, `output_tokens` and `token_estimator`. Alias and policy route are
 nonempty bounded identifiers (128 ASCII bytes, letters/digits/`-_.`), unique
 within config; protocol is exactly `venice-legacy`. Limits are positive integers
-with input/output <= context, constrained by local limits and the policy's
-reviewed route. `token_estimator` names a pinned, reviewed estimator ID from the
-build manifest, not a path, script or URL. The policy route resolves fixed
+with input/output <= context, constrained by local limits and the installed
+policy's authenticated route `token_limits`. Local configuration may narrow,
+not widen, each ceiling. The supported estimator is exactly `utf8-bytes-v1`,
+not a path, script, URL or caller-selected tokenizer. The policy route resolves fixed
 upstream origins/paths, approved measurements, evidence requirements, key
 binding and revocation generation. Configuration cannot override these checks.
 An unknown policy route or estimator makes config invalid. A valid empty route
 set is ready but cannot infer, and is not a functional release.
+
+Every limited-profile policy route requires the closed
+[`token_limits` record](attestation-policy.md#route-token-limits).
+`legacy-confidential-v1` rejects that field and supplies no reviewed token-limit
+entries for active service configuration; its schema is unchanged.
+Offline `check-config` and production startup derive ceilings from exact
+installed policy bytes, not configuration echoed back as approval.
+
+The estimator counts the exact encoded system instruction and normalized
+transcript UTF-8 bytes, including history, tools, schemas, escaping and wrappers,
+then adds exactly **256** framing tokens. This is conservative accounting, not
+a provider-tokenizer claim. The estimated input must fit `input_tokens`;
+requested `max_tokens` must fit `output_tokens`; their sum must fit
+`context_tokens`. All additions and conversions are checked. An omitted
+`max_tokens` uses the configured default narrowed to the effective route output
+ceiling, and that entire default is reserved.
+
+The request boundary enforces local narrowed budgets before acquisition. The
+private admitted route retains the policy ceilings and checks the actual
+protected transcript before encryption. Dispatch rechecks the installed policy
+and counts retained by that transcript, not caller metadata or ciphertext size.
+Neither hardware appraisal nor caller-supplied codec limits widens the budget.
 
 No policy route is admitted without its independently approved provenance and
 fresh profile-required evidence. Live qualification is a separate observed
@@ -213,6 +238,7 @@ selects artifact paths, hashes, executables or trust anchors.
 | `schema_worker` | `{path,sha256}` for the immutable schema compiler/validator worker |
 | `admission_launcher`, `admission_worker`, `admission_config` | Each `{path,sha256}`; required for active routes, selecting the actual isolated admission launcher, `teeport-admission-worker` and direct configuration |
 | `intel_collateral` | `{path,sha256}`; authentic provisioned Intel collateral, required for active routes and bound by the worker manifests |
+| `gpu_helpers` | Optional array, default `[]`, at most 16 closed records containing `enrollment`, `launcher`, `worker`, `configuration` (each `{path,sha256}`) and `worker_socket`; exact local GPU package inputs described below; duplicate enrollment digests/socket paths reject |
 | `images` | Array, default `[]`, of `{os_image_sha256,files}`; each file is `{name,artifact:{path,sha256}}`, with the exact names/material expected by the official image verifier |
 | `artifacts` | Array of policy artifact records `{kind,sha256,path}`; every policy/profile reference must resolve by kind and exact digest |
 
@@ -279,7 +305,15 @@ Public-image scratch is fixed private volatile state, not a configurable path.
 
 ### GPU trust and evidence inputs
 
-The selected NVIDIA verifier's `trust_bundle_sha256` resolves to an immutable
+Policy selects the GPU adapter through the NVIDIA verifier's `format_version`:
+`v1` or `nras-es384-v1` selects signed NRAS; `nvat-local-v2` selects the enrolled
+raw-report appraiser. Unsupported formats deny. No response field selects an
+adapter, and failure never automatically falls back to the other adapter.
+`VerifiedGpu` remains mandatory for admission in either case.
+
+#### Signed NRAS adapter
+
+The signed NVIDIA verifier's `trust_bundle_sha256` resolves to an immutable
 `trust-bundle` artifact with closed JSON schema `teeport.nras-keys.v1` and
 `keys:[{kid,pem,not_before,expires_at}]`. The PEMs are independently approved
 ES384 verification keys, not token-header-selected keys. The record has 1–8
@@ -299,7 +333,7 @@ The selected signed adapter uses unmodified `jsonwebtoken 10.3.0`, ES384 and
 explicit `aws_lc_rs,use_pem` features. It replaces the affected historical
 9.3.1 snapshot; the [dependency record](dependencies.md#signed-nras-rust-source-review)
 keeps both the advisory and exact source-review scopes.
-`VerifiedGpu` remains mandatory for admission. The current envelope adapter requires
+The signed envelope adapter requires
 signed inner NRAS `gpu_tokens`, directly or as a JSON token array in
 `nvidia_payload`. Raw NVIDIA device reports are not signed appraisal tokens.
 The current signed adapter supports 1–8 required devices; larger declared sets
@@ -310,6 +344,54 @@ Signatures, approved issuer/key, nonce, device identities/count, RIM/report/
 revocation findings, required security state and whole-lease validity remain
 required. A missing token, absent independently approved mapping or unsupported
 payload denies; there is no diagnostic conversion or GPU-state fallback.
+An operational signed-NRAS path also needs an approved actual token-acquisition
+contract and exact official EAT/device-set/aggregate semantics. Extracted device
+tokens alone do not establish aggregate or CPU-attachment proof.
+
+#### Enrolled raw-report adapter
+
+The implemented local bridge sends raw `nvidia_payload.evidence_list` reports
+to the enrolled appraiser, not to a JWT parser. The verifier has
+`kind="nvidia-helper"`, `format_version="nvat-local-v2"`,
+`ipc_version="appraisal-v2"` and `network_ids=[]`. Its `artifact_sha256` and
+`executable` identify the native worker, not the daemon.
+`trust_bundle_sha256` identifies the immutable
+`teeport.nvidia.local-enrollment.v1` enrollment artifact, inventoried as
+`trust-bundle`. Enrollment declares exact device identities; the count must
+match the route's serving-device count, not the gateway's local GPU count.
+
+The verifier's `claim_mapping_sha256` identifies a closed
+`teeport.gpu-worker-manifest.v1` record containing exactly:
+
+- `schema`
+- `enrollment_sha256`
+- `launcher_sha256`
+- `worker_sha256`
+- `configuration_sha256`
+- `appraisal_policy_sha256`
+- `worker_socket`
+
+The manifest matches `runtime.gpu_helpers` package pins and the protected
+`/run/teeport-workers` socket. Launcher/native-worker bytes are `verifier`
+inventory artifacts; configuration and independently reviewed appraisal
+subpolicy bytes are `claim-mapping` artifacts. All pins are nonzero exact-byte
+SHA-256 digests. The subpolicy must not reference its enclosing manifest,
+enrollment or policy and create a hash cycle. Offline checking validates these
+inputs without opening the socket; serving also binds the enrolled broker.
+See the [service interface](../../crates/teeport/GPU-WIRING.md) for exact
+package/enrollment details; these pins do not establish security-state semantics.
+
+Only complete authenticated findings matching nonce, exact evidence, enrolled
+identities, helper, configuration, subpolicy and whole-lease validity could
+construct a GPU proof. **Current `teeport.nvidia.appraisal.v2` cannot complete:**
+it rejects CC-On/DevTools-off passes and `gpu_requirements_established:true`.
+Accepted partial findings therefore deny before inference. Full local appraisal
+requires a reviewed protocol revision, independently approved authoritative
+semantics, authentic matching fixtures and every required report/RIM/responder
+chain and revocation proof. A new mapping approval alone cannot enable it.
+No operational route or current integrated GPU VM pass is established here.
+
+#### CPU and origin inputs
 
 The CPU evidence parser accepts supported nested `attestation.evidence`
 boot inputs and consistent aliases. Provisioned `runtime.intel_collateral`
@@ -337,11 +419,14 @@ policy origin/path checks remain mandatory.
 4. Assemble the direct admission configuration, inline runtime inventory and
    both five-pin worker manifests. Validate actual executable/configuration/
    collateral identities and every referenced artifact before starting.
-5. Supply independently approved NRAS keys, the authoritative signed-claim
-   mapping and its approval artifact, and genuine compatible signed GPU
-   appraisals. CPU success does not satisfy GPU appraisal. If actual provider
-   reports need an additional appraisal bridge, qualify that bridge rather
-   than asserting raw reports are signed results.
+5. Supply the policy-selected GPU adapter's actual inputs. Signed NRAS requires
+   independently approved keys, authoritative signed-claim mapping and genuine
+   compatible appraisals plus the approved acquisition/aggregate contract.
+   Local raw reports use the implemented enrolled bridge and exact package/
+   enrollment/manifest/subpolicy pins. That bridge's current v2 protocol remains
+   incomplete; a reviewed protocol revision and complete independently justified
+   state/revocation findings are required, not just a mapping approval.
+   CPU success does not satisfy GPU appraisal; neither adapter is a fallback.
 6. Validate the production policy, floor, inventory and configured route; record
    candidate-specific admission-eligibility evidence before ready-for-use.
 
@@ -349,10 +434,14 @@ policy origin/path checks remain mandatory.
 
 The flake must expose `packages.x86_64-linux.teeport`,
 `packages.x86_64-linux.default` (same derivation),
-`devShells.x86_64-linux.default`, `checks.x86_64-linux.*` and
+`devShells.x86_64-linux.default`, `devShells.x86_64-linux.qualification`,
+`checks.x86_64-linux.*` and
 `nixosModules.default`. The package installs `bin/teeport`, license and public
-contracts. The development shell supplies the pinned Rust toolchain, Cargo,
-rustfmt, Clippy, lockfile/audit/documentation check tools and VM-test tooling.
+contracts. The lightweight default shell supplies pinned Rust 1.88, Cargo,
+rustfmt, Clippy, Python and pkg-config for Rust and dependency/documentation
+checks. The optional `nix develop .#qualification` shell additionally supplies
+cargo-audit, nixfmt, QEMU, jq and curl. Heavy tool availability does not grade
+package/module/VM execution; named flake checks retain their own evidence.
 Pin nixpkgs, Rust toolchain, Cargo dependencies and check actions by immutable
 revision/hash; keep `flake.lock` and `Cargo.lock` reviewed. Cryptographic and
 attestation dependencies remain pinned and unmodified.

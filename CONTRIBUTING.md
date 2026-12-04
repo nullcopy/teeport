@@ -3,9 +3,11 @@
 This guide applies to human and automated contributors.
 
 The daemon/CLI, isolated CPU/boot worker and test-only encrypted socket backend
-are implemented. Scoped compile/unit tests and five passing stock compatibility
-VMs are not production-deployability, complete verifier-containment, real-route
-or completed SDK-to-daemon qualification.
+are implemented. Five stock compatibility VMs and a separate expression-based
+actual SDK-to-daemon fixture VM have scoped passes. The restored named check
+fails for an unclassified cause; one targeted diagnostic passes without
+regrading that failure or qualifying the full named check. None establishes
+production deployability, complete verifier containment or a usable real route.
 Teeport tracks packageable engineering, deployable-for-use delivery, offline
 qualification, live model/tool compliance and actual deployment separately in
 [qualification](docs/qualification/phase2.md).
@@ -48,13 +50,23 @@ python3 -m unittest discover -s tests/licenses -p 'test_*.py'
 git diff --check
 ```
 
-On `x86_64-linux`, the pinned Nix development environment supplies Python
-and the Rust toolchain. Prefix any Python command above as follows:
+On `x86_64-linux`, the pinned default Nix development shell supplies Rust 1.88,
+Cargo, rustfmt, Clippy, Python and pkg-config. It does not include the heavier
+audit/VM tools. Prefix any Python command above as follows:
 
 ```sh
 nix develop --offline --no-update-lock-file \
   --command python3 scripts/check_docs.py
 ```
+
+The optional qualification shell adds cargo-audit, nixfmt, QEMU, jq and curl:
+
+```sh
+nix develop .#qualification --offline --no-update-lock-file
+```
+
+Tool availability is not evidence that a named check or VM passed. Select named
+flake checks separately; do not use the default shell as proof of qualification.
 
 Offline Nix commands require the pinned inputs and build dependencies to be
 available locally. Missing inputs are a check blocker, not a reason to update

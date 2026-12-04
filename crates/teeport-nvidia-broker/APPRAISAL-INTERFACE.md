@@ -39,8 +39,7 @@ boundary. A service must not run the native worker with its network privileges.
 verification path after `AppraisalFindings::complete()` returns a private
 `AuthenticatedGpu`. That handle exposes `nonce()`, `identities()`, `validity()`,
 `evidence_sha256()`, `config_sha256()`, `policy_sha256()` and `helper_sha256()`.
-The parent workspace must add its broker dependency and make the wrapper
-constructor private. Policy authenticates config/helper pins; no caller-supplied
+Policy authenticates config/helper pins; no caller-supplied
 boolean or diagnostic can substitute for the handle. Configuration identity
 is not an approved CC-state mapping; no mapping digest is invented here.
 
@@ -101,14 +100,3 @@ release the reservation only after the complete exchange and cleanup barrier.
 Any enrolled-appraisal error, including cancellation or unconfirmed cleanup,
 conservatively quarantines capacity until process restart. Aggregate
 daemon/worker cgroups and restart cleanup remain mandatory backstops.
-
-Parent integration needs `teeport-attestation` to depend on this broker and use
-the local branch for actual raw reports rather than parsing them as JWTs. Its
-private `VerifiedGpu` wrapper must obtain `findings.complete()`, compare nonce,
-policy/enrollment identities and expected count, then carry the conservative
-validity. Missing completion remains `RequiredClaimMissing`; no externally
-constructible boolean/result record is introduced. The parent's Cargo lockfile
-must add the existing pinned `libc` dependency to `teeport-nvidia-broker`.
-The lockfile change is only `"libc"` in that package's dependency list; no new
-package/version/checksum is introduced. Socket tests/clippy run in an isolated
-workspace copy with that lock entry, preserving parent-owned workspace files.
