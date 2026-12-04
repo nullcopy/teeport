@@ -54,6 +54,14 @@ let
     artifacts = [ ];
   };
   runtime = evaluate { services.teeport.settings = { inherit runtimeFile; }; };
+  gpu = evaluate {
+    services.teeport.workers = {
+      attestationConfig = policy;
+      nvidiaPackage = evaluationPackage // {
+        config = policy;
+      };
+    };
+  };
   fails =
     extra:
     !(builtins.tryEval (builtins.deepSeq (evaluate extra).system.build.toplevel.drvPath true)).success;
@@ -68,6 +76,10 @@ assert !(daemon ? LoadCredential) && !(daemon ? EnvironmentFile);
 assert !(daemon.PrivateNetwork or false) && !(daemon ? IPAddressDeny);
 assert floor.User == "root" && floor.PrivateNetwork && floor.IPAddressDeny == "any";
 assert floor.StateDirectory == "teeport-policy";
+assert gpu.systemd.services."teeport-nvidia-worker@".serviceConfig.RuntimeMaxSec == "10s";
+assert gpu.systemd.services."teeport-nvidia-worker@".serviceConfig.TimeoutStopSec == "2s";
+assert gpu.systemd.services."teeport-nvidia-worker@".partOf == [ "teeport.service" ];
+assert gpu.systemd.services."teeport-admission-worker@".serviceConfig.RuntimeMaxSec == "35s";
 assert base.networking.firewall.allowedTCPPorts == [ ];
 assert runtime.services.teeport.settings.memoryBudgetBytes == 3221225472;
 assert runtime.services.teeport.resources.memoryMax == 3221225472;
