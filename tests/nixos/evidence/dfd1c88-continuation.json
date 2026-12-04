@@ -1,0 +1,126 @@
+{
+  "schema": "teeport.nixos-qualification.v1",
+  "source_commit": "dfd1c8826dc98a88d6dffaf2799f5b85cb7aad27",
+  "overall": "passed",
+  "passed_targets": 2,
+  "failed_targets": 0,
+  "jobs": 1,
+  "cores": 2,
+  "build_timeout_ms": 7200000,
+  "keep_failed": true,
+  "keep_going": true,
+  "internal_security_deadlines_changed": false,
+  "log": "/home/nullcopy/.local/share/opencode/shell/b89cfcd658724d1edc8bb05dbd1fcfab25f5919b/sh_2429c8b19001kTBVt9bchD1DXC.out",
+  "sanitized_summary": "dfd1c88-continuation.txt",
+  "native_bootstrap": {
+    "status": "reused_genuine_pinned_source_build",
+    "out": "/nix/store/gf7nwrr9v27b6aibqyr0qlz674lj25jq-teeport-nvat-native-2.1.0",
+    "substituted_prebuilt_sdk": false,
+    "scope": "Build proof only; native evidence execution is recorded separately below."
+  },
+  "checks": {
+    "deployment-gpu-enrolled": {
+      "status": "passed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/r3qbdqwgrchb5myfnpr22qblwi7la4kd-vm-test-run-teeport-enrolled-gpu-production-bridge.drv",
+      "out": "/nix/store/7llgm9i7lp9dmfaqk7zqd2p4f28b75xp-vm-test-run-teeport-enrolled-gpu-production-bridge",
+      "driver": "/nix/store/b7zgk8wdlvjkmxg5qcg6hkb1f4abyflc-nixos-test-driver-teeport-enrolled-gpu-production-bridge",
+      "script_seconds": 48.01,
+      "historical_clock_setup": {
+        "status": "passed_in_vm",
+        "epoch": 1646096400,
+        "utc": "2022-03-01T01:00:00Z",
+        "epoch_file": "/nix/store/xsy2a0xx2yxxczgs3dwmg6zydh27ffpk-teeport-archived-gpu-certificate-clock",
+        "certificate_chain_intersection": true,
+        "fixture_margin_seconds": 600,
+        "broker_max_utc": 4102444800,
+        "controlled_archive_only": true,
+        "authentic_freshness": false
+      },
+      "qualification_instance": {
+        "load_state": "loaded",
+        "runtime_max": "10s",
+        "active_state": "inactive",
+        "started": false
+      },
+      "tests": [
+        {
+          "name": "actual_enrolled_socket_missing_state_never_constructs_verified_gpu",
+          "passed": 1,
+          "failed": 0,
+          "seconds": 1.09,
+          "scope": "Actual enrolled isolated native appraisals of genuine archived reports establish a signature pass; incomplete findings cannot construct VerifiedGpu and the typed verifier returns RequiredClaimMissing."
+        },
+        {
+          "name": "production::tests::actual_enrolled_production_appraiser_missing_claims_cannot_dispatch",
+          "passed": 1,
+          "failed": 0,
+          "seconds": 0.45,
+          "scope": "Production GPU appraiser returns RequiredClaimMissing; the actual local upstream listener receives zero connections.",
+          "upstream_connections": 0
+        }
+      ],
+      "worker_units_inactive_after_each_test": true,
+      "worker_socket_retained": true,
+      "daemon_inactive_and_listener_absent": true,
+      "approved_gpu_mapping_or_route": false
+    },
+    "deployment-service": {
+      "status": "passed_executed_vm",
+      "vm_executed": true,
+      "cached_vm_result": false,
+      "drv": "/nix/store/ny3401jjd2gid9lw21miyg5kkwsbp1fi-vm-test-run-teeport-deployment-service.drv",
+      "out": "/nix/store/r7bs7wqlzks3zr9238j4ss79a4m38aca-vm-test-run-teeport-deployment-service",
+      "driver": "/nix/store/awk4h3hvqc9c7zmj0fnrxdsm6jbcj0gj-nixos-test-driver-teeport-deployment-service",
+      "script_seconds": 66.57,
+      "service_client": {
+        "status": "passed_executed",
+        "path": "/nix/store/p4vcn298w2k57bmzn3wcy01jg1s2cnpi-service_client.py",
+        "command_seconds": 7.84,
+        "stdout_printed_by_vm_driver": true,
+        "sanitized_stdout": [
+          "shutdown_pre_stop=pending status_class=other_or_none bytes=0",
+          "shutdown_response status_class=other_or_none bytes=0 terminal=eof response_class=empty process=gone deadline=within",
+          "Packaged daemon bind/auth/hardening/secret/lifecycle/core invariants passed"
+        ],
+        "observed_shutdown_response_class": "empty",
+        "observed_shutdown_bytes": 0,
+        "observed_terminal": "eof",
+        "observed_process": "gone",
+        "total_shutdown_oracle_below_11_seconds": true,
+        "exact_shutdown_elapsed_seconds": null,
+        "fixed_408_runtime_branch_observed": false
+      },
+      "passed_boundaries": [
+        "actual packaged daemon auth, Host/Origin and IPv4/IPv6 loopback checks",
+        "unprivileged config validation and incomplete-evidence diagnosis",
+        "malformed admission-worker output suppression",
+        "non-dumpability, zero core limit and typed empty state/credential arrays",
+        "aggregate memory/tasks, cgroup and listener bounds",
+        "sentinel audits including the pending authenticated request",
+        "pre-stop pending-body peek, bounded response closure and PID absence",
+        "restart/readiness, SIGABRT restart and piped-core exclusion",
+        "unprivileged floor advance denied; root advance succeeded",
+        "substituted policy digest and old-policy startup denied",
+        "actual guest reboot and successful driver reconnection",
+        "exact floor bytes persisted across reboot",
+        "post-reboot policy rollback denied startup and left listener absent"
+      ],
+      "full_floor_reboot_lifecycle_qualified": true
+    }
+  },
+  "scope": {
+    "only_two_remaining_targets_requested": true,
+    "transport_or_selected_route_rerun": false,
+    "prior_failed_runs_regraded": false,
+    "fresh_hardware_evidence": false,
+    "authentic_current_freshness": false,
+    "approved_route_admission": false,
+    "live_inference": false,
+    "host_deployment": false,
+    "sdk_vm_run_by_this_continuation": false,
+    "release_approval": false,
+    "legal_clearance": false
+  }
+}
