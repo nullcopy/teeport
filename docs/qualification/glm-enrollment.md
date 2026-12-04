@@ -142,10 +142,57 @@ are unchanged. No qualification result is regraded.
 | `dstack-ingress` | Verified GitHub build statement for image `60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086`, source `Dstack-TEE/dstack-examples@d43a8e5c6a873e9e85ca67941cd08c988faa36a8` |
 | `private-ai-launcher` | Verified build statement for `f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236`, source `redpill-ai/private-ai-launcher@eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e` |
 | `dstack-verifier` | Verified build statement for `a8f4d606ec53bbbf05bb128d618de1de8fbe2f0b8679d326b34710260a290ca4`, source `Dstack-TEE/dstack@350a0a73ffdb6041bda69118f13d81591870b565` |
-| `privatemode-proxy` | Pinned image/config obtained; source/build correspondence unestablished |
-| `prom/node-exporter` | Pinned image/config obtained; source/build correspondence unestablished |
-| `grafana/alloy` | Source/version labels obtained; labels are not verified build provenance |
-| `cvm-log-collector` | Label identifies `Phala-Network/cvm-log-collector@13cd1064897ffb9160297f587d3dd97b45f74799`; source reviewed, image/build correspondence unestablished; one queried attestation endpoint's 404 proves no general absence of provenance |
+| `privatemode-proxy` | Exact index/amd64/config links checked; scoped referrers, GitHub attestation and legacy `.att`/`.sig` checks do not establish source/build correspondence |
+| `prom/node-exporter` | Exact index/amd64/config links checked; release checksums and CircleCI publishing configuration do not authenticate this OCI build |
+| `grafana/alloy` | Exact amd64-subject SLSA-v1 statement is content-addressed by the pinned index, but unsigned; no publisher/builder identity or source/build correspondence authenticated |
+| `cvm-log-collector` | Label identifies `Phala-Network/cvm-log-collector@13cd1064897ffb9160297f587d3dd97b45f74799`; source reviewed, image/build correspondence unestablished; scoped metadata 404s prove no general absence of provenance |
+
+### Bounded OCI metadata and signing records
+
+The sanitized [OCI audit data](glm-oci-metadata-audit.json) records exact compose,
+index/platform/config digests, request URLs/methods/statuses/body hashes, subject
+links and proof limits. Both metadata audits are stopped:
+
+| Audit | Public HTTP calls | Response-body bytes | Result |
+| --- | --- | --- | --- |
+| OCI metadata | 39 of 40 | 121,246 of 8 MiB | Registry index/platform/config relationships checked; no new publisher-authenticated build correspondence |
+| Publisher signing | 16 of 16 | 74,608 of 2 MiB | All seven distinct index/amd64 legacy Cosign `.sig` tag checks returned scoped 404s; no signature obtained |
+
+The 39-call record is reconstructed from recorded tool results. Historical body
+hashes are null unless a recorded successful content-digest comparison establishes
+the exact response hash. The 16-call record contains all complete response-body
+hashes. No response is refetched to fill a historical hash. Authorization headers,
+token payloads and signed redirect queries are not retained.
+
+Alloy's pinned index binds amd64 manifest
+`2fc2ae17ed3b712e37047724efd1cdf7a4124016c0b7522ac469dab0ddf8a8d7`
+to attestation manifest
+`039b99d934b33a5a81439fb7ae4118b87dc3e85bbc936f546e01964dabcf1f09`
+and 12,808-byte statement
+`82a8176b3d71fb311bc1d1cbc5fbf8adde9d5ea9619d9bc435f75e137e071375`.
+The statement has the exact amd64 subject and SLSA-v1 predicate, but no signature
+envelope. Content addressing does not authenticate its publisher or builder.
+
+The tagged publisher-workflow checks establish only published text:
+
+- Alloy `v1.21.2` lists release-publishing workflows, but the fetched
+  `.github/workflows/docker-images.yml` tests Docker builds, not release signing.
+  The listed release workflows were not fetched within the audit cap.
+- Node-exporter `v1.8.2` lists two GitHub workflows and its fetched
+  `.circleci/config.yml` invokes release publishing. Its Darwin binary
+  codesigning steps do not establish an OCI signature.
+- Collector `v0.1.0` returns 404 for the exact `.github/workflows` contents
+  endpoint. Its release metadata has no assets.
+
+No publisher key, OIDC issuer, certificate identity, source commit/ref or
+self-hosted-runner exclusion is authenticated for these four images. A scoped
+404, empty referrers response, checksum asset or unsigned workflow cannot
+establish general absence of provenance or substitute for signed exact-subject
+build/release evidence. The missing input for each image remains publisher-
+authenticated source/build correspondence with an independently reviewed scope.
+No approval, rebuild, runtime qualification or usable-admission result is issued
+by these metadata records; GPU-state, responder-proof and workload/custody gates
+remain mandatory.
 
 The gateway is built at boot from
 `Dstack-TEE/private-ai-gateway@9bbd127fae1de738e591ee78b6cf2b68e7bd5845`.
