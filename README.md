@@ -5,10 +5,11 @@
 Teeport is a Rust project for a local, self-hostable Venice legacy-E2EE relay
 for stock OpenCode.
 
-**An initial runnable daemon and CLI exist**, with compile/unit-test evidence
-and a test-only encrypted socket backend. Production deployability, verifier
-isolation and usable real-route qualification are **not approved**.
-Actual OpenCode SDK-to-daemon encrypted integration has not been executed.
+**The daemon, CLI and isolated CPU/boot worker are implemented**, with scoped
+offline evidence and a test-only encrypted socket backend. Five stock OpenCode
+VM runs pass against controlled fixtures and encrypted codec replay.
+Production deployability, full verifier containment, actual SDK-to-daemon
+integration and usable real-route qualification are **not approved**.
 **Live model/tool compliance is not run, and no host deployment is reported.**
 See [qualification status](docs/qualification/phase2.md) for revision-scoped
 offline evidence and the separately graded production-delivery status.

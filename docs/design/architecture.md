@@ -3,10 +3,10 @@
 This document specifies the architecture contract.
 [Requirements](requirements.md) define mandatory behavior;
 [qualification](../qualification/phase2.md) records implementation evidence.
-The initial daemon/CLI and test-only encrypted socket backend exist at the
-canonical service checkpoint. Production deployability, verifier isolation,
-real-route admission and completed SDK-to-daemon encrypted integration are not
-approved by the initial compile/unit-test evidence.
+The daemon/CLI, isolated CPU/boot worker and test-only encrypted socket backend
+exist at the canonical service checkpoint. Scoped unit results and stock
+compatibility VM passes do not approve production deployability, full verifier
+containment, real-route admission or actual SDK-to-daemon encrypted integration.
 
 ## Trust boundary and data flow
 
@@ -131,10 +131,13 @@ display name `Teeport — Venice E2EE`. Configuration remains credential-free.
 The initial qualified platform is `x86_64-linux`.
 
 The canonical service's inline `[runtime]` table has `schema_version=1`,
-`artifacts`, `schema_launcher`, `schema_worker` and `images`. It selects immutable
-schema executables, provisioned image files and local policy artifacts by exact
-digest. CPU/boot/signed-GPU verification is in-process with running-executable
-identity pins; separately isolated admission-worker execution is not implied.
+`artifacts`, schema pins, image records and direct `admission_launcher`,
+`admission_worker`, `admission_config`, `intel_collateral` pins. It selects
+immutable files, not caller-controlled paths. Initial CPU/signed-GPU checks bind
+the running executable; isolated full CPU/boot verification binds the actual
+admission worker. Both Intel/replay claim mappings select closed five-pin worker
+manifests. Static configuration checks and the actual private invocation are
+separate requirements; diagnostic frames are not production findings.
 The [runtime contract](operations.md#runtime-inventory) and
 [GPU trust/evidence inputs](operations.md#gpu-trust-and-evidence-inputs) specify
 the exact record shapes. Requests cannot select local paths or trust anchors;

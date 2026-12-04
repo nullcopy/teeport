@@ -62,7 +62,7 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | tracing-subscriber 0.3.20 | Fixed allowlisted event formatting; off: `fmt,std`; no caller-controlled filter or body trace | MIT | 1.65 |
 | futures-util 0.3.31 | Bounded stream handling/cancellation; off: `std,async-await` | MIT/A2 | 1.56 |
 | dcap-qvl 0.7.1 | Independent Intel quote/collateral verification; off: `std,ring,default-x509`; **no** `report` network client or `danger-allow-tcb-override` | MIT | ? |
-| jsonwebtoken 9.3.1 | Source-inspected signed-NRAS snapshot; D (`use_pem`), ES384/ring; affected by CVE-2026-25537, not cleared for a deployment candidate | MIT | 1.73.0 |
+| jsonwebtoken 10.3.0 | Selected unmodified signed-NRAS verification; off + `use_pem,aws_lc_rs`; application restricts ES384, exact issuer and trusted interval checks | MIT | 1.85.0 |
 | simple_asn1 0.6.4 | Locked transitive dependency of `jsonwebtoken`'s PEM support, not a new Teeport signature implementation; no crate feature switches | ISC | ? |
 | proptest 1.9.0 (dev) | Property tests for frames, policy, parsers/bindings; off: `std`; generated fixtures synthetic only | MIT/A2 | 1.82 |
 
@@ -626,7 +626,19 @@ required claims block admission, not motivate a handwritten JWT parser.
 
 ### Signed NRAS Rust source review
 
-The canonical service at
+The service at
+[`57005cf206f9c1d441f8d650c17e7fcb66afa3e4`](https://github.com/nullcopy/teeport/commit/57005cf206f9c1d441f8d650c17e7fcb66afa3e4)
+selects `jsonwebtoken = "=10.3.0"` with default features disabled and explicit
+`use_pem,aws_lc_rs`. Its stored archive SHA-256 is
+`0529410abe238729a60b108898784df8984c87f6054c9c4fcacc47e4803c1ce1`,
+matching that committed lock; all 66 archive files match the extracted bytes.
+The normalized manifest declares MIT, Rust 1.85.0, edition 2024 and no build
+script. `simple_asn1 0.6.4` retains the hash below and all twelve files match.
+This source-integrity pass does not qualify the new backend/whole closure,
+notice artifacts or deployment; the historical ring call-path review below
+does not automatically transfer to the explicit AWS-LC backend.
+
+The historical service snapshot at
 [`8b3cce9ab084a5992bad9aa93612ac4000441e0d`](https://github.com/nullcopy/teeport/commit/8b3cce9ab084a5992bad9aa93612ac4000441e0d)
 pins `jsonwebtoken = "=9.3.1"` in `teeport-attestation`. Its default `use_pem`
 feature selects `pem` and `simple_asn1`; the latter is a locked transitive
@@ -672,9 +684,10 @@ validation logic. Upstream identifies versions below 10.3.0 as affected and
 requires unsigned integer `iat`, `nbf` and `exp` through explicit `as_u64`
 checks and trusted-interval comparisons; that is scoped call-path mitigation,
 not advisory clearance or a reason to keep a vulnerable dependency indefinitely.
-A deployment candidate needs a pinned maintained unmodified fixed verifier
-dependency or qualified official-verifier replacement, updated exact source/
-feature/notice inventory, and malformed-time regression tests. Do not patch
+The 10.3.0 selection replaces that affected snapshot using an unmodified fixed
+release. Candidate qualification still needs the updated exact source/feature/
+notice inventory and malformed-time regressions, including exact issuer-string
+and worst-case upper-bound `iat` checks. Do not patch
 cryptographic dependencies locally or treat the earlier archive-integrity pass
 as a passing candidate security grade.
 
