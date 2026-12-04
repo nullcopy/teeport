@@ -23,6 +23,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(result, {
             "schema_version": 1, "qualification": "runtime_plumbing_only",
             "inference_posts": count, "evidence_gets": count, "released": 10 if SCENARIO == "happy" else 0,
+            "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
         })
         execution = load("execution.json")
         self.assertEqual((execution["status"], execution["sdk_exit"], execution["fixture_exit"]), ("pass", 0, 0))

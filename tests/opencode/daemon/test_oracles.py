@@ -27,6 +27,7 @@ class Oracles(unittest.TestCase):
         self.data["fixture.json"] = {
             "schema_version": 1, "qualification": "runtime_plumbing_only",
             "inference_posts": 10, "evidence_gets": 10, "released": 10,
+            "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
         }
         self.data["execution.json"] = {
             "status": "pass", "sdk_exit": 0, "fixture_exit": 0, "sdk_stdout_bytes": 0, "sdk_stderr_bytes": 0,
@@ -53,6 +54,9 @@ class Oracles(unittest.TestCase):
         mutations = [
             lambda d: d["fixture.json"].update(inference_posts=11),
             lambda d: d["fixture.json"].update(evidence_gets=9),
+            lambda d: d["fixture.json"].update(canary_leaks=1),
+            lambda d: d["fixture.json"].update(native_tool_fields=1),
+            lambda d: d["fixture.json"].update(credential_mismatches=1),
             lambda d: d["requests.json"][0]["body"].update(parallel_tool_calls=True),
             lambda d: d["requests.json"][0]["body"]["tools"][0]["function"].update(strict=True),
             lambda d: d["cases.json"]["repair-3"]["files"].update({"repair-3/sum.sh": "wrong"}),
@@ -68,7 +72,8 @@ class Oracles(unittest.TestCase):
     def test_hostile_fixture_must_really_infer_and_release_nothing(self):
         check.SCENARIO = "plaintext"
         fixture = {"schema_version": 1, "qualification": "runtime_plumbing_only",
-                   "inference_posts": 1, "evidence_gets": 1, "released": 0}
+                   "inference_posts": 1, "evidence_gets": 1, "released": 0,
+                   "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0}
         self.data["fixture.json"] = fixture
         self.data["denial.json"] = {"status": "pass", "released_text": 0, "released_tools": 0, "native_requests": 1}
         for name, value in self.data.items():
