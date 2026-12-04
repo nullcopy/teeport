@@ -96,6 +96,16 @@ def main():
     report = json.loads(diagnostic.stdout)
     assert report["schema_version"] == 1 and report["inference_admission"] == "not_evaluated"
     assert "verified" not in report
+    # The actual isolated admission worker must suppress malformed-request output.
+    helper_marker = b"TEEPORT_MALFORMED_HELPER_SENTINEL"
+    with socket.socket(socket.AF_UNIX) as helper:
+        helper.settimeout(10)
+        helper.connect("/run/teeport-workers/admission.sock")
+        payload = b'{"schema":"invalid","sentinel":"' + helper_marker + b'"}'
+        helper.sendall(len(payload).to_bytes(4, "big") + payload)
+        assert helper.recv(1) == b"", "failed admission worker released output"
+    helper_journal = command("journalctl", "--no-pager", "-u", "teeport-admission-worker@*")
+    assert helper_marker.decode() not in helper_journal
     assert (process / "ns/net").readlink() == Path("/proc/1/ns/net").readlink()
     # Non-dumpable processes expose sensitive proc entries as root-owned.
     assert (process / "environ").stat().st_uid == 0, "daemon remains dumpable"

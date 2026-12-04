@@ -23,8 +23,8 @@ pattern in `nullcopy/infra`. Add a reviewed immutable Teeport flake revision to
 that repository's inputs/lockfile, add `teeport` to the existing `specialArgs`,
 and import the wrapper only on the intended OpenCode-server host.
 
-Set `infra.teeport.enable`, `policyFile`, `runtimeFile`, `routes`, `attestationConfig`, and
-`nvidiaPackage` from the independently reviewed enrollment. Route selections
+Set `infra.teeport.enable`, `policyFile`, `runtimeFile`, `routes`, and
+`attestationConfig` from the independently reviewed enrollment. Route selections
 must name that policy's exact route identifiers and justified token estimator
 and budgets. Do not copy a discovered quote into a trusted policy or replace a
 missing pin with a placeholder. The wrapper neither opens the firewall nor
@@ -52,8 +52,7 @@ raising concurrency can also make 3 GiB insufficient.
 
 `infra/enrolled-route.nix` is a host-module function with **required inputs**:
 the reviewed public policy file, its exact route ID, reviewed token limits and
-estimator, public runtime inventory and attestation launch configuration, and
-production NVIDIA helper.
+estimator, public runtime inventory and direct admission-worker configuration.
 It exposes the selected route as `coder`; it does not leave an enabled daemon
 with an empty selection or a disabled-only OpenCode catalog.
 
@@ -69,16 +68,27 @@ rechecks remain mandatory.
 
 Pin `runtime.schema_launcher` to
 `config.services.teeport.workers.schemaLauncher` and `schema_worker` to the
-packaged schema binary. Pin `attestation_helper.launcher` to
+packaged schema binary. Pin `admission_launcher` to
 `config.services.teeport.workers.admissionLauncher`, its worker to packaged
-`teeport-admission-worker`, and its launch record to
+`teeport-admission-worker` as `admission_worker`, and `admission_config` to
 `config.services.teeport.workers.admissionConfigFile`. These read-only module
 values select framed socket clients, not direct verifier processes inside the
 daemon's networked unit. The runtime inventory and launch records contain only
 immutable public artifacts and exact-byte SHA-256 values.
 
-`teeport.lib.mkWorkerManifest` binds the reviewed launcher, worker, launch record,
+`teeport.lib.mkAdmissionConfig { pkgs; worker; images; }` creates the closed
+`teeport.admission-worker.v1` configuration. It contains only the packaged worker
+digest and provisioned public image records, never a root-policy digest.
+`teeport.lib.mkRuntimeInventory` takes `admissionLauncher`, `admissionWorker`,
+`admissionConfig`, and `intelCollateral` in addition to schema pins and artifacts.
+The resulting JSON is rendered inline as `[runtime]`; it is not an external
+runtime-file API.
+
+`teeport.lib.mkWorkerManifest` binds the reviewed launcher, worker, direct config,
 configuration, and collateral exact-byte digests in `teeport.worker-manifest.v1`.
+Pass the same direct configuration for `launcherConfig` and `configuration`.
+The `collateral` bytes must equal the pinned `intel_collateral` bytes actually
+supplied to the CPU/replay verifier, not a trust-bundle hash.
 Enroll that public manifest's digest in the Intel/replay verifier
 `claim_mapping_sha256` slots and include it as a `claim-mapping` runtime artifact.
 Hashing only the worker does not authenticate its invocation. No helper
@@ -86,6 +96,12 @@ configuration may embed the digest of the root policy that references that
 configuration/manifest; the policy is bound dynamically in each admission
 context. An independent helper appraisal-policy identity is not the root
 authorization policy's digest.
+
+GPU state still requires an independently approved signed-GPU trust bundle and
+closed claim mapping. The optional `nvidiaPackage` worker is separate from the
+canonical signed-GPU path; enabling a diagnostic/raw-report helper does not
+enroll a verifier or establish mandatory GPU state. Unsupported raw evidence
+denies. No example supplies missing hardware approval or a GPU-state waiver.
 
 Supply the public policy/artifacts from the independently reviewed enrollment,
 not current endpoint discovery. This repository cannot invent the user's

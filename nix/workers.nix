@@ -72,14 +72,14 @@ in
           null
         else
           "${client admissionWorker admissionConfig "/run/teeport-workers/admission.sock"}/bin/worker-ipc";
-      description = "Fixed framed socket client to pin as runtime attestation_helper.launcher.";
+      description = "Fixed framed socket client to pin as runtime admission_launcher.";
     };
     admissionConfigFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       readOnly = true;
       internal = true;
       default = admissionConfig;
-      description = "Immutable public admission launch record used by the fixed socket client and worker unit.";
+      description = "Direct immutable admission-worker configuration used by the fixed socket client and worker unit.";
     };
     nvidiaLauncher = lib.mkOption {
       type = lib.types.nullOr lib.types.path;

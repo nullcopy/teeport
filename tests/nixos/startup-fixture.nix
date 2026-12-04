@@ -11,8 +11,61 @@ let
   ''}/share/teeport-startup/approval.txt";
   sha = builtins.hashFile "sha256";
   noteDigest = sha note;
-  worker = "${package}/bin/teeport-attestation-worker";
+  worker = admissionWorker;
   workerDigest = sha worker;
+  admissionWorker = "${package}/bin/teeport-admission-worker";
+  imageFiles = {
+    "bios" = note;
+    "kernel" = note;
+    "initrd" = note;
+    "metadata.json" = jsonFile "image-metadata" {
+      bios = "bios";
+      kernel = "kernel";
+      initrd = "initrd";
+      version = "synthetic-startup-only";
+      is_dev = false;
+    };
+  };
+  imageManifest = pkgs.writeText "teeport-startup-sha256sum.txt" (
+    pkgs.lib.concatStringsSep "\n" (
+      pkgs.lib.mapAttrsToList (name: path: "${sha path}  ${name}") imageFiles
+    )
+    + "\n"
+  );
+  image = {
+    os_image_sha256 = sha imageManifest;
+    files = pkgs.lib.mapAttrsToList (name: path: {
+      inherit name;
+      artifact = {
+        inherit path;
+        sha256 = sha path;
+      };
+    }) (imageFiles // { "sha256sum.txt" = imageManifest; });
+  };
+  admissionConfig = builtins.path {
+    path = import ../../nix/admission-config.nix {
+      inherit pkgs;
+      worker = admissionWorker;
+      images = [ image ];
+    };
+    name = "teeport-admission-launch.json";
+  };
+  admissionLauncher = "${
+    import ../../nix/worker-ipc.nix {
+      inherit pkgs;
+      worker = admissionWorker;
+      configuration = admissionConfig;
+      socket = "/run/teeport-workers/admission.sock";
+    }
+  }/bin/worker-ipc";
+  collateral = jsonFile "collateral" { synthetic_startup_only = true; };
+  workerManifest = import ../../nix/worker-manifest.nix {
+    inherit pkgs collateral;
+    launcher = admissionLauncher;
+    worker = admissionWorker;
+    configuration = admissionConfig;
+    launcherConfig = admissionConfig;
+  };
   jsonFile =
     name: value:
     "${pkgs.writeTextDir "share/teeport-startup/${name}.json" (builtins.toJSON value)}/share/teeport-startup/${name}.json";
@@ -65,7 +118,7 @@ let
   artifacts = [
     (artifact "approval" note)
     (artifact "trust-bundle" note)
-    (artifact "claim-mapping" note)
+    (artifact "claim-mapping" workerManifest)
     (artifact "verifier" worker)
     (artifact "measurement-profile" measurement)
     (artifact "key-custody-profile" custody)
@@ -135,7 +188,7 @@ let
               artifact_sha256 = workerDigest;
               format_version = "v1";
               trust_bundle_sha256 = noteDigest;
-              claim_mapping_sha256 = noteDigest;
+              claim_mapping_sha256 = sha workerManifest;
               network_ids = [ ];
             }
             // pkgs.lib.optionalAttrs (kind != "intel-local") {
@@ -187,11 +240,20 @@ let
     }
   );
   runtimeFile = import ../../nix/runtime-inventory.nix {
-    inherit pkgs schemaLauncher artifacts;
+    inherit
+      pkgs
+      schemaLauncher
+      artifacts
+      admissionLauncher
+      admissionWorker
+      admissionConfig
+      ;
+    intelCollateral = collateral;
     schemaWorker = "${package}/bin/teeport-schema-worker";
     images = [ ];
   };
 in
 {
   inherit policyFile runtimeFile;
+  workerSettings.attestationConfig = admissionConfig;
 }

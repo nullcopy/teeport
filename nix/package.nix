@@ -45,6 +45,7 @@ rustPlatform.buildRustPackage {
     "--bin=teeport-schema-worker"
     "--bin=teeport-helper-launcher"
     "--bin=teeport-attestation-worker"
+    "--bin=teeport-admission-worker"
   ];
   cargoTestFlags = [ "--package=teeport" ];
   strictDeps = true;

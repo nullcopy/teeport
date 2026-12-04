@@ -64,11 +64,13 @@ def build(source):
         total += Path(artifact["path"]).stat().st_size
     if total > 256 * 1024 * 1024:
         raise ValueError("runtime_policy_artifact_limit")
-    helper = source["attestation_helper"]
-    if helper is not None:
-        if set(helper) != {"launcher", "worker", "launcher_config", "configuration"}:
-            raise ValueError("runtime_helper_invalid")
-        result["attestation_helper"] = {key: pin(path) for key, path in helper.items()}
+    helper_fields = ("admission_launcher", "admission_worker", "admission_config")
+    selected = [source.get(key) is not None for key in helper_fields]
+    if any(selected) and not all(selected):
+        raise ValueError("runtime_helper_incomplete")
+    for key in (*helper_fields, "intel_collateral"):
+        if source.get(key) is not None:
+            result[key] = pin(source[key])
     return result
 
 

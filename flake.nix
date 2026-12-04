@@ -193,7 +193,7 @@
         };
         deployment-service = import ./tests/nixos/service.nix {
           inherit pkgs;
-          inherit (startupFixture) policyFile runtimeFile;
+          inherit (startupFixture) policyFile runtimeFile workerSettings;
           module = self.nixosModules.default;
           package = teeport;
         };
