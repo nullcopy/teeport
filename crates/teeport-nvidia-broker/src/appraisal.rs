@@ -162,7 +162,8 @@ struct Raw {
     admission: bool,
 }
 
-/// Constructed exclusively from the immutable worker exchange.
+/// Partial authenticated predicates from the immutable worker exchange.
+/// This protocol cannot establish full GPU security state.
 ///
 /// ```compile_fail
 /// let _: teeport_nvidia_broker::AppraisalFindings = serde_json::from_str("{}").unwrap();
@@ -174,7 +175,10 @@ impl AppraisalFindings {
     pub fn devices(&self) -> impl Iterator<Item = DeviceFindings<'_>> {
         self.raw.devices.iter().map(DeviceFindings)
     }
-    /// No current approved mapping establishes CC-On and DevTools-off.
+    /// Always `None` for replies accepted by this protocol revision: CC-On,
+    /// DevTools-off and whole-GPU completion claims are explicitly rejected.
+    /// Full state requires independently approved official semantics and a
+    /// reviewed protocol revision, not configuration-only approval.
     pub fn complete(&self) -> Option<AuthenticatedGpu<'_>> {
         if self.raw.purpose == Purpose::Production && self.raw.gpu_requirements_established {
             Some(AuthenticatedGpu(self))
@@ -184,7 +188,8 @@ impl AppraisalFindings {
     }
 }
 
-/// Whole-device appraisal only; never CPU attachment or route admission.
+/// Reserved whole-device handle, unconstructible in this protocol revision.
+/// Never CPU attachment or route admission.
 ///
 /// ```compile_fail
 /// teeport_nvidia_broker::AuthenticatedGpu::new();

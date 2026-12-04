@@ -2,8 +2,13 @@
 
 `Broker::diagnose` invokes the real `teeport-helper::Runner` and translates the
 frozen offline NVIDIA v1 protocol into **diagnostic findings only**.
-The separate `Broker::appraise` uses [authenticated-appraisal v2](APPRAISAL-INTERFACE.md),
-never a diagnostic conversion. No complete CC-On/DevTools-off mapping is enabled.
+The separate `Broker::appraise` uses [partial authenticated appraisal v2](APPRAISAL-INTERFACE.md),
+never a diagnostic conversion. It authenticates individual predicates, not full
+GPU security state. This protocol rejects CC-On/DevTools-off passes and
+`gpu_requirements_established: true`; accepted findings cannot produce an
+`AuthenticatedGpu`. Production must deny the required missing claims.
+Full state requires independently approved official semantics and a reviewed
+protocol revision. Independent approval is mandatory.
 Neither interface performs acquisition, handles credentials, grants admission,
 or exposes a public raw-reply parser or synthetic clock interface.
 

@@ -1,4 +1,13 @@
-# Authenticated appraisal v2 integration
+# Partial authenticated appraisal v2 integration
+
+This revision authenticates individual GPU predicates, not full GPU security
+state. The parser rejects CC-On/DevTools-off passes and
+`gpu_requirements_established: true`. Consequently `complete()` always returns
+`None` for accepted replies and cannot construct `AuthenticatedGpu`. Raw-report
+production integration must deny the exact required missing claims. A complete
+GPU-state implementation requires independently approved official semantics,
+authentic fixtures and a reviewed protocol revision. Independent approval
+remains mandatory.
 
 The broker's `Broker::appraise` accepts the same evidence, challenge, expected
 devices, mode, lease and cancellation arguments as `Broker::diagnose`.
@@ -71,10 +80,27 @@ The broker requires root listening-peer credentials and nonblocking connect.
 The trusted systemd socket unit must run the exact pinned helper/config in its
 private network/device/filesystem/cgroup boundary, enforce at most 10 seconds
 wall time and at most 2 seconds kill/reap grace, and keep the connection until
-the launcher and descendants have terminated. Cancellation drains to EOF within
-that bound; replies outside the original 10-second UTC envelope cannot pass.
+the launcher and descendants have terminated. Its executable chain is the
+packaged `worker-ipc` supervisor, fixed helper launcher, then native helper and
+config. The broker writes one length-prefixed frame and keeps its write half
+open: subsequent readability, including EOF, is cancellation to this supervisor.
+Cancellation after a complete frame sends a zero byte, then retains the
+connection and caller's processing slot until cleanup EOF. Deadlines and
+invalid replies use the same cleanup barrier. Only a truncated input frame is
+write-half-closed to abort input; it cannot launch a worker. Cleanup uses bounded
+memory and the worker's wall-time/kill-reap envelope. Missing cleanup EOF is an
+unavailable result, never successful transport or proof of reaping.
+Replies outside the original 10-second UTC envelope cannot pass.
 The broker cannot authenticate a root-managed service definition by inspecting
 its socket, so that binding is part of administrator deployment policy.
+
+`EnrolledBroker::appraise` owns the single process-wide
+`teeport_helper::HelperSlot` shared with schema and admission Runner calls. The
+socket transport does not acquire another guard. Successful partial findings
+release the reservation only after the complete exchange and cleanup barrier.
+Any enrolled-appraisal error, including cancellation or unconfirmed cleanup,
+conservatively quarantines capacity until process restart. Aggregate
+daemon/worker cgroups and restart cleanup remain mandatory backstops.
 
 Parent integration needs `teeport-attestation` to depend on this broker and use
 the local branch for actual raw reports rather than parsing them as JWTs. Its
