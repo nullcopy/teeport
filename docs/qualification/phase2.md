@@ -18,7 +18,7 @@ state, freshness, revocation and exact-key/challenge binding remain required.
 | --- | --- | --- |
 | Packageable engineering | NOT YET GRADED for an integrated production candidate | Requires runnable production wiring, stock-client setup, package/module and offline review; does not establish usable approved configuration |
 | Deployable-for-use limited-assurance MVP | NOT ESTABLISHED | No enabled usable approved route with complete validated public approval/verifier inputs and positive route-specific admission-eligibility evidence is recorded; packageability cannot satisfy this outcome |
-| Offline qualification | Partial, revision-scoped results below | Existing component/VM passes do not prove an integrated daemon or independent-builder reproducibility |
+| Offline qualification | Partial, revision-scoped results below | A separate synthetic-admission actual-daemon VM passes; the restored named check fails unclassified and one targeted diagnostic passes without regrading it; no current production-candidate or independent-builder qualification follows |
 | Live model/tool compliance | NOT RUN | No admitted three-/twenty-workflow model execution is recorded |
 | Deployed on a host | NOT PERFORMED | Package/example/VM results are not authorization or evidence of host deployment |
 
@@ -33,7 +33,7 @@ presume one exists. Before ready-for-use can be declared:
 | Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
 | Runtime inventory and verifier closure | Supply inline runtime data, schema and direct admission/collateral pins, complete official images and both Intel/replay five-pin manifests; check actual private invocation identity, not merely installed hashes |
 | Independent workload/custody approvals | Supply substantive review of build correspondence, shared-key recipients/release policy, plaintext/log export and finite worker selection, plus actual policy artifacts; the [GLM dossier](glm-enrollment.md) identifies bounded missing inputs, not a new attachment-proof demand |
-| Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state mapping and matching GPU reference/revocation/verifier material; the concrete unresolved corpus/appraisal findings below remain visible, not waived as routing uncertainty |
+| Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state semantics and matching reference/revocation/verifier material; local v2 also needs a reviewed complete-state protocol revision, not just a mapping approval; unresolved findings are not waived as routing uncertainty |
 | Usable route evidence | Independently establish that required admission checks can pass for that actual route/configuration; readiness, schema parsing and synthetic proof injection are insufficient |
 
 See the [ready-for-use runbook](../design/operations.md#ready-for-use-prerequisites)
@@ -51,9 +51,10 @@ measurement matching remain required; only the residual complete remote runtime
 enforcement claim can fall under the accepted serving-path uncertainty.
 Missing GPU RIM/revocation/security-state findings remain denials under the
 approved limited profile, regardless of CPU verification or configuration
-success. Signed GPU-token compatibility with the real provider envelope and
-independent CC/DevTools claim semantics remain required checks, not inferred
-from a raw `nvidia_payload` field.
+success. Signed NRAS requires genuine token compatibility and approved
+acquisition/aggregate semantics; local raw reports require an enrolled bridge
+and supported complete-state protocol. Neither adapter's independent
+CC/DevTools semantics are inferred from a raw `nvidia_payload` field.
 
 Stock OpenCode automatic reexecution/continuation and duplicate-cost risk are
 accepted residual risks, not a requirement to patch the client. Teeport itself
@@ -63,7 +64,7 @@ or grounds to block independently executable production work.
 
 ### Canonical service interface record
 
-The service checkpoint is
+The historical service test checkpoint is
 [`57005cf206f9c1d441f8d650c17e7fcb66afa3e4`](https://github.com/nullcopy/teeport/commit/57005cf206f9c1d441f8d650c17e7fcb66afa3e4).
 Its locked offline workspace tests and all-target/all-feature Clippy pass;
 privileged/packaged/SDK tests ignored by that unprivileged command remain
@@ -71,6 +72,9 @@ separate. These are not a complete integrated-candidate, package or VM grade.
 The parent integration checkpoint
 [`fd31998c955f8e8adfce886b24a7723666c7255a`](https://github.com/nullcopy/teeport/commit/fd31998c955f8e8adfce886b24a7723666c7255a)
 collects component work; it does not inherit full qualification by aggregation.
+The interface below also includes the committed raw-report bridge and
+`2084a55` token-budget contract collected at `69ba37c`. The older executed
+results do not grade those additions.
 
 - The daemon/CLI and actual test-only encrypted socket backend are implemented.
   Actual SDK-to-daemon encrypted integration is not established by the stock
@@ -87,10 +91,25 @@ collects component work; it does not inherit full qualification by aggregation.
 - The limited CPU/replay profile matches local gateway topology independently
   from required `serving_devices.gpu_count`. Versioned custody policy bounds
   local observed use, not remote issuance or private-key rotation.
-- Mandatory signed-NRAS `VerifiedGpu` uses unmodified `jsonwebtoken 10.3.0`
-  with explicit AWS-LC/PEM features and independently approved key/claim mapping.
-  No CC/DevTools mapping is enrolled. Parsed raw NVIDIA reports still require
-  a genuine typed raw-report bridge and complete appraisal; they are not tokens.
+- Policy selects signed NRAS (`v1`/`nras-es384-v1`) or the implemented enrolled
+  raw-report bridge (`nvat-local-v2`), with no automatic fallback. Signed NRAS
+  uses unmodified `jsonwebtoken 10.3.0` with explicit AWS-LC/PEM features and
+  requires independently approved keys/claim semantics and an actual approved
+  token-acquisition/aggregate contract. Raw reports are not signed NRAS tokens.
+- The local `teeport.nvidia.appraisal.v2` protocol rejects CC-On/DevTools-off
+  passes and `gpu_requirements_established:true`; accepted partial findings
+  cannot construct complete `VerifiedGpu`. Completion needs a reviewed protocol
+  revision, authoritative independently approved semantics, authentic matching
+  fixtures and complete required chain/revocation findings, not just a mapping
+  approval. No operational GPU route is enrolled.
+- Limited routes require authenticated policy-owned `token_limits` under
+  `2084a55`: exact `context_tokens`, `input_tokens`, `output_tokens` and
+  `token_estimator="utf8-bytes-v1"`. Configuration may narrow, not widen, these
+  ceilings. Encoded system/transcript bytes plus exactly 256 framing tokens
+  and the full requested/default output reservation are checked at request,
+  protected-transcript sealing and dispatch boundaries. Strict rejects the new
+  field unchanged. Implementation is not pinned-Rust/Nix VM requalification or
+  actual model approval; see the [token contract](../design/attestation-policy.md#route-token-limits).
 
 Candidate-specific packaging, containment, provider-shape compatibility and
 usable real approval inputs must be reconciled before any ready-for-use verdict.
@@ -104,6 +123,9 @@ usable real approval inputs must be reconciled before any ready-for-use verdict.
 | Bundled exact native-decoder equivalence | Corpus covers 71 original bodies and 284 mutations | Corpus/equivalence work does not establish a passing new integrated execution |
 | Intermediate refresh/discovery series | One full pass, then an independent-oracle failure after ten requests/six rounds | Periodic denied discovery count exceeded that historical profile's exact-three oracle; failure retained, no native audit/codec after it |
 | Five consecutive fresh full stock VM runs | PASS, retained at `fa8ce73` in the candidate-6 record | 50 native POSTs, 30 real tool rounds, 50 independent success-oracle executions, separate native audits and contained codec/crypto replay; zero nonfixture fetch attempts |
+| Separate expression-based actual-daemon fixture VM | PASS, retained at `f30b95e` in the actual-daemon ledger | Four scenarios through actual SDK/service/runtime and immutable schema helper; synthetic admission and root-initialized guest clock, not authentic attestation |
+| Restored named `opencode-daemon` check | FAIL on `cfc4266`; invalid-protected cause unclassified | Happy path and two hostile scenarios pass; invalid-protected client and both oracles fail; private capture is inaccessible and that scenario's inference/release counts are unknown |
+| One targeted invalid-protected diagnostic | PASS, retained by `893f4c2` | Same immutable named driver/fixture, SDK and workers with a test-script override; one native request, one encrypted POST, one evidence GET, zero releases; not a full-check pass, reproduction or regrade of the named failure |
 
 The decoder is bundled under the same ten-second budget, not given a longer
 deadline to hide the failed cold import. The retained result at
@@ -115,6 +137,19 @@ OpenCode patch. Historical failures remain separate. These runs prove scoped
 stock-client compatibility against controlled fixtures and synthetic encrypted
 codec replay, not actual-daemon integration, authentic CPU/GPU admission or live
 encrypted model/tool compliance.
+
+The [actual-daemon record](../../tests/opencode/daemon/README.md) keeps the
+expression-based pass, failed named check and targeted diagnostic separate.
+The expression-based happy path has ten encrypted POSTs and six real tool rounds;
+its three hostile scenarios each have one encrypted POST and zero releases.
+The named check uses a different rebuilt fixture executable from that earlier
+pass. Its invalid-protected failure remains unclassified: no release/inference
+counts, timeout explanation or successful denial are inferred for it.
+The one targeted diagnostic uses the exact named fixture executable and passes
+both hostile-response oracles without added delay, timeout, terminal-observation
+barrier or retry. It neither qualifies the full named check nor explains the
+original failure. All of these are controlled synthetic-admission executions,
+not fresh CPU/GPU attestation, a usable approved route or live model compliance.
 
 ### Native GPU appraisal checkpoint
 
@@ -132,30 +167,36 @@ records:
   revocation proof. A self-signed UNKNOWN response is circular, not clearance.
   The real SDK path therefore still denies.
 - Full GPU measurement/security-state appraisal and an independently approved
-  CC-On/DevTools-off mapping remain unestablished. The 16 broker tests/five
-  compile-fail tests do not replace six unrun real-worker/healthy-clock cases.
-  Raw-report service integration and its package/VM checks remain unqualified.
+  CC-On/DevTools-off mapping remain unestablished. At this checkpoint the 16
+  broker tests/five compile-fail tests do not replace six unrun real-worker/
+  healthy-clock cases. The implemented raw-report bridge does not qualify the
+  current integrated package/VM candidate or overcome the v2 completion rejection.
 
 No complete GPU handle, usable route or live workflow pass follows from these
 component results.
 
 ### Packaging and environment scope
 
-Nix package/module work at
+Historical Nix package/module work at
 [`d30c8e257918d609543d29439d7c37d5f6a5e803`](https://github.com/nullcopy/teeport/commit/d30c8e257918d609543d29439d7c37d5f6a5e803)
-is not a completed deployment-VM or ready-for-use result. Generated runtime
-field parity and actual helper/package containment still require candidate
-reconciliation; a nested helper inventory is not the canonical direct
-admission-pin interface.
+is not a completed deployment-VM or ready-for-use result. That checkpoint's
+nested-helper interface is not the canonical direct admission-pin interface.
+The committed module uses direct pins; current package/containment/runtime
+qualification must target the final candidate, not inherit a historical grade.
 
-An expanded development-shell launch can fail fetching a bootstrap/config
-input before any Python/Rust test starts. That is environment setup failure,
+The historical expanded development-shell launch failed fetching a bootstrap/
+config input before any Python/Rust test started. That is environment setup failure,
 not a failing test or the cause of an independently executed SDK VM result.
 Tests using the lightweight `2dc25f6` shell with the same flake lock and Rust
 1.88 toolchain must still target the current candidate's working tree/manifests;
 they do not qualify the expanded or replacement development shell. Native GPU
 derivation bootstrap failures and the passing stock SDK series retain their
 own execution records. No pinned input or check is waived.
+
+The committed shell split has a lightweight default (Rust 1.88/Cargo/rustfmt/
+Clippy, Python and pkg-config) and optional `qualification` tooling (additionally
+cargo-audit, nixfmt, QEMU, jq and curl). Tool availability does not grade the
+final Nix candidate, GPU VM or restored SDK named check.
 
 ## Offline lifetime and slice boundary
 

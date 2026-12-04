@@ -7,9 +7,12 @@ for stock OpenCode.
 
 **The daemon, CLI and isolated CPU/boot worker are implemented**, with scoped
 offline evidence and a test-only encrypted socket backend. Five stock OpenCode
-VM runs pass against controlled fixtures and encrypted codec replay.
-Production deployability, full verifier containment, actual SDK-to-daemon
-integration and usable real-route qualification are **not approved**.
+VM runs pass against controlled fixtures and encrypted codec replay. A separate
+expression-based actual SDK-to-daemon fixture VM passes; the restored named
+check fails for an unclassified cause. One targeted diagnostic passes without
+regrading that failure or qualifying the full named check.
+Production deployability, full verifier containment and usable real-route
+qualification are **not approved**.
 **Live model/tool compliance is not run, and no host deployment is reported.**
 See [qualification status](docs/qualification/phase2.md) for revision-scoped
 offline evidence and the separately graded production-delivery status.

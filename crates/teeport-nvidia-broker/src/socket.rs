@@ -432,6 +432,51 @@ mod tests {
         server.join().unwrap();
         drop(reservation);
         assert!(teeport_helper::HelperSlot::acquire().is_ok());
+        confirmed_cancellation_holds_capacity_until_confirmation();
+    }
+    fn confirmed_cancellation_holds_capacity_until_confirmation() {
+        let reservation = SocketReservation {
+            slot: teeport_helper::HelperSlot::acquire().unwrap(),
+            cleanup_confirmed: true,
+        };
+        let (client, mut worker) = UnixStream::pair().unwrap();
+        let (frame_ready, observe_frame) = std::sync::mpsc::channel();
+        let (cancel_seen, observe_cancel) = std::sync::mpsc::channel();
+        let (release_cleanup, await_cleanup) = std::sync::mpsc::channel();
+        let cancelled = AtomicBool::new(false);
+        thread::scope(|scope| {
+            let running = scope.spawn(|| {
+                let mut reservation = reservation;
+                exchange(
+                    client,
+                    b"x",
+                    &cancelled,
+                    Instant::now() + Duration::from_secs(2),
+                    &mut reservation.cleanup_confirmed,
+                )
+            });
+            let server = scope.spawn(move || {
+                let mut input = [0; 5];
+                worker.read_exact(&mut input).unwrap();
+                worker.write_all(&[0, 0, 0, 2, b'o', b'k']).unwrap();
+                frame_ready.send(()).unwrap();
+                let mut cancel = [1];
+                worker.read_exact(&mut cancel).unwrap();
+                assert_eq!(cancel, [0]);
+                cancel_seen.send(()).unwrap();
+                await_cleanup.recv_timeout(Duration::from_secs(1)).unwrap();
+                worker.write_all(CLEANUP_CONFIRMED).unwrap();
+            });
+            observe_frame.recv_timeout(Duration::from_secs(1)).unwrap();
+            assert!(teeport_helper::HelperSlot::acquire().is_err());
+            cancelled.store(true, Ordering::Release);
+            observe_cancel.recv_timeout(Duration::from_secs(1)).unwrap();
+            assert!(teeport_helper::HelperSlot::acquire().is_err());
+            release_cleanup.send(()).unwrap();
+            assert_eq!(running.join().unwrap(), Err(Error::Cancelled));
+            server.join().unwrap();
+        });
+        assert!(teeport_helper::HelperSlot::acquire().is_ok());
     }
     #[test]
     fn real_socket_framing_eof_surplus_and_cancellation_are_bounded() {
@@ -568,19 +613,90 @@ mod tests {
         }
     }
     #[test]
+    fn cancellation_preserves_each_partial_reply_boundary() {
+        let mut frame = vec![0, 0, 0, 3, b'a', b'b', b'c'];
+        frame.extend_from_slice(CLEANUP_CONFIRMED);
+        for split in 1..frame.len() {
+            let (mut client, mut worker) = UnixStream::pair().unwrap();
+            worker.write_all(&frame[..split]).unwrap();
+            let mut reply = ReplyFrame::default();
+            while reply.bytes.len() < split {
+                reply.read(&mut client).unwrap();
+            }
+            let remainder = frame[split..].to_vec();
+            let server = thread::spawn(move || {
+                let mut cancel = [1];
+                worker.read_exact(&mut cancel).unwrap();
+                assert_eq!(cancel, [0]);
+                worker.write_all(&remainder).unwrap();
+            });
+            client.set_nonblocking(true).unwrap();
+            cancel_and_drain(
+                &mut client,
+                true,
+                Instant::now() + Duration::from_secs(1),
+                &mut reply,
+            )
+            .unwrap();
+            server.join().unwrap();
+            assert_eq!(reply.payload().unwrap(), b"abc");
+        }
+    }
+    #[test]
+    fn truncated_request_header_and_body_keep_the_cleanup_channel() {
+        for prefix in [b"\0\0".as_slice(), b"\0\0\0\x02x".as_slice()] {
+            let (mut client, mut worker) = UnixStream::pair().unwrap();
+            client.write_all(prefix).unwrap();
+            let expected = prefix.to_vec();
+            let server = thread::spawn(move || {
+                let mut request = Vec::new();
+                worker.read_to_end(&mut request).unwrap();
+                assert_eq!(request, expected);
+                respond(&mut worker, b"");
+            });
+            client.set_nonblocking(true).unwrap();
+            let mut reply = ReplyFrame::default();
+            cancel_and_drain(
+                &mut client,
+                false,
+                Instant::now() + Duration::from_secs(1),
+                &mut reply,
+            )
+            .unwrap();
+            server.join().unwrap();
+            assert!(reply.confirmed());
+            assert_eq!(reply.length(), 0);
+        }
+    }
+    #[test]
     fn uncertain_cleanup_quarantines_only_the_child_process() {
         const CHILD: &str = "TEEPORT_TEST_UNCERTAIN_GPU_CLEANUP_CHILD";
-        if std::env::var_os(CHILD).is_none() {
-            assert!(std::process::Command::new(std::env::current_exe().unwrap())
-                .args([
-                    "--exact",
-                    "socket::tests::uncertain_cleanup_quarantines_only_the_child_process",
-                    "--nocapture",
-                ])
-                .env(CHILD, "1")
-                .status()
-                .unwrap()
-                .success());
+        let Some(mode) = std::env::var_os(CHILD) else {
+            for mode in ["missing-marker", "panic"] {
+                assert!(std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "socket::tests::uncertain_cleanup_quarantines_only_the_child_process",
+                        "--nocapture",
+                    ])
+                    .env(CHILD, mode)
+                    .status()
+                    .unwrap()
+                    .success());
+            }
+            return;
+        };
+        if mode == "panic" {
+            std::panic::set_hook(Box::new(|_| {}));
+            assert!(std::panic::catch_unwind(|| {
+                let _reservation = SocketReservation {
+                    slot: teeport_helper::HelperSlot::acquire().unwrap(),
+                    cleanup_confirmed: false,
+                };
+                panic!("synthetic cleanup unwind");
+            })
+            .is_err());
+            assert!(teeport_helper::HelperSlot::acquire().is_err());
             return;
         }
         let mut reservation = SocketReservation {
@@ -817,13 +933,6 @@ mod tests {
                 teeport_helper::Error::Unavailable
             );
             cancelled.store(true, Ordering::Release);
-            while !running.is_finished() {
-                assert_eq!(
-                    schema.run(&schema_request).unwrap_err(),
-                    teeport_helper::Error::Unavailable
-                );
-                thread::yield_now();
-            }
             assert_eq!(running.join().unwrap().unwrap_err(), Error::Cancelled);
             assert_reaped(&processes);
         });

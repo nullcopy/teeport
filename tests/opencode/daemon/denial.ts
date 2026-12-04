@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url"
 import { config } from "./config"
 import { ensure, requestContract } from "../coding-profile/candidate-4/contract"
-import { catalogReady } from "../coding-profile/candidate-6/setup"
+import { locationReady, promptWithCatalogCheck } from "../coding-profile/candidate-6/setup"
 import { fetchToOrigin } from "./fetch"
 import { denialDiagnostic } from "./diagnostic"
 
@@ -31,19 +31,20 @@ const run = async () => {
   })
   try {
     diagnostic.at("catalog")
-    await catalogReady(sdk, project, diagnostic.setup)
+    await locationReady(sdk, project, diagnostic.setup)
     diagnostic.at("credential-create")
     diagnostic.setup.at("credential-create")
     await sdk.credential.create({ integrationID: "teeport", label: "Synthetic hostile fixture",
       value: { type: "key", key: "TEEPORT_SYNTHETIC_CODING_KEY" } })
-    diagnostic.setup.at("ready")
     // An explicit title avoids starting an unrelated title generation.
     diagnostic.at("session-create")
     const session = await sdk.sessions.create({ location: { directory: project }, title: "Synthetic denial" })
     diagnostic.at("prompt")
-    await sdk.sessions.prompt({ sessionID: session.id, text: "TEEPORT_SYNTHETIC_DENIAL_CANARY" })
+    const waitSignal = await promptWithCatalogCheck(sdk, {
+      sessionID: session.id, text: "TEEPORT_SYNTHETIC_DENIAL_CANARY",
+    }, project, diagnostic.setup)
     diagnostic.at("wait")
-    await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
+    await sdk.experimental.session.wait({ sessionID: session.id }, { signal: waitSignal })
     diagnostic.at("context")
     const messages = await sdk.sessions.context({ sessionID: session.id })
     diagnostic.at("assertions")

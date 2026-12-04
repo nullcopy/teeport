@@ -31,7 +31,7 @@ does not reconstruct the cause of the historical unclassified failures.
 50% SDK pass whose export wrapper fails on missing `out`, and a static build
 preflight failure before new test files were added to the Nix Git source.
 
-The source establishes two distinct lifecycles:
+The source establishes distinct graph, activation and observation lifecycles:
 
 - `packages/server/src/location.ts:75–83` applies the Location middleware;
   `core/src/location-services.ts:68–102,122–137` lazily builds global and Location
@@ -39,20 +39,25 @@ The source establishes two distinct lifecycles:
 - `server/src/handlers/model.ts:11–15` lists currently available models.
   `sdk/test/embedded.test.ts:43–50` explicitly documents asynchronous plugin
   activation and polling for the entry actually needed.
+- `core/src/session/prompt.ts:34–42` awaits `Plugin.awaitActivation` during
+  preparation of the existing planned prompt; `session.ts:166–203` awaits that
+  preparation before admission and execution wake.
 
-The previous observation window starts before lazy graph initialization.
-`setup.ts` explicitly resolves the Location through the supported public
-`sdk.location.get` endpoint before observing catalog activation. It still
-requires the real Teeport entry from actual `sdk.model.list`; it does not use a
-sleep, fake SDK response, weakened catalog condition or larger activation
-timeout. Location boot consumes the existing finite 180-second SDK stage,
-not an added process budget. The activation window stays ten seconds, and the
-source/SDK/oracle/outer budgets remain 120/180/10/320 seconds.
+`setup.ts` resolves the Location through the supported `sdk.location.get`
+endpoint, seeds credentials in the client, then awaits the first already-planned
+prompt's native activation barrier. A single actual `sdk.model.list` assertion
+follows activation; it is not a pre-prompt poll or an extra model operation.
+The real Teeport entry must be present strictly before the unchanged ten-second
+catalog deadline. Late successful SDK responses reject even if cancellation is
+ignored or timer delivery is blocked. Empty post-activation catalogs fail closed.
+The thirty-second session-wait signal starts before that catalog assertion and
+is reused without resetting it. Graph construction and activation consume the
+existing 180-second SDK stage; source/SDK/oracle/outer budgets stay 120/180/10/320.
 
-The deterministic unit regression advances a synthetic clock by twelve seconds
-during Location boot and proves the catalog request receives its fresh unchanged
-ten-second window afterward. Boot failure is terminal, not retried. This tests
-harness lifecycle ordering; only the VM runs exercise actual activation.
+Deterministic units cover graph boot, blocked/failed activation, empty and late
+catalogs, cancellation and wait-window reuse. The source/unit-only contract
+audit is `../../daemon/evidence/readiness-contract-audit.json`. Its revised
+ordering is not qualified by the historical VM executions below.
 
 ## Fresh full VM repetition
 
@@ -133,8 +138,12 @@ Totals are 50 POSTs, 30 real rounds and 50 independent oracle executions.
 The source/SDK/oracle times in milliseconds are respectively:
 `17524/31970/526`, `21552/46301/452`, `49418/54804/517`,
 `51108/53409/544`, `25698/60087/576`. All five report zero nonfixture fetch
-attempts and zero sensitive attempted sends. Catalog activation remains within
-the unchanged ten-second bound. Production service restrictions, request,
+attempts and zero sensitive attempted sends. Revalidated original summary hashes
+bracket catalog observation between the first catalog-list and credential-create
+markers at `3456/4602/5963/3585/6331` ms. First-occurrence checkpoint timings do
+not record the exact final catalog return. These captures do not show the
+late-success defect found by the separate readiness audit and do not qualify
+the updated prompt-activation ordering. Production service restrictions, request,
 worker and aggregate budgets are unchanged.
 
 The final validator rechecks all five outcomes and original capture hashes.
