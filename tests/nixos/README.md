@@ -15,9 +15,11 @@ the heavyweight interactive shell is not needed to run the checks.
 | `deployment-module` | Closed options, exact public policy digest/TOML, Rust/Nix limit parity, reservation overflow, 2/3 GiB runtime memory boundaries, reduced-limit acceptance |
 | `worker-ipc` | Native bounded frames, worker-exit/EOF barrier, failed-exit/trailing/oversized reply suppression, fixed worker selection, stderr suppression, cancellation cleanup |
 | `worker-manifest` | All five immutable invocation digests and manifest changes on configuration substitution |
+| `gpu-worker-manifest` | Five exact GPU enrollment/invocation/subpolicy pins, closed runtime records, duplicate and socket-path rejection |
 | `deployment-workers` | Production socket units, actual cold schema engine through `SchemaWorker` and the pinned client, network namespace, UID/capabilities/seccomp, socket permissions, resources and cleanup |
 | `deployment-service` | Actual packaged `bin/teeport`, root-only floor initialization/rotation/substitution/rollback/reboot, IPv4/IPv6, Host/Origin/auth, diagnostics, aggregate limits, secret sentinels, shutdown/restart and piped-core exclusion |
 | `deployment-enabled-route` | Actual packaged `check-config` with a selected route, direct isolated admission config, five-pin Intel/replay manifest, public collateral and image records; missing/substituted helper and collateral pins deny |
+| `deployment-gpu-enrolled` | Production-purpose enrollment, actual module socket/supervisor/native worker, genuine archived-report signature pass, typed partial-claim denial, production-selector denial with zero upstream connections |
 | `deployment-examples` | Public stock-provider routing, enabled explicit alias, no key/unsupported retry option, disabled host opt-in |
 
 `startup-fixture.nix` installs synthetic public approval records solely to exercise
@@ -29,6 +31,14 @@ are not deployment examples or authentic positive admission evidence.
 The startup VM's root-only clock setup changes only the disposable guest's real
 kernel clock and synchronization status before the unchanged service starts.
 There is no production clock override or disabled clock-health mode.
+
+The GPU bridge VM uses unchanged archived official NVIDIA reports and their
+historical nonce, not newly acquired hardware evidence. Its root-only setup places
+the disposable guest's real healthy clock inside the report certificate interval.
+Both ignored Rust targets must execute: real-native appraisal establishes a
+signature pass before the typed wrapper denies missing state; the production
+selector independently denies dispatch to an actual TCP listener. The daemon
+does not start, and no fixture becomes an approved GPU mapping or usable route.
 
 The actual-socket encrypted SDK fixture is a separate `cfg(test)` executable,
 packaged by `nix/service-fixture.nix`. It must not replace `bin/teeport`.

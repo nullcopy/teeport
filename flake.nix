@@ -213,6 +213,14 @@
         worker-ipc = import ./nix/worker-ipc.nix { inherit pkgs; };
         worker-manifest = import ./nix/check-worker-manifest.nix { inherit pkgs; };
         gpu-worker-manifest = import ./nix/check-gpu-worker-manifest.nix { inherit pkgs; };
+        deployment-gpu-enrolled = import ./nix/check-gpu-enrolled.nix {
+          inherit pkgs rustPlatform serviceFixture;
+          src = pkgs.lib.cleanSource self;
+          native = nvatNative;
+          baselineHelper = nvidiaOffline;
+          module = self.nixosModules.default;
+          package = teeport;
+        };
         deployment-examples = import ./nix/check-deployment-examples.nix {
           inherit pkgs;
           module = self.nixosModules.default;
