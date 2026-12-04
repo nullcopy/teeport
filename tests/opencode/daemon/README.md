@@ -199,6 +199,35 @@ The original thirty-second session-wait signal starts at prompt acceptance,
 before catalog observation, and is reused afterward without resetting it.
 Source, SDK/process, oracle and aggregate ceilings do not increase.
 Units cover blocked/failed activation, empty/late catalogs, ignored cancellation,
-fixed diagnostics and both actual-client call orderings. This contract has
-source/unit evidence only; no updated full VM is executed or qualified.
+fixed diagnostics and both actual-client call orderings. The first full-driver
+execution of this ordering is retained below; it is not a passing qualification.
 The historical named failure remains unclassified.
+
+## Full named-driver execution at `c20e069`
+
+`evidence/full-c20e069.json` records one fresh four-scenario execution of the
+exact pinned named driver. Its unchanged original test script and assertions
+execute verbatim. The retained read-only host observer exports all fixed
+client/fixture counters and host-owned captures before the assertions. This is
+a direct fresh driver execution, not a cached or realized Nix check-output claim.
+SDK, fixture executable bytes, schema-worker contents and original test-script
+bytes match the `cfc4266` baseline. Only the test harness source differs.
+
+The run **fails**. Happy persists ten requests, six completed tool rounds, two
+committed titles and two successful shell verifiers, then reaches the unchanged
+160-second SDK-process timeout without a successful SDK exit. Its fixture exits
+zero with ten encrypted POSTs, ten evidence GETs and zero privacy violations.
+Five happy payload/artifact oracles pass; the execution/wiring oracle fails.
+The exact teardown cause is not established: there is no explicit happy close
+checkpoint, so this does not prove a specific `sdk.close` failure.
+
+All three hostile scenarios pass, each with one native request, one encrypted
+POST, one evidence GET and zero released text/tools. All four scenarios make
+one catalog observation with measured durations `36/22/25/30` ms, within the
+strict ten-second success bound. Eleven of twelve independent oracles pass,
+but neither completed artifacts nor these counts regrade the failed execution.
+There is no kernel OOM observation; the service exits and the guest clock resets.
+No rerun, timeout extension or model retry is performed.
+
+The separate five-run native-audit/codec proof remains scoped to its immutable
+historical driver. Those are not additional stages in this four-scenario check.
