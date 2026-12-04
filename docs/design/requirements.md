@@ -38,7 +38,7 @@ providers, and an operational v2.1 adapter are future work.
 
 | ID | Requirement |
 | --- | --- |
-| ATT-01 | Intel evidence MUST be verified independently using pinned, unmodified verification dependencies: signatures, trusted certificate chain, revocation material, validity periods, quote structure, TCB appraisal, and debug rejection. Provider booleans MUST NOT confer trust. |
+| ATT-01 | Intel evidence MUST be verified independently using pinned, unmodified dependencies: signatures, trusted chain/revocation/time, quote structure, TCB appraisal and debug rejection. Route `quote_framing` MUST be explicitly policy-selected (`exact` default, or exact `venice-zero70-v1` wrapper); strict inner decode/re-encode equality and QVL verification remain mandatory. Outer padding MUST NOT be reported as signed. Provider booleans MUST NOT confer trust. |
 | ATT-02 | A fresh cryptographic challenge and the exact encryption key used for inference MUST be bound to verified evidence using the applicable legacy evidence format. Echoed JSON fields and unrelated canonical ACI fields MUST NOT substitute for that binding. |
 | ATT-03 | Workload measurements and configuration MUST satisfy a versioned, explicitly approved policy with independently established provenance. Catalog discovery or an endpoint's self-published measurement MUST NOT approve a workload. |
 | ATT-04 | Every required admission check MUST pass before any inference request is sent. Missing, malformed, expired, unsupported, or unverifiable required evidence MUST deny admission. Diagnostic results MUST NOT authorize inference. |

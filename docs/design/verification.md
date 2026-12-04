@@ -109,6 +109,17 @@ Selecting a particular dependency version does not satisfy these tests.
 Inspect dependency source pins and confirm no patches/verification skips.
 Provider booleans cannot turn any negative into acceptance.
 
+V02 framing cases follow
+[decision 0008](decisions/0008-explicit-quote-envelope-framing.md). `exact`
+remains the default and rejects every tail. Explicit `venice-zero70-v1` accepts
+only v4 TDX TD10, a decoder-derived complete inner boundary and exactly 70 outer
+zeros. Test short/long/doubled/nonzero tails, bare unwrapped input in alternate
+mode, length overflow/truncation, wrong type/version and nested authentication/
+certification padding. Inner decode/re-encode equality and all QVL negatives
+remain mandatory. Compare original envelope and canonical inner digests, require
+the same inner bytes in CPU/boot/key binding, and challenge every accepted alias.
+No route may trial modes or claim authenticated outer padding.
+
 ### V03 — Binding, policy, scope and dispatch
 
 Challenge every new evidence acquisition with cryptographically fresh nonces.

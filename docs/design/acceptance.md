@@ -105,7 +105,7 @@ are offline compatibility evidence, not live model compliance.
 | SCOPE-02 | V01, V06, V16 | Legacy assumptions/exclusions and truthful active-tampering probes (R/O) | CRYPTO |
 | SCOPE-03 | V01 | Ownership map and production dependency/call-graph audit (R) | SEC |
 | SCOPE-04 | V01, V05, V08, V09 | Accepted-field contract; supported text/tool and rejected modality tests (R/O) | API |
-| ATT-01 | V02 | Authentic/invalid chain, CRL, quote, TCB/debug corpus; dependency audit (O/R) | SEC |
+| ATT-01 | V02 | Authentic/invalid chain/CRL/quote/TCB/debug corpus; explicit framing/tail/nested-padding negatives, distinct envelope/inner digests and unchanged QVL; dependency audit (O/R) | SEC |
 | ATT-02 | V03 | Fresh challenge/exact used key binding and substitution tests (O/R); fresh binding in route gate (L) | SEC |
 | ATT-03 | V03 | Versioned independent immutable workload/source/custody approval and authenticated measured-value matching; mismatch/missing approval denial; limited complete-runtime enforcement remains visibly unknown, not cryptographically verified (R/O) | SEC |
 | ATT-04 | V02, V03, V04 | Dispatch-level zero-send counters for each required failure; bypass audit (O/R) | SEC |

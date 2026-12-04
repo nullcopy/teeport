@@ -33,6 +33,7 @@ qualification.
 - [Bounded schema evaluation](decisions/0005-bounded-schema-evaluation.md)
 - [Limited-assurance operating contract](decisions/0006-limited-assurance-operating-contract.md)
 - [Limited observed-key-use horizon](decisions/0007-observed-key-use-horizon.md)
+- [Explicit quote-envelope framing](decisions/0008-explicit-quote-envelope-framing.md)
 
 ## Reading a security result
 
