@@ -29,8 +29,12 @@ share the Runner's one process-wide helper slot through child cleanup.
 Runtime-enabled configurations reserve 768 MiB beyond the foundation's 256-MiB
 schema slot, plus explicit headroom; insufficient budgets fail
 `runtime_memory_budget`. Complete official OS-image material is required in the
-admission worker's configuration. `utf8-bytes-v1` reserves one token per encoded UTF-8 byte plus 256
-framing tokens; route token budgets remain independently reviewed public data.
+admission worker's configuration. Limited policy routes require closed
+`token_limits` with independently reviewed context/input/output ceilings and
+`token_estimator: "utf8-bytes-v1"`. Configuration cannot widen those ceilings.
+The estimator reserves one token per encoded system-plus-transcript UTF-8 byte,
+256 framing tokens, and the full requested output. The protected transcript is
+checked before encryption and at dispatch. See `TOKEN-LIMITS.md`.
 
 TLS roots are JSON `{schema:"teeport.tls-roots.v1",
 certificates_der_base64:[...]}`. Policy chooses exact HTTPS origins and paths

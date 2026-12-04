@@ -176,6 +176,55 @@ pub(crate) struct Route {
     pub(crate) quote_framing: teeport_attestation::QuoteFraming,
     #[serde(default, deserialize_with = "serving_devices")]
     pub(crate) serving_devices: Option<ServingDevices>,
+    #[serde(default, deserialize_with = "token_limits")]
+    pub(crate) token_limits: Option<TokenLimits>,
+}
+#[derive(Clone, Copy, Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TokenLimits {
+    pub(crate) context_tokens: u64,
+    pub(crate) input_tokens: u64,
+    pub(crate) output_tokens: u64,
+    token_estimator: TokenEstimator,
+}
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum TokenEstimator {
+    Utf8BytesV1,
+}
+impl<'de> Deserialize<'de> for TokenEstimator {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(d)?;
+        if value != teeport_foundation::tokens::TOKEN_ESTIMATOR {
+            return Err(serde::de::Error::custom("token_estimator_invalid"));
+        }
+        Ok(Self::Utf8BytesV1)
+    }
+}
+fn token_limits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<TokenLimits>, D::Error> {
+    TokenLimits::deserialize(d).map(Some)
+}
+impl TokenLimits {
+    fn validate(self) -> Result<(), Error> {
+        if [self.context_tokens, self.input_tokens, self.output_tokens]
+            .iter()
+            .any(|n| *n == 0 || *n > teeport_foundation::tokens::MAX_TOKEN_CEILING)
+            || self.input_tokens > self.context_tokens
+            || self.output_tokens > self.context_tokens
+        {
+            return Err(Error::Invalid);
+        }
+        Ok(())
+    }
+    pub(crate) fn check(self, encoded_bytes: usize, max_tokens: u64) -> Result<(), Error> {
+        teeport_foundation::tokens::check_budget(
+            u64::try_from(encoded_bytes).map_err(|_| Error::ResourceLimit)?,
+            max_tokens,
+            self.context_tokens,
+            self.input_tokens,
+            self.output_tokens,
+        )
+        .map_err(|_| Error::ResourceLimit)
+    }
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -242,6 +291,24 @@ impl Policy {
     }
     pub fn route_ids(&self) -> impl Iterator<Item = &str> {
         self.data.routes.iter().map(|r| r.id.as_str())
+    }
+    /// Policy-owned ceilings only. Strict v1 has no token-limit contract and
+    /// supplies no eligible configuration entries.
+    pub fn reviewed_route_limits(&self) -> Vec<teeport_foundation::config::ReviewedRouteLimits> {
+        self.data
+            .routes
+            .iter()
+            .filter_map(|r| {
+                r.token_limits
+                    .map(|limits| teeport_foundation::config::ReviewedRouteLimits {
+                        policy_route: r.id.clone(),
+                        protocol: teeport_foundation::config::Protocol::VeniceLegacy,
+                        context_tokens: limits.context_tokens,
+                        input_tokens: limits.input_tokens,
+                        output_tokens: limits.output_tokens,
+                    })
+            })
+            .collect()
     }
     pub fn check_time(&self, health: &ClockHealth) -> Result<(), Error> {
         if health.uncertainty() > Duration::from_secs(self.data.limits.clock_uncertainty_seconds) {
@@ -380,6 +447,11 @@ impl Document {
             }
         }
         for r in &self.routes {
+            match (self.profile.as_str(), r.token_limits) {
+                ("legacy-confidential-v1", None) => (),
+                ("legacy-operator-trusted-route-v1", Some(limits)) => limits.validate()?,
+                _ => return Err(Error::Invalid),
+            }
             match (self.profile.as_str(), &r.serving_devices) {
                 ("legacy-confidential-v1", None) => (),
                 ("legacy-operator-trusted-route-v1", Some(devices))

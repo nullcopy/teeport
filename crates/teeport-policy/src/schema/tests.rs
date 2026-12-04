@@ -342,11 +342,136 @@ pub(crate) fn limited_value() -> serde_json::Value {
     p["profile"] = serde_json::json!("legacy-operator-trusted-route-v1");
     p["gpu"]["minimum_relationship_scope"] = serde_json::json!("operator_trusted");
     p["routes"][0]["serving_devices"] = serde_json::json!({"gpu_count":4});
+    // Public synthetic budgets, not model approval.
+    p["routes"][0]["token_limits"] = json!({
+        "context_tokens":32768, "input_tokens":24576, "output_tokens":8192,
+        "token_estimator":"utf8-bytes-v1"
+    });
     p["routes"][0]["required_properties"] =
         serde_json::json!(["cpu", "key_nonce", "workload", "gpu_state"]);
     p["routes"][0]["permitted_unknown_properties"] =
         serde_json::json!(["cpu_gpu_relationship", "confidential_serving_path"]);
     p
+}
+#[test]
+fn limited_token_limits_are_required_closed_and_strict_v1_is_unchanged() {
+    let p = limited_value();
+    assert!(parse(&p).is_ok());
+    let mut missing = p.clone();
+    missing["routes"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("token_limits");
+    assert!(parse(&missing).is_err());
+    for value in [json!(null), json!({}), json!([])] {
+        let mut changed = p.clone();
+        changed["routes"][0]["token_limits"] = value;
+        assert!(parse(&changed).is_err());
+    }
+    let limits = &p["routes"][0]["token_limits"];
+    for key in limits.as_object().unwrap().keys() {
+        let mut changed = p.clone();
+        changed["routes"][0]["token_limits"]
+            .as_object_mut()
+            .unwrap()
+            .remove(key);
+        assert!(parse(&changed).is_err(), "{key}");
+    }
+    for key in ["context_tokens", "input_tokens", "output_tokens"] {
+        for value in [
+            json!(0),
+            json!(-1),
+            json!(1.5),
+            json!("1"),
+            json!(null),
+            json!(teeport_foundation::tokens::MAX_TOKEN_CEILING + 1),
+        ] {
+            let mut changed = p.clone();
+            changed["routes"][0]["token_limits"][key] = value;
+            assert!(parse(&changed).is_err(), "{key}");
+        }
+    }
+    for (key, value) in [
+        ("input_tokens", json!(32769)),
+        ("output_tokens", json!(32769)),
+        ("token_estimator", json!("provider-tokenizer")),
+        ("token_estimator", json!({"utf8-bytes-v1":null})),
+        ("framing_tokens", json!(1024)),
+    ] {
+        let mut changed = p.clone();
+        changed["routes"][0]["token_limits"][key] = value;
+        assert!(parse(&changed).is_err(), "{key}");
+    }
+    let bytes = serde_json::to_string(&p).unwrap();
+    let duplicate = bytes.replace(
+        "\"token_estimator\":\"utf8-bytes-v1\"",
+        "\"token_estimator\":\"utf8-bytes-v1\",\"token_\\u0065stimator\":\"utf8-bytes-v1\"",
+    );
+    assert!(Policy::parse(duplicate.as_bytes()).is_err());
+    let mut strict = production_value();
+    assert!(parse(&strict).is_ok());
+    strict["routes"][0]["token_limits"] = limits.clone();
+    assert!(parse(&strict).is_err());
+    strict["routes"][0]["token_limits"] = json!(null);
+    assert!(parse(&strict).is_err());
+}
+
+#[test]
+fn reviewed_route_limits_are_exact_policy_values_not_config_values() {
+    use teeport_foundation::config::Config;
+    let mut p = limited_value();
+    p["routes"][0]["token_limits"] = json!({
+        "context_tokens":8000,"input_tokens":6000,"output_tokens":1000,
+        "token_estimator":"utf8-bytes-v1"
+    });
+    let policy = parse(&p).unwrap();
+    let caps = policy.reviewed_route_limits();
+    assert_eq!(caps.len(), 1);
+    assert_eq!(caps[0].policy_route.as_str(), "route");
+    assert_eq!(
+        (
+            caps[0].context_tokens,
+            caps[0].input_tokens,
+            caps[0].output_tokens
+        ),
+        (8000, 6000, 1000)
+    );
+    let config = Config::parse(
+        format!(
+            "schema_version=1\npolicy_file=\"/etc/synthetic.json\"\npolicy_sha256=\"{}\"\n\
+        [[routes]]\nalias=\"alias\"\nprotocol=\"venice-legacy\"\npolicy_route=\"route\"\n\
+        context_tokens=8000\ninput_tokens=6000\noutput_tokens=1000\n\
+        token_estimator=\"utf8-bytes-v1\"\n",
+            "1".repeat(64)
+        )
+        .as_bytes(),
+    )
+    .unwrap();
+    let estimators = [teeport_foundation::tokens::TOKEN_ESTIMATOR.parse().unwrap()];
+    assert!(config.validate_route_references(&caps, &estimators).is_ok());
+    for field in ["context", "input", "output"] {
+        let mut widened = config.clone();
+        match field {
+            "context" => widened.routes[0].context_tokens += 1,
+            "input" => widened.routes[0].input_tokens += 1,
+            _ => widened.routes[0].output_tokens += 1,
+        }
+        assert!(
+            widened
+                .validate_route_references(&caps, &estimators)
+                .is_err(),
+            "{field}"
+        );
+    }
+    let mut narrower = config;
+    narrower.routes[0].context_tokens -= 1;
+    narrower.routes[0].input_tokens -= 1;
+    narrower.routes[0].output_tokens -= 1;
+    assert!(narrower
+        .validate_route_references(&caps, &estimators)
+        .is_ok());
+    assert_eq!(policy.reviewed_route_limits(), caps);
+    assert!(production().reviewed_route_limits().is_empty());
 }
 #[test]
 fn limited_profile_is_explicit_and_does_not_weaken_gpu_or_workload() {

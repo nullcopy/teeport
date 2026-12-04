@@ -223,6 +223,15 @@ impl PendingGeneration {
         &self.request
     }
 
+    /// Counts from the retained protected transcript, not caller metadata or
+    /// ciphertext length. Admission rechecks these at the actual write gate.
+    pub fn token_budget(&self) -> (usize, u64) {
+        (
+            self.transcript.encoded_bytes(),
+            self.transcript.controls().max_tokens,
+        )
+    }
+
     /// The trusted HTTP adapter must first enforce status 200, exactly one SSE
     /// content type (optional UTF-8 charset), identity content encoding and valid
     /// transport framing. Call `finish` only after clean actual HTTP EOF.
