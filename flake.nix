@@ -145,6 +145,7 @@
     in
     {
       lib.mkRuntimeInventory = import ./nix/runtime-inventory.nix;
+      lib.mkAdmissionConfig = import ./nix/admission-config.nix;
       lib.mkWorkerManifest = import ./nix/worker-manifest.nix;
       nixosModules.default = import ./nix/module.nix { teeportPackage = teeport; };
       packages.${system} = {
@@ -172,6 +173,10 @@
         ];
       };
       checks.${system} = {
+        gpu-appraisal = import ./nix/check-gpu-appraisal.nix {
+          inherit pkgs;
+          native = nvatNative;
+        };
         deployment-package = import ./nix/check-package.nix {
           inherit pkgs;
           package = teeport;
