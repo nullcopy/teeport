@@ -18,8 +18,10 @@ python3 -B -m unittest discover -s tests/nixos -p 'test_*.py' -v
 These tests cover historical certificate-clock arithmetic and bounded shutdown
 response validation. They do not qualify the packaged service or GPU worker.
 The service fixture holds an authenticated incomplete request open, checks that
-no response precedes shutdown, and requires EOF/reset within the existing read
-bound. Only empty closure or the exact fixed 408 `request_timeout` response is
+no response precedes shutdown, and requires stop, EOF/reset, and PID absence
+within the same absolute 11-second bound. Each read is also capped at the existing
+five seconds, never beyond the remaining total budget. Only empty closure or the
+exact fixed 408 `request_timeout` response is
 accepted. Extra bytes, input reflection, other headers/statuses, and a surviving
 daemon process fail. Diagnostics expose only fixed classifications and counts.
 

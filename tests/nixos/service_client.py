@@ -71,14 +71,13 @@ def assert_request_pending(pending):
     assert classification == "pending", "incomplete authenticated request did not remain pending"
 
 
-def read_shutdown_response(pending):
+def read_shutdown_response(pending, deadline):
     data = bytearray()
-    deadline = time.monotonic() + 5
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return bytes(data), "timeout"
-        pending.settimeout(remaining)
+        pending.settimeout(min(5, remaining))
         try:
             part = pending.recv(min(4096, SHUTDOWN_RESPONSE_MAX + 1 - len(data)))
         except ConnectionResetError:
@@ -94,20 +93,22 @@ def read_shutdown_response(pending):
             return bytes(data), "limit"
 
 
-def assert_shutdown_response(data, terminal, sentinels, *, process_alive):
+def assert_shutdown_response(data, terminal, sentinels, *, process_alive, within_deadline):
     fixed_timeout = re.fullmatch(SHUTDOWN_TIMEOUT_PATTERN, data) is not None
     status_class = shutdown_status_class(data)
     response_class = "empty" if not data else "fixed_408" if fixed_timeout else "unexpected"
     print(
         f"shutdown_response status_class={status_class} bytes={len(data)} "
         f"terminal={terminal} response_class={response_class} "
-        f"process={'alive' if process_alive else 'gone'}",
+        f"process={'alive' if process_alive else 'gone'} "
+        f"deadline={'within' if within_deadline else 'expired'}",
         flush=True,
     )
     assert terminal in ("eof", "reset"), "shutdown response did not close within bounds"
     assert all(marker not in data for marker in sentinels), "shutdown response reflected input"
     assert not data or fixed_timeout, "shutdown emitted an unexpected or incomplete response"
     assert not process_alive, "shutdown left daemon process alive"
+    assert within_deadline, "shutdown response and PID absence exceeded the total stop bound"
 
 
 def main():
@@ -252,11 +253,15 @@ def main():
         audit()
         assert_request_pending(pending)
         started = time.monotonic()
+        deadline = started + 11
         subprocess.run(["systemctl", "stop", "teeport"], check=True, timeout=12)
-        assert time.monotonic() - started < 11
-        data, terminal = read_shutdown_response(pending)
-        assert_shutdown_response(data, terminal, sentinels, process_alive=process.exists())
-    assert not process.exists(), "shutdown left daemon process alive"
+        data, terminal = read_shutdown_response(pending, deadline)
+        process_alive = process.exists()
+        assert_shutdown_response(
+            data, terminal, sentinels, process_alive=process_alive,
+            within_deadline=time.monotonic() < deadline,
+        )
+        assert time.monotonic() < deadline, "total shutdown oracle exceeded the original stop bound"
     assert floor.read_bytes() == original_floor
     subprocess.run(["systemctl", "start", "teeport"], check=True, timeout=30)
     new_pid = command("systemctl", "show", "teeport", "-p", "MainPID", "--value")
