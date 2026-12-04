@@ -4,6 +4,11 @@ All checks are credential-free. None performs live inference or enrolls a route.
 Run named checks with `nix build --no-update-lock-file
 .#checks.x86_64-linux.NAME`.
 
+`nix develop` contains only the pinned Rust toolchain, Python and pkg-config.
+Use `nix develop .#qualification` for optional audit, formatting, QEMU, jq and
+curl tools. Named VM checks retain their own exact driver and QEMU dependencies;
+the heavyweight interactive shell is not needed to run the checks.
+
 | Check | Exercised boundary |
 | --- | --- |
 | `deployment-package` | Production CLI, fixture exclusion, unchanged stock-provider example, installed contracts, original license and exact-lock upstream-notice receipt |

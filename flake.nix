@@ -160,17 +160,26 @@
           launcher = "${schemaResources.workers}/bin/teeport-helper-launcher";
         };
       };
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [
-          toolchain
-          pkgs.python3
-          pkgs.pkg-config
-          pkgs.cargo-audit
-          pkgs.nixfmt
-          pkgs.qemu
-          pkgs.jq
-          pkgs.curl
-        ];
+      devShells.${system} = {
+        default = pkgs.mkShell {
+          packages = [
+            toolchain
+            pkgs.python3
+            pkgs.pkg-config
+          ];
+        };
+        qualification = pkgs.mkShell {
+          packages = [
+            toolchain
+            pkgs.python3
+            pkgs.pkg-config
+            pkgs.cargo-audit
+            pkgs.nixfmt
+            pkgs.qemu
+            pkgs.jq
+            pkgs.curl
+          ];
+        };
       };
       checks.${system} = {
         gpu-appraisal = import ./nix/check-gpu-appraisal.nix {
