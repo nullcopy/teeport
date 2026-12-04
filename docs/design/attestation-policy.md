@@ -99,10 +99,17 @@ complete route” for the limited profile.
    the challenge may be at most 60 s old at dispatch.
 2. Parse bounded evidence with strict field types and duplicate-member rejection.
    Reject conflicting key aliases, unsupported format/version/TEE/algorithm,
-   invalid base64/hex, trailing quote bytes and integer/length overflow.
+    invalid base64/hex, bytes inconsistent with the route's explicit
+    `quote_framing`, nested quote padding and integer/length overflow.
    Treat `verified`, `server_verification`, model names and echoed nonce as
    untrusted annotations. Echo equality is useful validation but not freshness.
-3. Give the raw quote and collateral to the pinned unmodified DCAP verifier.
+3. Give the original canonical inner quote and collateral to the pinned
+   unmodified DCAP verifier. Default `quote_framing="exact"` accepts no tail.
+   Explicit `venice-zero70-v1` accepts only v4 TDX TD10 plus exactly 70 outer
+   zero bytes after the decoder-declared complete quote, with strict inner
+   decode/re-encode equality. It neither signs the outer tail nor changes QVL.
+   [Decision 0008](decisions/0008-explicit-quote-envelope-framing.md) defines
+   alias, length, digest and no-fallback rules.
    Authenticate the quote signature, QE report and its attestation-key binding,
    PCK chain to the explicitly trusted Intel root, certificate constraints and
    validity, signed QE identity, signed TCB information, PCK and root CRLs and
@@ -371,7 +378,7 @@ validation are required before implementation qualification:
 | Network | `id`, `role` (`venice`, `collateral`, `nvidia`, `worker`), `origin` (exact HTTPS host/port 443), `paths` (nonempty exact paths/templates with typed bounded substitutions), `trust_bundle_sha256`; no URL credentials/fragment/query wildcards, no role mixing |
 | Verifier | `id`, `kind` (`intel-local`, `measured-boot-helper`, `nvidia-helper`), `artifact_sha256`, `format_version`, `trust_bundle_sha256`, `claim_mapping_sha256`, `network_ids`; helpers additionally `executable` (absolute immutable store path), `ipc_version`; measured-boot helper has no runtime network IDs; all digests nonzero; paths are trusted local config, never evidence-controlled |
 | Workload | `id`, `approval_sha256`, `source_revision`, `os_image_sha256`, `compose_sha256`, nonempty `container_image_sha256s`, `measurement_profile_sha256`, `key_custody_profile_sha256`; `serving_path_profile_sha256` additionally required in strict, may be absent only in limited as specified below; independent immutable source/workload/custody approval and authenticated measured-value matching remain required |
-| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; limited additionally requires the `serving_devices` record below; referenced IDs must exist and match roles; nonempty `workload_ids` includes every declared plaintext decryptor/forwarding workload, each independently approved |
+| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), optional `quote_framing` (closed enum `exact` default or `venice-zero70-v1`), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; limited additionally requires the `serving_devices` record below; referenced IDs must exist and match roles; nonempty `workload_ids` includes every declared plaintext decryptor/forwarding workload, each independently approved |
 | Route properties | Strict requires `cpu`, `key_nonce`, `workload`, `gpu_state`, `cpu_gpu_relationship`, `confidential_serving_path`; its only permitted unknowns are `exact_weights`, `per_request_gpu_execution`, `post_observation_runtime_continuity`, `legacy_authenticated_exchange`. Limited requires the first four properties and explicitly permits unknown `cpu_gpu_relationship` and `confidential_serving_path` in addition to those original four; no other concessions or overlapping sets |
 
 All identifiers are 1–128 ASCII letters/digits/`._-`, except local paths and
@@ -615,7 +622,7 @@ initial dispatch or establish remote cancellation.
 | --- | --- | --- |
 | SEC-01 | Forged quote, QE report/key binding, PCK chain or Intel root rejects despite `verified:true` | ATT-01, ATT-04, QUAL-01 |
 | SEC-02 | Invalid-signature/root/PCK CRLs, expired/future CRLs, revoked PCK/intermediate and missing coverage reject; replay historical invalid-CRL regression corpus against actual chosen production verifier | ATT-01, QUAL-01 |
-| SEC-03 | Every non-UpToDate/unknown TCB, debug TD and malformed/trailing quote rejects | ATT-01, ATT-04 |
+| SEC-03 | Every non-UpToDate/unknown TCB, debug TD, nested padding or framing mismatch rejects; `exact` rejects any tail, explicit `venice-zero70-v1` requires decoder-delimited v4 TD10 plus exactly 70 outer zeros and unchanged strict inner/QVL validation; distinct envelope/inner digests never imply signed padding | ATT-01, ATT-04 |
 | SEC-04 | Wrong/replayed nonce, only echoed nonce, altered key/address/padding, SHA3 instead of Keccak, malformed point and wrong layout reject; independent v1/v2 fixtures pass only their named profile | ATT-02, PROTO-01 |
 | SEC-05 | Canonical keyset match cannot mask legacy mismatch; canonical binding mismatch alone does not relabel a genuine hardware quote invalid | ATT-02, ATT-07, DOC-01 |
 | SEC-06 | Unreviewed compose/OS/image/KMS, mutable image, event-log mismatch and provider self-enrollment reject | ATT-03 |

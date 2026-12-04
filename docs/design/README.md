@@ -4,9 +4,9 @@
 qualification are separate.** See [qualification](../qualification/phase2.md)
 for observed results and [acceptance](acceptance.md) for status criteria.
 The limited-assurance operating contract does not approve a live route.
-An initial daemon/CLI and test-only encrypted socket backend exist; their
-compile/unit evidence is separate from pending production and SDK integration
-qualification.
+The daemon/CLI, isolated CPU/boot worker and test-only encrypted socket backend
+exist; scoped unit/stock-client VM results remain separate from production,
+actual-daemon integration and live model qualification.
 
 ## Read in this order
 
@@ -33,6 +33,7 @@ qualification.
 - [Bounded schema evaluation](decisions/0005-bounded-schema-evaluation.md)
 - [Limited-assurance operating contract](decisions/0006-limited-assurance-operating-contract.md)
 - [Limited observed-key-use horizon](decisions/0007-observed-key-use-horizon.md)
+- [Explicit quote-envelope framing](decisions/0008-explicit-quote-envelope-framing.md)
 
 ## Reading a security result
 

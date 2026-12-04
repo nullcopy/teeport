@@ -2,9 +2,10 @@
 
 This guide applies to human and automated contributors.
 
-An initial daemon/CLI and test-only encrypted socket backend are implemented.
-Compile/unit-test evidence is not production-deployability, verifier-isolation,
-real-route or completed SDK-to-daemon qualification.
+The daemon/CLI, isolated CPU/boot worker and test-only encrypted socket backend
+are implemented. Scoped compile/unit tests and five passing stock compatibility
+VMs are not production-deployability, complete verifier-containment, real-route
+or completed SDK-to-daemon qualification.
 Teeport tracks packageable engineering, deployable-for-use delivery, offline
 qualification, live model/tool compliance and actual deployment separately in
 [qualification](docs/qualification/phase2.md).

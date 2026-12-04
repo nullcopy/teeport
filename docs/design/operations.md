@@ -58,6 +58,8 @@ Before declaring deployable-for-use, supply and validate:
    immutable container/image revisions and key custody, with the policy's
    digest-addressed provenance records. Operator trust covers actual attachment
    and routing, not approval of an unreviewed workload.
+   Approval must cover unestablished build, shared-key, plaintext/logging and
+   worker-selection assertions; none is an additional permitted unknown.
 3. Immutable verifier/helper artifacts and configuration, reviewed roots and
    authoritative signed-claim mappings, plus required CPU/GPU collateral,
    reference measurements and complete revocation coverage. Incomplete GPU
@@ -72,6 +74,9 @@ required artifact and review/validation action, and prevents a ready-for-use
 claim. Fresh evidence and caller credentials remain per-request prerequisites,
 not daemon-stored secrets. Unrun paid model/tool workflows are a separate live
 compliance result, not an explanation that conceals missing usable configuration.
+The [GLM enrollment dossier](../qualification/glm-enrollment.md) gives a finite
+external-provider request for these approval boundaries. It does not require
+one-hour remote key rotation under the limited local-use-horizon contract.
 
 ## CLI
 
@@ -131,7 +136,7 @@ Top-level schema:
 | `policy_file` | Required absolute public policy-file path |
 | `policy_sha256` | Required lowercase nonzero 64-hex SHA-256 of the exact installed policy bytes |
 | `policy_epoch_floor_file` | Absolute public root-owned record path, default `/var/lib/teeport-policy/floor.json` |
-| `runtime` | Optional closed inline table with `schema_version`, `artifacts`, `schema_launcher`, `schema_worker`, `images`; required for configured inference routes |
+| `runtime` | Optional closed inline table with `schema_version`, `artifacts`, schema pins, image records and the admission/collateral pins below; active routes require the complete verifier closure |
 | `clock_health` | Exact supported value `linux-adjtimex`, default; no disabled/permissive mode |
 | `routes` | Array of reviewed public route records, default `[]` |
 | `limits` | Typed integer table, defaults from [local API](local-api.md#finite-limits) |
@@ -184,6 +189,10 @@ artifacts = []
 images = []
 schema_launcher = { path = "/nix/store/REPLACE/schema-launcher", sha256 = "REPLACE_WITH_EXACT_LAUNCHER_SHA256" }
 schema_worker = { path = "/nix/store/REPLACE/schema-worker", sha256 = "REPLACE_WITH_EXACT_WORKER_SHA256" }
+admission_launcher = { path = "/nix/store/REPLACE/admission-launcher", sha256 = "REPLACE_WITH_EXACT_ADMISSION_LAUNCHER_SHA256" }
+admission_worker = { path = "/nix/store/REPLACE/bin/teeport-admission-worker", sha256 = "REPLACE_WITH_EXACT_ADMISSION_WORKER_SHA256" }
+admission_config = { path = "/nix/store/REPLACE/admission.json", sha256 = "REPLACE_WITH_EXACT_ADMISSION_CONFIG_SHA256" }
+intel_collateral = { path = "/nix/store/REPLACE/intel-collateral.json", sha256 = "REPLACE_WITH_EXACT_COLLATERAL_SHA256" }
 ```
 
 Publish reviewed route records separately with independently justified token
@@ -202,6 +211,8 @@ selects artifact paths, hashes, executables or trust anchors.
 | `schema_version` | Required integer exactly 1 |
 | `schema_launcher` | `{path,sha256}` for the immutable bounded schema launcher |
 | `schema_worker` | `{path,sha256}` for the immutable schema compiler/validator worker |
+| `admission_launcher`, `admission_worker`, `admission_config` | Each `{path,sha256}`; required for active routes, selecting the actual isolated admission launcher, `teeport-admission-worker` and direct configuration |
+| `intel_collateral` | `{path,sha256}`; authentic provisioned Intel collateral, required for active routes and bound by the worker manifests |
 | `images` | Array, default `[]`, of `{os_image_sha256,files}`; each file is `{name,artifact:{path,sha256}}`, with the exact names/material expected by the official image verifier |
 | `artifacts` | Array of policy artifact records `{kind,sha256,path}`; every policy/profile reference must resolve by kind and exact digest |
 
@@ -219,12 +230,52 @@ and aggregate image bytes to 100 MiB. Policy artifacts retain the policy
 loader's closed-reference, count, size, path and ownership checks. Public does
 not mean writable by a caller or the service account.
 
-CPU, measured-boot and signed-GPU verification in the canonical service run
-in-process; the immutable running service executable must match the selected
-verifier artifact pins. Schema validation uses its supervised networkless
-worker. This is not a claim of separately isolated CPU/admission-worker
-execution. Verifier isolation/containment still requires its own candidate
-implementation and evidence; no diagnostic reply can substitute for proof.
+The service's initial CPU and signed-GPU verifier pins identify the immutable
+running executable. Full CPU/boot replay is independently repeated by the
+isolated admission worker, whose actual executable must match the measured-boot
+verifier pin. This implemented boundary still needs candidate-specific
+containment/package/VM qualification; no diagnostic reply can substitute for
+the production exchange.
+
+### Direct admission configuration and worker manifests
+
+`runtime.admission_config` directly identifies a closed JSON record with exactly
+`schema="teeport.admission-worker.v1"`, `worker_sha256` and `images`. Image
+records use `{os_image_sha256,files:[{name,artifact:{path,sha256}}]}`.
+Provision complete matching official images there; the admission worker does
+not obtain them from provider-controlled paths or network fetching. The
+launcher consumes this direct configuration, with no extra configuration-file
+indirection and no root-policy digest embedded in it.
+
+**Both** the Intel and measured-boot verifier's `claim_mapping_sha256` artifacts
+must resolve to closed `teeport.worker-manifest.v1` records containing exactly
+the schema field and these five pins:
+
+- `launcher_sha256`
+- `worker_sha256`
+- `launcher_config_sha256`
+- `configuration_sha256`
+- `collateral_sha256`
+
+Both manifests must match the actual selected closure. Direct configuration
+means `launcher_config_sha256 == configuration_sha256 == admission_config.sha256`;
+do not invent a second file or policy-hash cycle. Static identities are checked
+before the listener starts. At admission, the private worker invocation and
+exact collateral-input digest must also match; configured hashes alone do not
+prove that an approved worker executed.
+
+`BootBroker` passes bounded canonical quote, collateral, full event-log and VM
+configuration bytes, trusted appraisal interval and exact invocation context
+over private Runner IPC. No credentials or conversation are sent. The worker
+independently authenticates Intel evidence and performs full official image/
+replay verification, returning context-bound typed measurements. The reply
+binds the exact request, input and executable/configuration digests. The
+diagnostic worker is a different protocol and cannot supply those findings.
+Kernel-enforced network denial precedes input. The launcher enforces the
+1 GiB address-space cap; the broker bounds requests/replies to 8 MiB/1 MiB and
+its execution to twenty seconds within the existing total verification budget.
+The one shared Runner slot remains owned through descendant cleanup.
+Public-image scratch is fixed private volatile state, not a configurable path.
 
 ### GPU trust and evidence inputs
 
@@ -244,10 +295,10 @@ mapping; syntactically acceptable names do not establish those meanings.
 The referenced approval is a real independent review artifact, not a hash
 invented to make an unqualified claim name pass configuration validation.
 
-The source-inspected `SignedGpuVerifier` at `8b3cce9` uses unmodified
-`jsonwebtoken 9.3.1` and ES384. That version has a
-[known advisory requiring candidate replacement/requalification](dependencies.md#signed-nras-rust-source-review);
-source integrity and application-level time checks do not clear the dependency.
+The selected signed adapter uses unmodified `jsonwebtoken 10.3.0`, ES384 and
+explicit `aws_lc_rs,use_pem` features. It replaces the affected historical
+9.3.1 snapshot; the [dependency record](dependencies.md#signed-nras-rust-source-review)
+keeps both the advisory and exact source-review scopes.
 `VerifiedGpu` remains mandatory for admission. The current envelope adapter requires
 signed inner NRAS `gpu_tokens`, directly or as a JSON token array in
 `nvidia_payload`. Raw NVIDIA device reports are not signed appraisal tokens.
@@ -260,18 +311,19 @@ revocation findings, required security state and whole-lease validity remain
 required. A missing token, absent independently approved mapping or unsupported
 payload denies; there is no diagnostic conversion or GPU-state fallback.
 
-The CPU evidence envelope supplies DCAP `collateral` alongside quote,
-event log and VM configuration, directly or under its supported `attestation`
-record. The in-process verifier authenticates those original signed
-chain/CRL/TCB/QE objects independently. Collateral is not an inline runtime
-configuration field and provider booleans confer no trust.
+The CPU evidence parser accepts supported nested `attestation.evidence`
+boot inputs and consistent aliases. Provisioned `runtime.intel_collateral`
+supplies the public bundle absent from the provider envelope; required
+signatures, CRLs, validity and exact worker-manifest pins still apply to the
+actual bytes. Route `quote_framing` is selected in policy, not inferred from
+the response. See [decision 0008](decisions/0008-explicit-quote-envelope-framing.md).
 HTTPS origin roots are a separate `trust-bundle` artifact with JSON
 `{schema:"teeport.tls-roots.v1",certificates_der_base64:[...]}`; normal TLS and
 policy origin/path checks remain mandatory.
 
 ### Provisioning checklist
 
-1. Package the immutable daemon and schema launcher/worker with their actual
+1. Package the immutable daemon, schema and admission launcher/workers with their actual
    containment configuration; obtain exact-byte executable/artifact digests.
 2. Provision the complete matching official OS-image files. The quote's image
    identifier is not the missing image material; runtime image fetching is
@@ -282,8 +334,9 @@ policy origin/path checks remain mandatory.
    serving-path record and use CPU/replay measurement plus custody review;
    neither permits fake attachment/channel/forwarding proof hashes or omitted
    declared-decryptor review. No endpoint self-report supplies those approvals.
-4. Assemble the inline runtime artifact/image inventory, actual verifier
-   identity pins and schema executable pins. Validate all cross-references.
+4. Assemble the direct admission configuration, inline runtime inventory and
+   both five-pin worker manifests. Validate actual executable/configuration/
+   collateral identities and every referenced artifact before starting.
 5. Supply independently approved NRAS keys, the authoritative signed-claim
    mapping and its approval artifact, and genuine compatible signed GPU
    appraisals. CPU success does not satisfy GPU appraisal. If actual provider
@@ -312,6 +365,7 @@ attestation dependencies remain pinned and unmodified.
 | `package` | `package` | Flake Teeport package |
 | `settings.listen` | `listOf str` | `["127.0.0.1:8787"]`, runtime numeric-loopback validation |
 | `settings.policyFile` | `path` | Required when enabled; public immutable policy only |
+| `settings.runtimeFile` | `nullOr path` | Default `null`; public JSON inventory rendered into the daemon's inline `[runtime]` table, not a `runtime.file` daemon option |
 | `settings.policyEpochFloorFile` | Absolute-path `str` | `/var/lib/teeport-policy/floor.json`; deployment-owned persistent public state, not copied into the store |
 | `settings.routes` | `listOf` closed route submodule | `[]`; fields map exactly from TOML schema above, using snake_case route keys |
 | `settings.limits` | Closed submodule of integers | Defaults from local API; positive except nonnegative queue |
