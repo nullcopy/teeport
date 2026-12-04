@@ -133,3 +133,19 @@ output, source, executable, worker and capture hashes are in the ledger.
 The test-only admission boundary and root-initialized guest-clock condition
 remain explicit: this proves actual runtime wiring and encrypted framing, not
 authentic attestation, an admitted live route, model compliance or deployment.
+
+## Named-check evidence
+
+`evidence/named-check-cfc4266.json` records the restored named flake check on
+`cfc4266`, including the `ace6b0a` bounded-artifact hashing implementation.
+It executes a new VM, not a cached verification. The stock SDK, harness,
+fixture source, SSE encoder source and worker NAR match the expression-based
+pass, but the rebuilt fixture executable differs.
+
+The named VM passes the happy path and the plaintext and malformed-cipher
+scenarios. The invalid-protected client and both associated oracles fail.
+Its cause is unclassified: the retained private capture is owned by the Nix
+builder and inaccessible to the host test user. No inference count or release
+claim is established for that failed scenario. The service exits, MainPID is
+zero and the guest clock is reset. This is a failed named check, distinct from
+the passing expression-based artifact.

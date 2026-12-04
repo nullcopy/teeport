@@ -237,6 +237,12 @@ performs one encrypted POST and releases no text or tools. Credentials and
 plaintext canaries remain confined. That fixture uses explicit test-only
 synthetic admission and a root-initialized guest kernel clock, not authentic
 hardware verification or independently established serving-path evidence.
+The restored named check has a separate
+[failed execution ledger](../../tests/opencode/daemon/evidence/named-check-cfc4266.json)
+on `cfc4266`: its happy path and two hostile scenarios pass, but the
+invalid-protected client and its oracles fail for an unclassified cause.
+The rebuilt fixture executable differs from the expression-based pass.
+The named check is not qualified by that earlier passing artifact.
 Use synthetic content and test credentials until the separately authorized live
 gate. Fill route and policy values from the release manifest rather than guessing
 budgets or evidence provenance. The following procedures distinguish the
