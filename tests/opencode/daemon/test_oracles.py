@@ -22,7 +22,8 @@ class Oracles(unittest.TestCase):
                      ("requests.json", "responses.json", "cases.json", "summary.json")}
         for index, response in enumerate(self.data["responses.json"]):
             response["request_index"] = index
-        self.data["summary.json"].update(completion_source="external-daemon", sdk_fixture_server=False)
+        self.data["summary.json"].update(completion_source="external-daemon", sdk_fixture_server=False,
+                                        deniedOrigins=0, deniedDestinations=[])
         self.data["fixture.json"] = {
             "schema_version": 1, "qualification": "runtime_plumbing_only",
             "inference_posts": 10, "evidence_gets": 10, "released": 10,

@@ -1,9 +1,6 @@
 use crate::cli::Failure;
-use std::path::{Path, PathBuf};
-use teeport_attestation::{
-    boot::{OfflineBootVerifier, ProvisionedImage},
-    ImmutableArtifact,
-};
+use std::path::Path;
+use teeport_attestation::{boot::ProvisionedImage, ImmutableArtifact};
 use teeport_foundation::config::{ArtifactKind as K, Config, PublicArtifact};
 use teeport_policy::{ArtifactKind as A, ArtifactReference, InstalledPolicy, Policy};
 use teeport_schema::SchemaWorker;
@@ -46,6 +43,7 @@ pub(crate) fn public(a: &PublicArtifact, max: usize) -> Result<Vec<u8>, Failure>
     Ok(bytes)
 }
 pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
+    validate_runtime_memory(config)?;
     let bytes = InstalledPolicy::read_public(&config.policy_file, 1_048_576)
         .map_err(|_| Failure::Config)?;
     config
@@ -73,11 +71,83 @@ pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
         )
         .map_err(|_| Failure::Config)?;
         let _ = images(config)?;
+        if !config.routes.is_empty() {
+            let _ = boot_broker(config)?;
+            let collateral = runtime.intel_collateral.as_ref().ok_or(Failure::Config)?;
+            let bytes = public(collateral, 8 * 1024 * 1024)?;
+            teeport_attestation::OfflineCpuVerifier::from_acquired(bytes)
+                .map_err(|_| Failure::Config)?;
+            for route in &config.routes {
+                for digest in policy
+                    .worker_manifest_digests(route.policy_route.as_str())
+                    .map_err(|_| Failure::Config)?
+                {
+                    let reference = runtime
+                        .artifacts
+                        .iter()
+                        .find(|a| a.kind == K::ClaimMapping && a.sha256 == digest)
+                        .ok_or(Failure::Config)?;
+                    let bytes = public(
+                        &PublicArtifact {
+                            path: reference.path.clone(),
+                            sha256: digest,
+                        },
+                        1_048_576,
+                    )?;
+                    let manifest = teeport_policy::WorkerManifest::parse(&bytes)
+                        .map_err(|_| Failure::Config)?;
+                    let launcher = runtime
+                        .admission_launcher
+                        .as_ref()
+                        .ok_or(Failure::Config)?
+                        .sha256;
+                    let worker = runtime
+                        .admission_worker
+                        .as_ref()
+                        .ok_or(Failure::Config)?
+                        .sha256;
+                    let configuration = runtime
+                        .admission_config
+                        .as_ref()
+                        .ok_or(Failure::Config)?
+                        .sha256;
+                    manifest
+                        .check_static(launcher, worker, configuration, Some(collateral.sha256))
+                        .map_err(|_| Failure::Config)?;
+                }
+            }
+        }
     } else if !config.routes.is_empty() {
         return Err(Failure::Config);
     }
     Ok(policy)
 }
+
+fn required_memory(
+    limits: &teeport_foundation::limits::Limits,
+    headroom: u64,
+    full_runtime: bool,
+) -> Result<u64, Failure> {
+    let base = limits
+        .memory_reservation()
+        .map_err(|_| Failure::RuntimeMemory)?
+        .total_bytes;
+    base.checked_add(headroom)
+        .and_then(|n| n.checked_add(if full_runtime { 768 * 1024 * 1024 } else { 0 }))
+        .ok_or(Failure::RuntimeMemory)
+}
+fn validate_runtime_memory(config: &Config) -> Result<(), Failure> {
+    if required_memory(
+        &config.limits,
+        config.memory_headroom_bytes,
+        config.runtime.is_some(),
+    )? > config.memory_budget_bytes
+    {
+        return Err(Failure::RuntimeMemory);
+    }
+    Ok(())
+}
+
 pub(crate) fn schema(config: &Config) -> Result<SchemaWorker, Failure> {
     let r = config.runtime.as_ref().ok_or(Failure::Config)?;
     public(&r.schema_launcher, 64 * 1024 * 1024)?;
@@ -118,19 +188,40 @@ pub(crate) fn images(config: &Config) -> Result<Vec<ProvisionedImage>, Failure> 
     }
     Ok(images)
 }
-pub(crate) fn boot(config: &Config) -> Result<OfflineBootVerifier, Failure> {
-    // PrivateTmp places this public-image-only scratch outside persistent state.
-    let scratch = PathBuf::from("/tmp/teeport-image-verification");
-    use std::os::unix::fs::{MetadataExt, PermissionsExt};
-    match std::fs::create_dir(&scratch) {
-        Ok(()) => std::fs::set_permissions(&scratch, std::fs::Permissions::from_mode(0o700))
-            .map_err(|_| Failure::Config)?,
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
-        Err(_) => return Err(Failure::Config),
+pub(crate) fn boot_broker(
+    config: &Config,
+) -> Result<teeport_attestation::broker::BootBroker, Failure> {
+    let r = config.runtime.as_ref().ok_or(Failure::Config)?;
+    teeport_attestation::broker::BootBroker::new(
+        r.admission_launcher.as_ref().ok_or(Failure::Config)?,
+        r.admission_worker.as_ref().ok_or(Failure::Config)?,
+        r.admission_config.as_ref().ok_or(Failure::Config)?,
+    )
+    .map_err(|_| Failure::Config)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn runtime_memory_accounts_shared_one_gib_helper_without_weakening_schema_defaults() {
+        let limits = teeport_foundation::limits::Limits::default();
+        let headroom = 536_870_912;
+        let base = required_memory(&limits, headroom, false).unwrap();
+        let full = required_memory(&limits, headroom, true).unwrap();
+        assert_eq!(full - base, 768 * 1024 * 1024);
+        assert!(base <= 2_147_483_648);
+        assert!(full > 2_147_483_648 && full <= 3_221_225_472);
+        assert!(required_memory(&limits, u64::MAX, true).is_err());
+        for (budget, valid) in [(full - 1, false), (full, true), (3_221_225_472, true)] {
+            let source=format!("schema_version=1\npolicy_file=\"/etc/fixture-policy.json\"\npolicy_sha256=\"{}\"\nmemory_budget_bytes={budget}\n[runtime]\nschema_version=1\nartifacts=[]\nschema_launcher={{path=\"/nix/store/00000000000000000000000000000000-fixture/bin/launcher\",sha256=\"{}\"}}\nschema_worker={{path=\"/nix/store/00000000000000000000000000000000-fixture/bin/worker\",sha256=\"{}\"}}\n",
+                "1".repeat(64),"2".repeat(64),"3".repeat(64));
+            let config = Config::parse(source.as_bytes()).unwrap();
+            assert_eq!(validate_runtime_memory(&config).is_ok(), valid);
+        }
+        let mut reduced = limits;
+        reduced.concurrent_requests = 1;
+        reduced.queue_requests = 0;
+        assert!(required_memory(&reduced, headroom, true).unwrap() < full);
     }
-    let meta = std::fs::symlink_metadata(&scratch).map_err(|_| Failure::Config)?;
-    if !meta.is_dir() || meta.uid() != unsafe { libc::geteuid() } || meta.mode() & 0o777 != 0o700 {
-        return Err(Failure::Config);
-    }
-    OfflineBootVerifier::new(images(config)?, scratch).map_err(|_| Failure::Config)
 }

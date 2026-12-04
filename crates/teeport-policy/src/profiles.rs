@@ -30,8 +30,10 @@ pub(crate) struct Measurement {
     pub(crate) mr_aggregated: PolicyDigest,
     pub(crate) key_provider_info_sha256: PolicyDigest,
     pub(crate) expected_gpu_count: u64,
-    gpu_identity_binding: String,
+    #[serde(default)]
+    gpu_identity_binding: Option<String>,
     system_ready_event: String,
+    #[serde(default)]
     pub(crate) allowed_kms_roots: Vec<PolicyDigest>,
 }
 #[derive(Deserialize)]
@@ -43,6 +45,31 @@ struct Custody {
     key_release_policy_sha256: PolicyDigest,
     maximum_key_lifetime_seconds: u64,
     tls_key_custody_sha256: PolicyDigest,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ObservedCustody {
+    schema: String,
+    id: Identifier,
+    custody_review_sha256: PolicyDigest,
+    pub(crate) maximum_observed_key_use_seconds: u64,
+    pub(crate) allowed_kms_roots: Vec<PolicyDigest>,
+}
+pub(crate) fn observed_custody(bytes: &[u8]) -> Result<ObservedCustody, Error> {
+    let p: ObservedCustody = decode(bytes)?;
+    let _ = &p.id;
+    unique(&p.allowed_kms_roots, false)?;
+    if p.schema != "teeport.key-custody-profile.v2"
+        || !(1..=3600).contains(&p.maximum_observed_key_use_seconds)
+        || p.allowed_kms_roots.len() > 256
+    {
+        return Err(Error::Invalid);
+    }
+    Ok(p)
+}
+fn is_observed_custody(bytes: &[u8]) -> Result<bool, Error> {
+    let p: serde_json::Value = decode(bytes)?;
+    Ok(p["schema"] == "teeport.key-custody-profile.v2")
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,23 +120,44 @@ pub(crate) fn checked(
 ) -> Result<(), Error> {
     match kind {
         ProfileKind::Measurement => {
+            let fields: serde_json::Value = decode(bytes)?;
+            let limited = match fields["schema"].as_str() {
+                Some("teeport.measurement.cpu-replay.v1") => true,
+                Some("teeport.measurement.v1") => false,
+                _ => return Err(Error::Invalid),
+            };
             let p: Measurement = decode(bytes)?;
             let _ = (&p.id, p.os_event_replay);
-            unique(&p.allowed_kms_roots, true)?;
-            if p.schema != "teeport.measurement.v1"
+            unique(&p.allowed_kms_roots, !limited)?;
+            if (!limited && p.schema != "teeport.measurement.v1")
+                || policy.is_some_and(|policy| {
+                    limited != (policy.profile() == "legacy-operator-trusted-route-v1")
+                })
                 || p.tee != "tdx"
                 || !["tdx-v4", "tdx-v5"].contains(&p.quote_format.as_str())
                 || !hex_nonzero(&p.mrtd, 96)
                 || p.rtmrs.iter().any(|r| !hex_nonzero(r, 96))
                 || p.td_attributes != "0000000000000000"
-                || !(1..=256).contains(&p.expected_gpu_count)
-                || p.gpu_identity_binding != "replayed-pre-system-ready-device-evidence"
+                || !(u64::from(!limited)..=256).contains(&p.expected_gpu_count)
+                || (!limited
+                    && p.gpu_identity_binding.as_deref()
+                        != Some("replayed-pre-system-ready-device-evidence"))
+                || (limited
+                    && (fields.get("gpu_identity_binding").is_some()
+                        || fields.get("allowed_kms_roots").is_some()))
                 || p.system_ready_event != "system-ready"
             {
                 return Err(Error::Invalid);
             }
         }
         ProfileKind::KeyCustody => {
+            if is_observed_custody(bytes)? {
+                observed_custody(bytes)?;
+                if policy.is_some_and(|p| p.profile() != "legacy-operator-trusted-route-v1") {
+                    return Err(Error::Invalid);
+                }
+                return Ok(());
+            }
             let p: Custody = decode(bytes)?;
             let _ = (
                 &p.id,
@@ -183,6 +231,12 @@ pub(crate) fn references(
             refs
         }
         ProfileKind::KeyCustody => {
+            if is_observed_custody(bytes)? {
+                let p = observed_custody(bytes)?;
+                let mut refs = vec![(A::Approval, p.custody_review_sha256)];
+                refs.extend(p.allowed_kms_roots.into_iter().map(|d| (A::TrustBundle, d)));
+                return Ok(refs);
+            }
             let p: Custody = decode(bytes)?;
             vec![
                 (A::Approval, p.key_provider_sha256),
@@ -309,5 +363,99 @@ pub(crate) mod tests {
         s["plaintext_hops"][0]["execution"] = json!("attested_worker");
         s["plaintext_hops"][0]["worker_network_id"] = json!("venice");
         assert!(checked(kind, &serde_json::to_vec(&s).unwrap(), Some(&p)).is_err());
+    }
+    #[test]
+    fn observed_custody_is_closed_limited_only_and_keeps_independent_approval() {
+        let value = json!({"schema":"teeport.key-custody-profile.v2","id":"custody",
+            "custody_review_sha256":digest(),"maximum_observed_key_use_seconds":300,
+            "allowed_kms_roots":[]});
+        let bytes = |p: &Value| serde_json::to_vec(p).unwrap();
+        assert!(validate_profile(ProfileKind::KeyCustody, &bytes(&value)).is_ok());
+        let strict = crate::schema::tests::production();
+        assert!(checked(ProfileKind::KeyCustody, &bytes(&value), Some(&strict)).is_err());
+        let limited = crate::schema::tests::limited_value();
+        let limited = Policy::parse(&bytes(&limited)).unwrap();
+        assert!(checked(ProfileKind::KeyCustody, &bytes(&value), Some(&limited)).is_ok());
+        let refs = references(ProfileKind::KeyCustody, &bytes(&value)).unwrap();
+        assert_eq!(refs.len(), 1);
+        assert!(refs[0].0 == crate::ArtifactKind::Approval);
+        for key in value.as_object().unwrap().keys() {
+            let mut changed = value.clone();
+            changed.as_object_mut().unwrap().remove(key);
+            assert!(validate_profile(ProfileKind::KeyCustody, &bytes(&changed)).is_err());
+        }
+        for (field, replacement) in [
+            ("maximum_observed_key_use_seconds", json!(0)),
+            ("maximum_observed_key_use_seconds", json!(3601)),
+            ("maximum_observed_key_use_seconds", json!(u64::MAX)),
+            ("maximum_observed_key_use_seconds", json!(1.5)),
+            ("custody_review_sha256", json!("0".repeat(64))),
+            ("maximum_key_lifetime_seconds", json!(300)),
+            ("allowed_kms_roots", json!([digest(), digest()])),
+        ] {
+            let mut changed = value.clone();
+            changed[field] = replacement;
+            assert!(
+                validate_profile(ProfileKind::KeyCustody, &bytes(&changed)).is_err(),
+                "{field}"
+            );
+        }
+        let raw = serde_json::to_string(&value).unwrap();
+        let duplicate = format!("{{\"id\":\"duplicate\",{}", &raw[1..]);
+        assert!(validate_profile(ProfileKind::KeyCustody, duplicate.as_bytes()).is_err());
+        assert!(observed_custody(&self::bytes(ProfileKind::KeyCustody)).is_err());
+    }
+    #[test]
+    fn cpu_replay_profile_preserves_exact_measurements_without_inventing_attachment_or_kms() {
+        let mut value = values()[0].1.clone();
+        value["schema"] = json!("teeport.measurement.cpu-replay.v1");
+        value["expected_gpu_count"] = json!(0);
+        value
+            .as_object_mut()
+            .unwrap()
+            .remove("gpu_identity_binding");
+        value.as_object_mut().unwrap().remove("allowed_kms_roots");
+        let bytes = |p: &Value| serde_json::to_vec(p).unwrap();
+        let limited = Policy::parse(&bytes(&crate::schema::tests::limited_value())).unwrap();
+        let strict = crate::schema::tests::production();
+        assert!(checked(ProfileKind::Measurement, &bytes(&value), Some(&limited)).is_ok());
+        assert!(checked(ProfileKind::Measurement, &bytes(&value), Some(&strict)).is_err());
+        assert!(checked(
+            ProfileKind::Measurement,
+            &self::bytes(ProfileKind::Measurement),
+            Some(&limited)
+        )
+        .is_err());
+        let refs = references(ProfileKind::Measurement, &bytes(&value)).unwrap();
+        assert_eq!(refs.len(), 1);
+        assert!(refs[0].0 == crate::ArtifactKind::Verifier);
+        for key in value.as_object().unwrap().keys() {
+            let mut changed = value.clone();
+            changed.as_object_mut().unwrap().remove(key);
+            assert!(
+                validate_profile(ProfileKind::Measurement, &bytes(&changed)).is_err(),
+                "{key}"
+            );
+        }
+        for (key, replacement) in [
+            ("gpu_identity_binding", json!(null)),
+            (
+                "gpu_identity_binding",
+                json!("replayed-pre-system-ready-device-evidence"),
+            ),
+            ("allowed_kms_roots", json!([])),
+            ("expected_gpu_count", json!(257)),
+            ("expected_gpu_count", json!(-1)),
+            ("expected_gpu_count", json!(0.5)),
+            ("os_event_replay", json!("0".repeat(64))),
+            ("td_attributes", json!("0000000000000001")),
+        ] {
+            let mut changed = value.clone();
+            changed[key] = replacement;
+            assert!(
+                validate_profile(ProfileKind::Measurement, &bytes(&changed)).is_err(),
+                "{key}"
+            );
+        }
     }
 }

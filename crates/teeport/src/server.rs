@@ -23,7 +23,7 @@ use tokio::{
 };
 
 pub(crate) enum Backend {
-    Production(Production),
+    Production(Box<Production>),
     #[cfg(test)]
     Fixture(crate::socket_fixture::FixtureBackend),
 }
@@ -36,7 +36,7 @@ pub(crate) struct Service {
     pub ready: AtomicBool,
 }
 enum Lease {
-    Production(teeport_policy::InFlightLease, [u8; 32]),
+    Production(Arc<teeport_policy::InFlightLease>, [u8; 32]),
     #[cfg(test)]
     Fixture,
 }
@@ -62,6 +62,7 @@ impl Service {
         body: Vec<u8>,
         pending: teeport_runtime::PendingRequest,
         writer: &mut OwnedWriteHalf,
+        progress: &AtomicBool,
     ) -> Result<(), Error> {
         // The first parse selects only a trusted alias. Reparse the same bounded
         // bytes under that route's stricter output/context limits.
@@ -135,35 +136,53 @@ impl Service {
             &limits,
         )?;
         self.check_release(&lease, &permit)?;
+        let deadline = match &lease {
+            Lease::Production(lease, _) => lease.deadline().map_err(|_| Error::DeadlineExceeded)?,
+            #[cfg(test)]
+            Lease::Fixture => permit.deadline(),
+        };
+        let write_error = std::sync::Mutex::new(None);
         let release = async {
             let header = response_head(&response);
-            self.check_release(&lease, &permit)?;
-            writer
+            let mut guarded = crate::release::GuardedWriter {
+                inner: writer,
+                check: Box::new(|| self.check_release(&lease, &permit)),
+                started: progress,
+                failure: &write_error,
+            };
+            let error = || {
+                write_error
+                    .lock()
+                    .ok()
+                    .and_then(|e| *e)
+                    .unwrap_or(Error::InternalError)
+            };
+            guarded
                 .write_all(header.as_bytes())
                 .await
-                .map_err(|_| Error::InternalError)?;
+                .map_err(|_| error())?;
             for chunk in response
                 .body()
                 .as_bytes()
                 .chunks(limits.replay_chunk_bytes as usize)
             {
-                self.check_release(&lease, &permit)?;
-                writer
-                    .write_all(chunk)
-                    .await
-                    .map_err(|_| Error::InternalError)?;
+                guarded.write_all(chunk).await.map_err(|_| error())?;
             }
-            writer.shutdown().await.map_err(|_| Error::InternalError)
+            guarded.shutdown().await.map_err(|_| error())
         };
         // The resource permit and fixed policy lease remain owned for all writes.
-        let result = permit
-            .run_phase(teeport_runtime::Phase::Release, release)
-            .await
-            .map_err(|_| Error::InternalError)?
-            .map_err(|_| Error::InternalError);
+        let result = tokio::time::timeout_at(
+            deadline,
+            permit.run_phase(teeport_runtime::Phase::Release, release),
+        )
+        .await
+        .map_err(|_| Error::DeadlineExceeded)?
+        .map_err(runtime_error)?;
         #[cfg(test)]
         if result.is_ok() {
-            if let Backend::Fixture(fixture) = &self.backend { fixture.released(); }
+            if let Backend::Fixture(fixture) = &self.backend {
+                fixture.released();
+            }
         }
         result
     }
@@ -197,7 +216,7 @@ pub async fn serve(config: Config) -> Result<(), Failure> {
         runtime,
         aliases,
         schema,
-        backend: Backend::Production(production),
+        backend: Backend::Production(Box::new(production)),
         ready: AtomicBool::new(true),
     });
     run(service, listeners, shutdown_signal()).await
@@ -390,8 +409,26 @@ async fn connection(service: Arc<Service>, socket: TcpStream, peer: SocketAddr) 
             return;
         }
     }
+    let pending = match pending.body_received() {
+        Ok(pending) => pending,
+        Err(error) => {
+            if let Ok(response) =
+                PreparedResponse::error(runtime_error(error), Some(Endpoint::Chat), &limits)
+            {
+                let _ = write_fixed(&mut writer, &response, &limits).await;
+            }
+            return;
+        }
+    };
     let cancellation = pending.cancellation();
-    let operation = service.chat(head, std::mem::take(&mut *body), pending, &mut writer);
+    let progress = AtomicBool::new(false);
+    let operation = service.chat(
+        head,
+        std::mem::take(&mut *body),
+        pending,
+        &mut writer,
+        &progress,
+    );
     let result = {
         tokio::pin!(operation);
         tokio::select! {
@@ -405,13 +442,14 @@ async fn connection(service: Arc<Service>, socket: TcpStream, peer: SocketAddr) 
         }
     };
     if let Err(error) = result {
-        // chat returns write errors only after success headers have started.
-        // Never append a second HTTP response after partial release.
-        if error != Error::InternalError {
+        // Only actual accepted socket bytes mark a response as started.
+        if !progress.load(Ordering::Acquire) {
             if let Ok(response) = PreparedResponse::error(error, Some(Endpoint::Chat), &limits) {
                 let _ = write_fixed(&mut writer, &response, &limits).await;
                 #[cfg(test)]
-                if let Backend::Fixture(fixture) = &service.backend { fixture.failed_response(); }
+                if let Backend::Fixture(fixture) = &service.backend {
+                    fixture.failed_response();
+                }
             }
         }
     }

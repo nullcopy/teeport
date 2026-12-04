@@ -19,6 +19,13 @@ FIXTURE_SHA256 = "81f93aaa4774bca5c773146cd3e189bc061eb0088fc801d7921cc8fb04dc42
 HOST = "ocsp.ndis.nvidia.com"
 ENDPOINTS = ("http://ocsp.ndis.nvidia.com/", "https://ocsp.ndis.nvidia.com/")
 
+def public_unicast(text):
+    address = ipaddress.ip_address(text)
+    return address.is_global and not (
+        address.is_multicast or address.is_unspecified or address.is_loopback
+        or address.is_link_local or address.is_reserved
+    )
+
 
 def save(path, value):
     data = json.dumps(value, separators=(",", ":"), sort_keys=True).encode()
@@ -75,7 +82,7 @@ def worker(plan_path, row_number, ca_file, output):
     counter = [0]
     try:
         addresses = socket.getaddrinfo(HOST, port, type=socket.SOCK_STREAM)
-        addresses = [a for a in addresses if ipaddress.ip_address(a[4][0]).is_global]
+        addresses = [a for a in addresses if public_unicast(a[4][0])]
         addresses.sort(key=lambda a: a[0] != socket.AF_INET)
         if not addresses:
             raise OSError("no_public_address")

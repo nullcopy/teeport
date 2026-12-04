@@ -8,6 +8,8 @@ import sys
 import copy
 import json
 import errno
+import hashlib
+import re
 from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location("repeat", Path(__file__).with_name("repeat.py"))
@@ -24,6 +26,34 @@ def process_state(pid):
 
 
 class Repetition(unittest.TestCase):
+    def test_retained_five_run_ledger_and_failed_series_are_distinct(self):
+        here = Path(__file__).parent
+        ledger = json.loads((here / "series-3.json").read_text())
+        self.assertEqual((ledger["status"], ledger["planned_attempts"], ledger["executed_attempts"]), ("pass", 5, 5))
+        self.assertEqual(ledger["source_revision"], "302fe1f")
+        self.assertTrue(ledger["fresh_disks"])
+        self.assertFalse(ledger["cache_result_substitution"])
+        self.assertFalse(ledger["actual_daemon_executed"])
+        self.assertFalse(ledger["historical_unclassified_failure_cause_proven"])
+        self.assertEqual(ledger["runner_sha256"], hashlib.sha256((here / "repeat.py").read_bytes()).hexdigest())
+        self.assertEqual([r["attempt"] for r in ledger["attempts"]], list(range(1, 6)))
+        for result in ledger["attempts"]:
+            self.assertEqual((result["driver_exit"], result["driver_timed_out"]), (0, False))
+            self.assertEqual((result["requests"], result["rounds"], result["oracles"]), (10, 6, 10))
+            self.assertEqual((result["denied_origins"], result["denied_sensitive_requests"]), (0, 0))
+            self.assertEqual(result["failed_oracles"], [])
+            self.assertIsNone(result["setup"]["failure"])
+            self.assertEqual(result["native_audit"], "pass")
+            self.assertEqual(result["codec"], {"prepared": 10, "calls": 6, "texts": 4})
+            for name, maximum in (("source_ms", 120000), ("sdk_ms", 180000), ("oracle_ms", 10000)):
+                self.assertLess(result[name], maximum)
+            for digest in result["capture_sha256"].values():
+                self.assertRegex(digest, re.compile(r"^[0-9a-f]{64}$"))
+        for name, count in (("series-1.json", 4), ("series-2.json", 2)):
+            earlier = json.loads((here / name).read_text())
+            self.assertEqual((earlier["status"], earlier["executed_attempts"]), ("failed", count))
+            self.assertEqual(earlier["attempts"][-1]["driver_exit"], 1)
+
     def test_each_driver_has_distinct_staging_and_disk_root(self):
         with tempfile.TemporaryDirectory() as root:
             roots = [Path(root) / name for name in ("one", "two")]
@@ -112,7 +142,7 @@ time.sleep(30)
     def test_counts_oracles_codec_and_stage_completeness_fail_closed(self):
         good = {
             "driver_timed_out": False, "driver_exit": 0, "status": "completed",
-            "requests": 10, "completed_tool_rounds": 6, "deniedSensitiveRequests": 0,
+            "requests": 10, "completed_tool_rounds": 6, "deniedSensitiveRequests": 0, "deniedOrigins": 0,
             "setup": {"checkpoint": "ready", "failure": None},
             "oracle": {"tests": 10, "failed_methods": []},
             "codec": {"status": "pass", "prepared": 10, "synthetic_calls": 6,
@@ -125,7 +155,7 @@ time.sleep(30)
             ("requests", 11), ("completed_tool_rounds", 5),
             ("oracle", {"tests": 9, "failed_methods": []}),
             ("oracle", {"tests": 10, "failed_methods": ["test_synthetic"]}),
-            ("codec", None), ("stages", []), ("deniedSensitiveRequests", 1),
+            ("codec", None), ("stages", []), ("deniedSensitiveRequests", 1), ("deniedOrigins", 1),
         ]:
             bad = copy.deepcopy(good)
             bad[key] = value

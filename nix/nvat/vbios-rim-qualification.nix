@@ -92,5 +92,6 @@ in pkgs.stdenv.mkDerivation {
       > "$out/trace-summary"
   '';
   # Raw collateral is fetched by hash, not vendored; redistribution remains unreviewed.
+  passthru = { inherit response xml; };
   meta.description = "Partial historical VBIOS signature/path/interval diagnostic; no admission";
 }

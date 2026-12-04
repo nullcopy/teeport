@@ -71,6 +71,7 @@ class Happy(unittest.TestCase):
             self.assertEqual([sum(m["role"] == "tool" for m in body["messages"]) for body in bodies], [0, 1, 2, 3])
             for body in bodies:
                 pending = None
+                used = set()
                 for message in body["messages"]:
                     if pending:
                         self.assertEqual((message["role"], message["tool_call_id"]), ("tool", pending))
@@ -78,6 +79,8 @@ class Happy(unittest.TestCase):
                     elif message.get("tool_calls"):
                         self.assertEqual(len(message["tool_calls"]), 1)
                         pending = message["tool_calls"][0]["id"]
+                        self.assertNotIn(pending, used)
+                        used.add(pending)
                     else:
                         self.assertNotEqual(message["role"], "tool")
                 self.assertIsNone(pending)
@@ -106,6 +109,7 @@ class Happy(unittest.TestCase):
     def test_original_actual_daemon_sse_and_translated_calls(self):
         self.assertEqual(len(self.responses), 10)
         self.assertEqual(sorted(r["request_index"] for r in self.responses), list(range(10)))
+        ids = set()
         for response in self.responses:
             self.assertEqual(response["status"], 200)
             self.assertEqual(response["headers"]["content-type"].split(";")[0], "text/event-stream")
@@ -123,6 +127,8 @@ class Happy(unittest.TestCase):
             if call:
                 calls = [c for delta in deltas for c in delta.get("tool_calls", [])]
                 self.assertEqual(len(calls), 1)
+                self.assertNotIn(calls[0]["id"], ids)
+                ids.add(calls[0]["id"])
                 self.assertEqual(calls[0]["function"]["name"], item["rounds"][round_]["name"])
                 self.assertEqual(json.loads(calls[0]["function"]["arguments"]), item["rounds"][round_]["arguments"])
             else:
@@ -132,7 +138,8 @@ class Happy(unittest.TestCase):
     def test_nonfixture_destinations_denied_before_sensitive_sends(self):
         summary = load("summary.json")
         self.assertEqual((summary["status"], summary["requests"], summary["deniedSensitiveRequests"]), ("completed", 10, 0))
-        self.assertEqual(summary["deniedOrigins"], 3)
+        self.assertEqual(summary["deniedOrigins"], 0)
+        self.assertEqual(summary["deniedDestinations"], [])
         self.assertEqual(summary["completion_source"], "external-daemon")
         self.assertIs(summary["sdk_fixture_server"], False)
 

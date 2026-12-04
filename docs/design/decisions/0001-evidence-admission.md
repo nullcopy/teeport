@@ -2,6 +2,11 @@
 
 Status: accepted design; implementation and live route qualification pending.
 
+Scope: the strict `legacy-confidential-v1` profile. The separate limited profile
+and independent implementation sequence are defined by
+[decision 0006](0006-limited-assurance-operating-contract.md); they do not relax
+this profile's required attachment or serving-path evidence.
+
 ## Context
 
 Teeport is a loopback Rust Venice legacy-E2EE relay beside OpenCode server.

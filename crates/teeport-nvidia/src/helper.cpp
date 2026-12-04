@@ -47,6 +47,18 @@ std::string digest(const std::string& bytes) {
     need(nv::compute_sha256_hex(bytes, result) == nv::Error::Ok, "verifier_unavailable");
     return result;
 }
+std::string certificate_digest(X509* certificate) {
+    unsigned char bytes[32]; unsigned size = 0;
+    need(certificate && X509_digest(certificate, EVP_sha256(), bytes, &size) == 1 &&
+         size == 32, "verifier_result_invalid");
+    const char* digits = "0123456789abcdef";
+    std::string result;
+    for (auto byte : bytes) { result += digits[byte >> 4]; result += digits[byte & 15]; }
+    return result;
+}
+std::string certificate_pair(X509* subject, X509* issuer) {
+    return certificate_digest(subject) + ":" + certificate_digest(issuer);
+}
 bool hex(const std::string& value, size_t length) {
     return value.size() == length && value.find_first_not_of("0123456789abcdef") == std::string::npos;
 }
@@ -243,12 +255,14 @@ struct Request {
     std::string mode, evidence, nonce;
     std::set<std::string> devices;
     Interval time;
+    bool authenticated_appraisal = false;
 };
 Request request(const std::string& bytes, const Config& config, const std::string& self) {
     const auto value = strict_json(bytes);
     fields(value, {"schema", "request_id", "evidence_sha256", "nonce", "expected_devices",
                    "policy_sha256", "helper_sha256", "profile", "mode", "time", "evidence"});
-    need(value.at("schema") == "teeport.nvidia.request.v1" &&
+    const bool appraisal = value.at("schema") == "teeport.nvidia.appraisal-request.v2";
+    need((appraisal || value.at("schema") == "teeport.nvidia.request.v1") &&
          value.at("profile") == "legacy-confidential-v1");
     need(hex(text(value.at("request_id")), 32));
     need(hex(text(value.at("evidence_sha256")), 64) &&
@@ -256,6 +270,7 @@ Request request(const std::string& bytes, const Config& config, const std::strin
     need(value.at("helper_sha256") == self && value.at("policy_sha256") == config.policy,
          "policy_invalid");
     Request result;
+    result.authenticated_appraisal = appraisal;
     result.evidence = text(value.at("evidence"), MAX_BODY);
     need(result.evidence.size() <= MAX_ARTIFACTS - config.artifact_bytes, "resource_limit");
     need(value.at("evidence_sha256") == digest(result.evidence), "verifier_result_invalid");
@@ -295,6 +310,9 @@ struct Findings {
     bool gpu_requirements_established = false;
     bool full_local_verification_attempted = false;
     int64_t chain_start = 0, chain_end = MAX_CERT_UTC;
+    int64_t whole_end = MAX_CERT_UTC;
+    Json references = Json::array();
+    std::set<std::string> applicable_ocsp_pairs;
 };
 
 class OfflineRims final : public nv::IRimStore {
@@ -346,6 +364,8 @@ class ConfiguredOfflineOcsp final : public nv::IOcspHttpClient {
 public:
     unsigned calls = 0;
     ocsp::Failure failure = ocsp::Failure::none;
+    int64_t earliest = MAX_CERT_UTC;
+    std::set<std::string> verified_pairs;
     explicit ConfiguredOfflineOcsp(std::shared_ptr<ocsp::Cache> value): cache(std::move(value)) {}
     nv::Error get_ocsp_response(const nv::nv_unique_ptr<X509>& subject,
         const nv::nv_unique_ptr<X509>& issuer, const nv::nv_unique_ptr<stack_st_X509>& intermediates,
@@ -361,21 +381,120 @@ public:
         const auto error = cache->get_ocsp_response(subject, issuer, intermediates, store, out);
         if (error != nv::Error::Ok && failure == ocsp::Failure::none)
             failure = cache->last_failure();
+        if (error == nv::Error::Ok) {
+            if (!out.response_valid || !out.nonce_matches || out.skipped ||
+                out.status != V_OCSP_CERTSTATUS_GOOD || out.nextupd <= 0) {
+                failure = ocsp::Failure::status;
+                return nv::Error::OcspInvalidResponse;
+            }
+            earliest = std::min(earliest, int64_t(out.nextupd));
+            verified_pairs.insert(certificate_pair(subject.get(), issuer.get()));
+        }
         return error;
     }
 };
+void reference_documents(const Request& input, const Config& config,
+                         const std::vector<std::shared_ptr<nv::GpuEvidence>>& collection,
+                         Findings& result) {
+    const char* failure = nullptr;
+    for (const auto& evidence : collection) {
+        nv::GpuEvidence::AttestationReport report;
+        need(evidence->get_parsed_attestation_report(report) == nv::Error::Ok);
+        std::string driver, vbios;
+        need(report.get_driver_rim_id(evidence->get_gpu_architecture(), driver) == nv::Error::Ok &&
+             report.get_vbios_rim_id(vbios) == nv::Error::Ok, "format_unsupported");
+        for (const auto& id : {driver, vbios}) {
+            Json reference{{"id", id}, {"sha256", nullptr}, {"signature", "unknown"},
+                {"chain", "unknown"}, {"time", "unknown"}, {"code", "rim_missing"}};
+            try {
+                const auto found = config.rims.find(id);
+                need(found != config.rims.end(), "rim_missing");
+                reference["sha256"] = digest(found->second);
+                nv::RimDocument rim;
+                need(nv::RimDocument::create_from_rim_data(found->second, rim) == nv::Error::Ok);
+                need(rim.verify_signature() == nv::Error::Ok, "signature_invalid");
+                reference["signature"] = "pass";
+                nv::X509CertChain chain;
+                std::vector<nv::nv_unique_ptr<X509>> path;
+                nv::CertificateKeySizeMinimums minimums;
+                need(rim.get_cert_chain(chain) == nv::Error::Ok &&
+                     chain.verify(path, false, &minimums, true) == nv::Error::Ok &&
+                     !path.empty() && path.size() <= 8, "chain_untrusted");
+                reference["chain"] = "pass";
+                for (size_t i = 0; i + 1 < path.size(); ++i)
+                    result.applicable_ocsp_pairs.insert(certificate_pair(path[i].get(), path[i+1].get()));
+                for (const auto& certificate : path) {
+                    const auto end = asn1_utc(X509_get0_notAfter(certificate.get()));
+                    input.time.covers(asn1_utc(X509_get0_notBefore(certificate.get())), end);
+                    result.whole_end = std::min(result.whole_end, end);
+                }
+                reference["time"] = "pass";
+                reference["code"] = "verified";
+            } catch (const Failure& rejected) {
+                reference["code"] = rejected.code;
+                if (!failure) failure = rejected.code;
+            }
+            result.references.push_back(std::move(reference));
+        }
+    }
+    if (failure) throw Failure{failure};
+}
+void local_claims(const nv::SerializableGpuClaimsV4& claims, const Request& input) {
+    need(claims.m_nonce == input.nonce, "nonce_mismatch");
+    need(input.devices.count(claims.m_ueid) == 1, "gpu_state_unacceptable");
+    need(claims.m_gpu_arch_match && claims.m_ar_cert_chain_fwid_match &&
+         claims.m_ar_parsed && claims.m_gpu_ar_nonce_match && claims.m_ar_signature_verified &&
+         claims.m_driver_rim_fetched && claims.m_driver_rim_signature_verified &&
+         claims.m_gpu_driver_rim_version_match && claims.m_driver_rim_measurements_available &&
+         claims.m_vbios_rim_fetched && claims.m_vbios_rim_signature_verified &&
+         claims.m_gpu_vbios_rim_version_match && claims.m_vbios_rim_measurements_available &&
+         claims.m_vbios_index_no_conflict, "verifier_result_invalid");
+    for (const auto* chain : {&claims.m_ar_cert_chain, &claims.m_driver_rim_cert_chain,
+                              &claims.m_vbios_rim_cert_chain}) {
+        need(chain->m_cert_status == "valid" && chain->m_cert_ocsp_status == "good" &&
+             chain->m_ocsp_nonce_matches && chain->m_ocsp_response_valid &&
+             !chain->m_cert_revocation_reason, "chain_untrusted");
+        input.time.covers(0, utc_text(chain->m_cert_expiration_date));
+    }
+    need(claims.m_measurements_matching == nv::SerializableMeasresClaim::Success &&
+         (!claims.m_mismatched_measurements || claims.m_mismatched_measurements->empty()) &&
+         (!claims.m_mismatched_opaque_records || claims.m_mismatched_opaque_records->empty()) &&
+         claims.m_secure_boot && *claims.m_secure_boot &&
+         claims.m_debug_status && *claims.m_debug_status == "disabled", "gpu_state_unacceptable");
+}
+Json local_payload(const Request& input) {
+    auto raw = strict_json(input.evidence);
+    if (input.authenticated_appraisal && raw.is_object()) {
+        fields(raw, {"arch", "evidence_list", "nonce"});
+        need(raw.at("nonce") == input.nonce, "nonce_mismatch");
+        const auto arch = text(raw.at("arch"), 16);
+        auto records = raw.at("evidence_list");
+        need(records.is_array(), "evidence_malformed");
+        for (const auto& device : records)
+            need(device.is_object() && device.contains("arch") &&
+                 device.at("arch") == arch, "gpu_state_unacceptable");
+        raw = std::move(records);
+    }
+    return raw;
+}
 void local(const Request& input, const Config& config, Findings& result) {
-    const auto raw = strict_json(input.evidence);
+    auto raw = local_payload(input);
     need(raw.is_array() && raw.size() == input.devices.size(), "gpu_state_unacceptable");
-    for (const auto& device : raw) {
-        fields(device, {"arch", "nonce", "evidence", "certificate"});
+    for (auto& device : raw) {
+        if (input.authenticated_appraisal) {
+            fields(device, {"arch", "evidence", "certificate"}, {"nonce"});
+            // An omitted envelope nonce is filled from the trusted caller,
+            // never from report data. Both official parser nonce comparisons
+            // and the independent signed-SPDM-request comparison remain below.
+            if (!device.contains("nonce")) device["nonce"] = input.nonce;
+        } else fields(device, {"arch", "nonce", "evidence", "certificate"});
         need(device.at("nonce") == input.nonce, "nonce_mismatch");
         text(device.at("arch"), 16);
         text(device.at("evidence"), 2 * 1024 * 1024);
         text(device.at("certificate"), 256 * 1024);
     }
     nv::GpuEvidenceSourceFromJsonString source;
-    need(nv::GpuEvidenceSourceFromJsonString::create(input.evidence, source) == nv::Error::Ok);
+    need(nv::GpuEvidenceSourceFromJsonString::create(raw.dump(), source) == nv::Error::Ok);
     const auto nonce = nv::hex_string_to_bytes(input.nonce);
     std::vector<std::shared_ptr<nv::GpuEvidence>> collection;
     need(source.get_evidence(nonce, collection) == nv::Error::Ok, "nonce_mismatch");
@@ -399,8 +518,11 @@ void local(const Request& input, const Config& config, Findings& result) {
                  evidence->get_attestation_cert_chain(), chain) == nv::Error::Ok, "chain_untrusted");
         std::vector<nv::nv_unique_ptr<X509>> path;
         nv::CertificateKeySizeMinimums minimums;
-        need(chain.verify(path, false, &minimums, true) == nv::Error::Ok &&
-             path.size() <= 8, "chain_untrusted");
+         need(chain.verify(path, false, &minimums, true) == nv::Error::Ok &&
+              !path.empty() && path.size() <= 8, "chain_untrusted");
+        // The official GPU identity profile excludes its leaf and trust anchor.
+        for (size_t i = 1; i + 1 < path.size(); ++i)
+            result.applicable_ocsp_pairs.insert(certificate_pair(path[i].get(), path[i+1].get()));
         for (const auto& certificate : path) {
             const auto start = asn1_utc(X509_get0_notBefore(certificate.get()));
             const auto end = asn1_utc(X509_get0_notAfter(certificate.get()));
@@ -424,6 +546,8 @@ void local(const Request& input, const Config& config, Findings& result) {
     result.checks["time"] = "pass";
     need(identities == input.devices, "gpu_state_unacceptable");
     result.checks["device_set"] = "pass";
+    result.whole_end = result.chain_end;
+    if (input.authenticated_appraisal) reference_documents(input, config, collection, result);
     auto rims = std::make_shared<OfflineRims>(config);
     auto missing = std::make_shared<MissingOfflineOcsp>();
     std::shared_ptr<ConfiguredOfflineOcsp> configured;
@@ -445,12 +569,31 @@ void local(const Request& input, const Config& config, Findings& result) {
     const auto error = verifier.verify_evidence(collection, nv::EvidencePolicy{}, nullptr, claims);
     result.ocsp_calls = configured ? configured->calls : missing->calls;
     result.rim_calls = rims->calls;
+    if (input.authenticated_appraisal &&
+        ((configured && configured->failure == ocsp::Failure::cache_miss) || missing->calls > 0))
+        throw Failure{"ocsp_missing"};
     if (configured && configured->failure != ocsp::Failure::none)
         throw Failure{ocsp_failure(configured->failure)};
     // Any non-Ok return invalidates every generated aggregate/partial claim.
     need(error == nv::Error::Ok, "verifier_unavailable");
-    // NVAT 2.1.0 has no reviewed local DevTools-off semantic mapping.
-    throw Failure{"format_unsupported"};
+    if (!input.authenticated_appraisal) throw Failure{"format_unsupported"};
+    need(configured && configured->calls > 0 && rims->calls == collection.size() * 2 &&
+         claims.size() == collection.size() &&
+         configured->verified_pairs == result.applicable_ocsp_pairs, "verifier_result_invalid");
+    std::set<std::string> claim_devices;
+    for (size_t i = 0; i < claims.size(); ++i) {
+        const auto device = std::dynamic_pointer_cast<nv::SerializableGpuClaimsV4>(claims[i]);
+        need(bool(device), "verifier_result_invalid");
+        local_claims(*device, input);
+        need(claim_devices.insert(device->m_ueid).second, "gpu_state_unacceptable");
+    }
+    need(claim_devices == input.devices, "gpu_state_unacceptable");
+    result.whole_end = std::min(result.whole_end, configured->earliest);
+    input.time.covers(input.time.lower, result.whole_end);
+    for (const auto* check : {"revocation", "rim", "secure_boot", "debug_disabled"})
+        result.checks[check] = "pass";
+    // Measurement matching is not an independent CC-On/DevTools-off mapping.
+    throw Failure{"cc_devtools_mapping_missing"};
 }
 
 void signed_time(const Json& payload, const Interval& time) {
@@ -573,6 +716,56 @@ void remote(const Request& input, const Config& config, Findings& result) {
 }
 
 Json appraise(const Request& input, const Config& config) {
+    if (input.authenticated_appraisal) {
+        Json devices = Json::array();
+        const auto evidence = local_payload(input);
+        need(input.mode == "gpu-local-v4", "format_unsupported");
+        need(evidence.is_array() && evidence.size() == input.devices.size(),
+             "gpu_state_unacceptable");
+        // Identify each authenticated report through the same complete parser/path
+        // checks as local(). Unauthenticated array order never assigns identity.
+        for (size_t i = 0; i < evidence.size(); ++i) {
+            Request single = input;
+            single.evidence = Json::array({evidence[i]}).dump();
+            single.devices = input.devices;
+            Findings result;
+            std::string identity;
+            try {
+                std::vector<std::shared_ptr<nv::GpuEvidence>> parsed;
+                auto envelope = Json::array({evidence[i]});
+                fields(envelope[0], {"arch", "evidence", "certificate"}, {"nonce"});
+                if (!envelope[0].contains("nonce")) envelope[0]["nonce"] = input.nonce;
+                single.evidence = envelope.dump();
+                need(nv::GpuEvidence::collection_from_json(single.evidence, parsed) == nv::Error::Ok &&
+                     parsed.size() == 1);
+                nv::X509CertChain chain;
+                need(nv::X509CertChain::create_from_cert_chain_str(
+                    nv::CertificateChainType::GPU_DEVICE_IDENTITY, ocsp::production_roots::DEVICE_ROOT_CERT,
+                    parsed[0]->get_attestation_cert_chain(), chain) == nv::Error::Ok &&
+                    chain.get_end_entity_serial(identity) == nv::Error::Ok &&
+                    input.devices.count(identity), "gpu_state_unacceptable");
+                single.devices = {identity};
+                local(single, config, result);
+            } catch (const Failure& failure) { result.code = failure.code; }
+              catch (const ocsp::Rejection& failure) { result.code = ocsp_failure(failure.reason); }
+              catch (...) { result.code = "evidence_malformed"; }
+            if (result.checks.at("rim") != "pass") result.checks["time"] = "unknown";
+            Json missing = Json::array();
+            for (auto check = result.checks.begin(); check != result.checks.end(); ++check)
+                if (check.value() != "pass") missing.push_back(check.key());
+            devices.push_back({
+                {"identity", identity}, {"checks", result.checks}, {"code", result.code},
+                {"missing_predicates", missing}, {"references", result.references},
+                {"validity", result.checks.at("rim") == "pass" ?
+                    Json{{"not_before", input.time.lower}, {"not_after", result.whole_end}} : Json(nullptr)},
+                {"offline_ocsp_calls", result.ocsp_calls}, {"offline_rim_calls", result.rim_calls}});
+        }
+        return {{"schema", "teeport.nvidia.appraisal.v2"}, {"context", input.context},
+            {"purpose", config.purpose}, {"sdk_revision", SDK_REVISION}, {"devices", devices},
+            {"appraised_at_unix_seconds", std::time(nullptr)},
+            {"gpu_requirements_established", false}, {"cpu_gpu_relationship", "unknown"},
+            {"runtime_execution", "unknown"}, {"admission", false}};
+    }
     Findings result;
     try {
         if (input.mode == "gpu-local-v4") local(input, config, result);
@@ -628,6 +821,7 @@ int run() {
     need(getrlimit(RLIMIT_CORE, &limit) == 0 &&
          limit.rlim_cur == 0 && limit.rlim_max == 0, "policy_invalid");
     need(prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) == 1, "policy_invalid");
+    need(prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) == 0, "policy_invalid");
     // Reserve a private result FD; native stdout/stderr cannot enter the protocol.
     const int protocol = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, 3);
     need(protocol >= 0, "verifier_unavailable");

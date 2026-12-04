@@ -1,11 +1,110 @@
 # Phase 2 qualification
 
-**Status: BLOCKED. Teeport is not ready to deploy.**
+**Live model/tool compliance: NOT RUN. No production route is approved by this
+record; no host deployment is authorized or reported.**
 
-The independently approved [design](../design/review.md) requires an admitted
-live route before the full daemon, OpenCode integration and deployment phases.
-No production route is approved. Offline component tests do not satisfy that
-gate, and no inference request has been sent.
+The [operating contract](../design/decisions/0006-limited-assurance-operating-contract.md)
+separates independently executable production delivery from live qualification.
+Missing authenticated CPU–GPU attachment/complete serving-route evidence does
+not halt daemon, stock OpenCode, package/module or controlled VM work.
+`legacy-operator-trusted-route-v1` permits only those two additional unknowns
+under explicit operator trust. `legacy-confidential-v1` retains strict semantics.
+Workload provenance/approval and independent CPU/GPU authenticity, security
+state, freshness, revocation and exact-key/challenge binding remain required.
+
+## Delivery status
+
+| Level | Recorded status | Evidence boundary |
+| --- | --- | --- |
+| Packageable engineering | NOT YET GRADED for an integrated production candidate | Requires runnable production wiring, stock-client setup, package/module and offline review; does not establish usable approved configuration |
+| Deployable-for-use limited-assurance MVP | NOT ESTABLISHED | No enabled usable approved route with complete validated public approval/verifier inputs and positive route-specific admission-eligibility evidence is recorded; packageability cannot satisfy this outcome |
+| Offline qualification | Partial, revision-scoped results below | Existing component/VM passes do not prove an integrated daemon or independent-builder reproducibility |
+| Live model/tool compliance | NOT RUN | No admitted three-/twenty-workflow model execution is recorded |
+| Deployed on a host | NOT PERFORMED | Package/example/VM results are not authorization or evidence of host deployment |
+
+### Actionable prerequisites for use
+
+The missing usable configuration is separate from the unrun paid workflow
+suite. A user-supplied reviewed policy is allowed, but this record does not
+presume one exists. Before ready-for-use can be declared:
+
+| Required input | Required action and evidence |
+| --- | --- |
+| Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
+| Runtime inventory and verifier closure | Supply inline `[runtime]` with `schema_version=1`, `artifacts`, `schema_launcher`, `schema_worker`, `images`; validate per-artifact pins, matching official image files, actual in-process verifier executable identity and every required policy artifact |
+| Independent workload/custody approvals | Supply independently reviewed OS/image/compose/container/custody provenance and all policy approval artifacts for declared workloads; a provider measurement or operator routing assertion is not approval |
+| Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state mapping and matching GPU reference/revocation/verifier material; the concrete unresolved corpus/appraisal findings below remain visible, not waived as routing uncertainty |
+| Usable route evidence | Independently establish that required admission checks can pass for that actual route/configuration; readiness, schema parsing and synthetic proof injection are insufficient |
+
+See the [ready-for-use runbook](../design/operations.md#ready-for-use-prerequisites)
+for the input contract. No new candidate-level implementation or use-readiness
+verdict is inferred here. Missing inputs prevent deployable-for-use while
+independent engineering continues; unrun paid workflows prevent live compliance.
+
+The [runtime inventory](../design/operations.md#runtime-inventory) and
+[GPU trust/evidence inputs](../design/operations.md#gpu-trust-and-evidence-inputs)
+specify exact public record shapes. They do not authenticate unknown GPU state,
+manufacture workload approval, or establish an integrated passing candidate.
+Independent local immutable source/custody approval, actual trust-anchor approval
+where used, and authenticated
+measurement matching remain required; only the residual complete remote runtime
+enforcement claim can fall under the accepted serving-path uncertainty.
+Missing GPU RIM/revocation/security-state findings remain denials under the
+approved limited profile, regardless of CPU verification or configuration
+success. Signed GPU-token compatibility with the real provider envelope and
+independent CC/DevTools claim semantics remain required checks, not inferred
+from a raw `nvidia_payload` field.
+
+Stock OpenCode automatic reexecution/continuation and duplicate-cost risk are
+accepted residual risks, not a requirement to patch the client. Teeport itself
+must never retry inference. Existing retry traces and failed captures below
+remain evidence; they are not deleted, relabeled as passing exactly-once tests,
+or grounds to block independently executable production work.
+
+### Canonical service interface record
+
+The interface is source-inspected at
+[`8b3cce9ab084a5992bad9aa93612ac4000441e0d`](https://github.com/nullcopy/teeport/commit/8b3cce9ab084a5992bad9aa93612ac4000441e0d),
+including the daemon implementation at
+[`147a5b27333dd36a8271f1eb2cec677f21ca3dfb`](https://github.com/nullcopy/teeport/commit/147a5b27333dd36a8271f1eb2cec677f21ca3dfb).
+This records an interface, not a passing package, VM, live-admission or deployment
+result:
+
+The initial daemon/CLI has compile and unit-test evidence and an actual
+test-only encrypted socket backend. Its existence is not a production
+deployability or isolation approval. Actual SDK-to-daemon encrypted integration
+has not been executed at this checkpoint; the initial service record does not
+certify a usable route.
+
+- Inline `[runtime]` contains `schema_version`, `artifacts`, `schema_launcher`,
+  `schema_worker`, `images`; each public artifact has exact path/hash pins.
+- CPU/boot/signed-GPU verification is in-process, bound to the immutable running
+  verifier executable. Schema validation uses its supervised worker; separately
+  isolated CPU/admission-worker execution is not established by this interface.
+- Mandatory `VerifiedGpu` comes from ES384 signed NRAS tokens with independently
+  approved key/claim-mapping artifacts. No CC/DevTools mapping is enrolled and
+  raw NVIDIA report shapes are not assumed to be accepted signed tokens.
+- The profile-specific CPU/replay and custody-review artifact variants in the
+  [current contract](../design/attestation-policy.md#profile-specific-workload-artifact-records)
+  require their own implementation/reference-enumeration tests; their presence
+  in design is not evidence that this inspected revision accepts them.
+
+Candidate-specific packaging, containment, provider-shape compatibility and
+usable real approval inputs must be reconciled before any ready-for-use verdict.
+
+### SDK integration execution status
+
+| Check | Recorded result | Qualification boundary |
+| --- | --- | --- |
+| Initial three VM checks | PASS, scoped component executions | Not a completed actual SDK-to-daemon encrypted integration |
+| Fourth native-decoder audit | FAIL: cold import exceeds the unchanged ten-second audit bound | Retain the failure; no downstream success is inferred |
+| Bundled exact native-decoder equivalence | Corpus covers 71 original bodies and 284 mutations | Corpus/equivalence work does not establish a passing new integrated execution |
+| New five-stage sequence | PENDING | No passing sequence or SDK-to-daemon claim until candidate-specific stages and artifacts complete |
+
+The decoder is bundled under the same ten-second budget, not given a longer
+deadline to hide the failed cold import. Prior scoped passes and the timeout
+remain separate from the pending sequence. No SDK compatibility result is
+live model/tool compliance or authenticated route qualification.
 
 ## Offline lifetime and slice boundary
 
@@ -46,10 +145,12 @@ This is partial P2-06 engineering, not a qualified positive route or completion
 of P2-06/G2. Authentic proof assembly, current request/credential and atomic
 policy/revocation coordination, actual HTTP framing/EOF observation, resource
 ownership/cancellation and production dispatch/release wiring remain required.
-The authentic CPU–GPU attachment and serving-path evidence tracked in
+The strict-profile authentic CPU–GPU attachment and serving-path evidence tracked in
 [issue 7](https://github.com/nullcopy/teeport/issues/7), complete GPU appraisal
-and independently approved workload/custody inputs remain prerequisites. The
-daemon and deployment phases cannot substitute for this gate.
+and independently approved workload/custody inputs remain unresolved. Limited
+explicitly permits only the attachment/complete-route unknowns. Complete GPU
+appraisal and independent workload/custody approval still gate real inference
+in both profiles; missing inputs do not halt independent production engineering.
 
 ## Public route observations
 
@@ -260,7 +361,7 @@ not explain the separate SDK intermittency.
 
 ## Inputs required to admit a route
 
-The [minimum profile](../design/attestation-policy.md#frozen-minimum-profile-legacy-confidential-v1)
+The [strict profile](../design/attestation-policy.md#frozen-minimum-profile-legacy-confidential-v1)
 requires either:
 
 - Quote-bound, replayed pre-`system-ready` GPU commitments, the exact committed
@@ -272,6 +373,16 @@ For a gateway, the reviewed measured enforcement of onward worker identity and
 protected forwarding is also required. Provider success flags, shared nonces
 and catalog capability flags cannot replace these inputs.
 
+The [limited profile](../design/attestation-policy.md#limited-assurance-profile-legacy-operator-trusted-route-v1)
+does not require authenticated attachment/complete-route proof. Those two
+claims remain explicitly unknown under operator trust; separate CPU/GPU
+successes never establish them. It still requires approved OS/workload/image
+and custody provenance plus independent authentic current CPU/GPU appraisal,
+required GPU state, nonce/exact-key binding, trusted time and revocation.
+Unknown authoritative CC/DevTools mapping or incomplete OCSP/RIM appraisal is
+not an attachment concession and still denies. No production measurements or
+approval artifact is invented by this record.
+
 Relevant immutable source contracts:
 
 - [Venice legacy guide](https://github.com/veniceai/api-docs/blob/78821a7168a00d87089939f8530edb8ea76379fc/guides/features/tee-e2ee-models.mdx)
@@ -279,21 +390,24 @@ Relevant immutable source contracts:
 - [dstack TDX attestation](https://github.com/Dstack-TEE/dstack/blob/dad8326f89a76e60e5d4b61c424a3329c92f60e9/docs/attestation-tdx.md)
 - [Gateway backend scope](https://github.com/Dstack-TEE/private-ai-gateway/blob/65ee9f24bda3f9ea2b525f3d5081cc780e848d6f/src/http/app/backend.rs)
 
-### Unblocking the implementation sequence
+### Evidence classification and independent work
 
 | Blocking input or behavior | Required next evidence | Affected gate |
 | --- | --- | --- |
-| CPU–GPU attachment and serving scope | Authentic bound boot/runtime device evidence or independently reviewed stronger enforcement, exact nonce/key binding, and provenance-backed workload approval | P2-02/P2-03/P2-06/P2-07 and G2 |
+| CPU–GPU attachment and complete serving scope | Strict requires authentic bound device/forwarding evidence; limited accepts exactly these unknowns under operator trust, never a verified claim | Strict G2-L/live qualification only; not a dependency of independent daemon/client/package work |
 | GPU state semantics | NVIDIA-authoritative architecture/version-specific CC-On and DevTools-off definitions, authentic corresponding fixtures and independent approval | V04 and G2 |
 | Full CPU/boot and revocation corpus | Matching complete image bundle and authentic issuer-applicable target-revocation fixtures; no generated substitute approval | V02/V03 and G2 |
 | Complete GPU appraisal | Authentic OCSP coverage, matching RIMs and required signing-key material, with whole-lease validity | V04 and G2 |
-| Ambiguous OpenCode reexecution | Supported upstream no-reexecution control, newly pinned source and actual fault qualification across all request paths | V11/V14 and G3 |
+| Ambiguous OpenCode reexecution | Use stock pinned OpenCode, retain fault traces and disclose automatic reexecution/continuation and duplicate cost; prove no inference retries inside Teeport | V11/V14 residual risk, not a client-patch blocker |
 
 These inputs do not complete the remaining implementation. Authenticated proof
 assembly, functional admitted slice, daemon wiring, production Nix package and
 module, independent-builder comparison, legal/source-offer review and final
-live workflows remain required in roadmap order. No daemon/module deployment
-or inference qualification may substitute for the blocked positive G2 gate.
+live workflows remain independently tracked. Complete all daemon/client/package/
+module and offline integration work without waiting for G2-L. A package build
+cannot satisfy real route admission or live workflow qualification; absent
+required workload/GPU inputs remain visible and cannot be waived as routing
+uncertainty.
 
 ## Verifier integration gates
 
@@ -509,7 +623,8 @@ listing from credential creation without exposing raw errors. A passing fresh
 run cannot establish the cause of the earlier unclassified failure. This is
 local synthetic compatibility progress, not encrypted-model compliance or
 completion of issue #6. Daemon wiring (#4), admitted-route evidence (#7), live
-authorization/budgets and the three-/twenty-workflow gates remain blocked.
+authorization/budgets and the three-/twenty-workflow gates remain unexecuted
+qualification obligations, not prerequisites for independent production work.
 
 The committed-code repeat at `b98127d` fails source/SDK stages with
 40,339 ms/exit zero and 83,798 ms/exit one, without timeout. Oracles, the new
@@ -537,8 +652,10 @@ complete terminal framing. The
 [pinned retry-policy review](../../tests/opencode/transport/RETRY-POLICY.md)
 finds no supported configuration-only control over all ambiguous automatic
 reexecution paths. Response hints cannot resolve lost headers or replay loss;
-no idempotency or request-body deduplication is claimed. This client gate
-requires an upstream resolution and qualification at a newly pinned revision.
+no idempotency or request-body deduplication is claimed. Under the operating
+contract, these stock-client behaviors are accepted residual reexecution and
+duplicate-cost risks. No OpenCode patch/upstream resolution is required for
+delivery. Teeport's own at-most-one-send-per-request rule remains mandatory.
 
 ### Offline resource and helper boundary
 
@@ -649,7 +766,9 @@ source/checksum, declared-license and build-script metadata; declarations alone
 are not license clearance.
 
 These gaps do not authorize dependency patches, disabled checks, weaker
-admission, plaintext fallback or a deployment-ready label. Offline verifier and
-resource qualification proceeds without live route evidence. The live admission
+admission or plaintext fallback. Installability, offline qualification, live
+compliance and actual deployment require their own evidence. Offline verifier,
+resource and production integration work proceed without live route evidence.
+The live admission
 and model-workflow [Phase 2 gates](../design/execution.md#phase-2--thin-admitted-routecryptocodec-slice)
 cannot pass without that evidence.

@@ -1,6 +1,7 @@
 # 0002: Encrypt a complete transcript and emulate serial tools
 
-Status: proposed normative Phase 1 design; not implemented or qualified.
+Status: normative codec contract; implementation evidence is recorded in
+[qualification](../../qualification/phase2.md), not inferred from this decision.
 
 ## Context
 

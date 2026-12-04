@@ -1,14 +1,77 @@
 # Packaging and operations contract
 
-This specifies a target Rust/NixOS implementation. Commands, options and flake
-outputs below are required interfaces, not claims that binaries or modules
-already exist. Maps OPS-01–06, API-03–04, CRED-01–02, CONF-04, ATT-04–05,
+This specifies the Rust/NixOS operating contract. Commands, options and flake
+outputs below require implementation evidence in
+[qualification](../qualification/phase2.md); examples are not deployment results.
+Maps OPS-01–06, API-03–04, CRED-01–02, CONF-04, ATT-04–05,
 QUAL-02–04 and DOC-01–03 to operational verification.
 
 Teeport and the colocated OpenCode **server** share trusted plaintext memory.
 Do not place Teeport beside only a remote OpenCode UI. Legacy Venice encryption
 assumes Venice does not actively tamper; no plaintext, TEE-only or alternate
 provider fallback is an acceptable recovery action.
+
+## Assurance selection and delivery status
+
+The production policy, not a request header or Nix escape hatch, selects
+`legacy-confidential-v1` or `legacy-operator-trusted-route-v1`.
+The latter explicitly trusts the remote operator for CPU–GPU attachment,
+protected transport and actual complete gateway/worker routing; those claims
+are unknown, not verified. Both require independent CPU authentication and
+fresh exact-key/challenge binding, independently approved workload/custody
+provenance, authentic fresh GPU appraisal/state and valid collateral/time.
+Unknown GPU security-state mapping and incomplete revocation coverage still
+deny inference. See [decision 0006](decisions/0006-limited-assurance-operating-contract.md).
+
+Before installation, independently validate the public policy, approval records,
+helper/trust inputs and selected profile; do not manufacture sample approvals.
+Startup, diagnostics and qualification identify that profile and the permitted
+unknowns without secrets. An operator-trusted route cannot be labeled a verified
+complete serving path. Profile changes require a reviewed policy epoch and
+restart; verification errors cannot select a weaker profile automatically.
+
+Limited custody policy uses `teeport.key-custody-profile.v2` with
+`maximum_observed_key_use_seconds`: a local authorization-use horizon, not a
+remote key-age or rotation guarantee. The entire chosen lease must fit that
+horizon from its fresh acquisition context and all other required validity
+bounds. Do not relabel the legacy strict `maximum_key_lifetime_seconds`, infer
+new issuance from a requote, or use a cache hit to refresh an old observation.
+The [versioned key-use contract](decisions/0007-observed-key-use-horizon.md)
+defines exact schema, timing and claims.
+
+Package builds, controlled VM tests and stock-client setup do not need complete
+serving-route proof or live inference. Report packageable engineering,
+deployable-for-use limited-assurance MVP, offline qualification, live compliance
+and actual deployment separately. An installable daemon with no approved usable
+route is engineering progress, not deployable-for-use, ATT-08 success or
+functional route qualification. This contract authorizes neither live calls
+nor deployment on an existing host.
+
+### Ready-for-use prerequisites
+
+Before declaring deployable-for-use, supply and validate:
+
+1. A reviewed `production` policy with exact-byte digest, current epoch/floor,
+   explicit limited profile, an enabled route/model selection and valid finite
+   token/resource budgets. No placeholder digests or design fixtures.
+2. Independent approval artifacts for the declared OS, measured workload,
+   immutable container/image revisions and key custody, with the policy's
+   digest-addressed provenance records. Operator trust covers actual attachment
+   and routing, not approval of an unreviewed workload.
+3. Immutable verifier/helper artifacts and configuration, reviewed roots and
+   authoritative signed-claim mappings, plus required CPU/GPU collateral,
+   reference measurements and complete revocation coverage. Incomplete GPU
+   appraisal or unknown required CC/DevTools state still prevents use.
+4. Positive route-specific evidence that the required admission checks can
+   pass using those actual inputs. Configuration parsing, model listing,
+   readiness and controlled synthetic dispatch cannot establish this.
+
+A user can supply these reviewed public artifacts; the package need not invent
+or embed them. Missing material must be listed with its precise policy record,
+required artifact and review/validation action, and prevents a ready-for-use
+claim. Fresh evidence and caller credentials remain per-request prerequisites,
+not daemon-stored secrets. Unrun paid model/tool workflows are a separate live
+compliance result, not an explanation that conceals missing usable configuration.
 
 ## CLI
 
@@ -51,6 +114,9 @@ a universal `verified:true`. JSON diagnostics have `schema_version:1`,
 `inference_admission:"not_evaluated"` and a `findings` array of fixed `check`,
 `status` (`pass|fail|not_checked`) and `code` enums. No raw quote, URL query,
 certificate dump, credential identifier or underlying error strings.
+Reports also identify the selected `assurance_profile` and fixed
+required/established/unknown property names. A diagnostic pass is never an
+attachment, serving-route or inference-admission success by implication.
 
 ## Public configuration
 
@@ -65,10 +131,11 @@ Top-level schema:
 | `policy_file` | Required absolute public policy-file path |
 | `policy_sha256` | Required lowercase nonzero 64-hex SHA-256 of the exact installed policy bytes |
 | `policy_epoch_floor_file` | Absolute public root-owned record path, default `/var/lib/teeport-policy/floor.json` |
+| `runtime` | Optional closed inline table with `schema_version`, `artifacts`, `schema_launcher`, `schema_worker`, `images`; required for configured inference routes |
 | `clock_health` | Exact supported value `linux-adjtimex`, default; no disabled/permissive mode |
 | `routes` | Array of reviewed public route records, default `[]` |
 | `limits` | Typed integer table, defaults from [local API](local-api.md#finite-limits) |
-| `memory_budget_bytes` | Positive integer, default 2147483648 |
+| `memory_budget_bytes` | Positive integer; schema-only default 2147483648, runtime-enabled default at least 3221225472 unless reduced limits satisfy the checked runtime reservation |
 | `memory_headroom_bytes` | Positive integer, default 536870912 |
 
 Each `routes` entry has only `alias`, `protocol`, `policy_route`, `context_tokens`,
@@ -83,8 +150,10 @@ binding and revocation generation. Configuration cannot override these checks.
 An unknown policy route or estimator makes config invalid. A valid empty route
 set is ready but cannot infer, and is not a functional release.
 
-No shipped policy route is admitted until its separate provenance and live
-gate pass. Policy field details and cache invalidation authority belong to the
+No policy route is admitted without its independently approved provenance and
+fresh profile-required evidence. Live qualification is a separate observed
+result, not a prerequisite for package/daemon implementation or a fabricated
+admission claim. Policy field details and cache invalidation authority belong to the
 security/policy contract, not this module's arbitrary settings. Implementations
 must not introduce a permissive `extraConfig`, raw upstream headers, arbitrary
 URL override or `skipVerification` escape hatch.
@@ -101,17 +170,127 @@ policy_sha256 = "REPLACE_WITH_EXACT_POLICY_SHA256"
 policy_epoch_floor_file = "/var/lib/teeport-policy/floor.json"
 clock_health = "linux-adjtimex"
 routes = []
-memory_budget_bytes = 2147483648
+memory_budget_bytes = 3221225472
 memory_headroom_bytes = 536870912
 
 [limits]
 concurrent_requests = 4
 queue_requests = 8
 request_ms = 180000
+
+[runtime]
+schema_version = 1
+artifacts = []
+images = []
+schema_launcher = { path = "/nix/store/REPLACE/schema-launcher", sha256 = "REPLACE_WITH_EXACT_LAUNCHER_SHA256" }
+schema_worker = { path = "/nix/store/REPLACE/schema-worker", sha256 = "REPLACE_WITH_EXACT_WORKER_SHA256" }
 ```
 
 Publish reviewed route records separately with independently justified token
 budgets. Do not copy guessed catalog sizes into an admitted route.
+
+### Runtime inventory
+
+The canonical service uses an inline `[runtime]` TOML table, not an external
+runtime JSON file. It is optional for configurations without active routes;
+configured inference routes require it. Parsing and offline checking do not
+confer admission. No request, environment substitution or provider response
+selects artifact paths, hashes, executables or trust anchors.
+
+| Field | Exact record and purpose |
+| --- | --- |
+| `schema_version` | Required integer exactly 1 |
+| `schema_launcher` | `{path,sha256}` for the immutable bounded schema launcher |
+| `schema_worker` | `{path,sha256}` for the immutable schema compiler/validator worker |
+| `images` | Array, default `[]`, of `{os_image_sha256,files}`; each file is `{name,artifact:{path,sha256}}`, with the exact names/material expected by the official image verifier |
+| `artifacts` | Array of policy artifact records `{kind,sha256,path}`; every policy/profile reference must resolve by kind and exact digest |
+
+Policy artifact `kind` is exactly one of `approval`, `trust-bundle`, `verifier`,
+`claim-mapping`, `measurement-profile`, `key-custody-profile`,
+`serving-path-profile`. The `kind` values are kebab-case, not Rust enum names.
+The SHA-256 pins authenticate distribution of locally reviewed bytes; neither
+a digest nor a well-formed record establishes independent approval or remote
+hardware authenticity.
+
+All referenced files are root-owned immutable Nix-store artifacts with
+nonzero lowercase 64-hex exact-byte SHA-256 pins. The canonical loader bounds
+schema executables and individual image files to 64 MiB, at most 16 images,
+and aggregate image bytes to 100 MiB. Policy artifacts retain the policy
+loader's closed-reference, count, size, path and ownership checks. Public does
+not mean writable by a caller or the service account.
+
+CPU, measured-boot and signed-GPU verification in the canonical service run
+in-process; the immutable running service executable must match the selected
+verifier artifact pins. Schema validation uses its supervised networkless
+worker. This is not a claim of separately isolated CPU/admission-worker
+execution. Verifier isolation/containment still requires its own candidate
+implementation and evidence; no diagnostic reply can substitute for proof.
+
+### GPU trust and evidence inputs
+
+The selected NVIDIA verifier's `trust_bundle_sha256` resolves to an immutable
+`trust-bundle` artifact with closed JSON schema `teeport.nras-keys.v1` and
+`keys:[{kid,pem,not_before,expires_at}]`. The PEMs are independently approved
+ES384 verification keys, not token-header-selected keys. The record has 1–8
+unique key IDs and ordered whole-second UTC validity intervals.
+
+Its `claim_mapping_sha256` resolves to a `claim-mapping` artifact with closed
+JSON fields `schema="teeport.nras-claims.v1"`,
+`issuer="https://nras.attestation.nvidia.com"`, `claims_version="4.0"`,
+`cc_on_claim`, `devtools_off_claim`, `approval_sha256`. The two distinct claim
+names must begin `x-nvidia-` and have independently reviewed actual signed
+semantics for CC-On and DevTools-off. There are no default names or enrolled
+mapping; syntactically acceptable names do not establish those meanings.
+The referenced approval is a real independent review artifact, not a hash
+invented to make an unqualified claim name pass configuration validation.
+
+The source-inspected `SignedGpuVerifier` at `8b3cce9` uses unmodified
+`jsonwebtoken 9.3.1` and ES384. That version has a
+[known advisory requiring candidate replacement/requalification](dependencies.md#signed-nras-rust-source-review);
+source integrity and application-level time checks do not clear the dependency.
+`VerifiedGpu` remains mandatory for admission. The current envelope adapter requires
+signed inner NRAS `gpu_tokens`, directly or as a JSON token array in
+`nvidia_payload`. Raw NVIDIA device reports are not signed appraisal tokens.
+The current signed adapter supports 1–8 required devices; larger declared sets
+deny rather than silently dropping devices.
+Compatibility with actual provider payloads must be established before claiming
+a usable route; the presence of `nvidia_payload` is not that evidence.
+Signatures, approved issuer/key, nonce, device identities/count, RIM/report/
+revocation findings, required security state and whole-lease validity remain
+required. A missing token, absent independently approved mapping or unsupported
+payload denies; there is no diagnostic conversion or GPU-state fallback.
+
+The CPU evidence envelope supplies DCAP `collateral` alongside quote,
+event log and VM configuration, directly or under its supported `attestation`
+record. The in-process verifier authenticates those original signed
+chain/CRL/TCB/QE objects independently. Collateral is not an inline runtime
+configuration field and provider booleans confer no trust.
+HTTPS origin roots are a separate `trust-bundle` artifact with JSON
+`{schema:"teeport.tls-roots.v1",certificates_der_base64:[...]}`; normal TLS and
+policy origin/path checks remain mandatory.
+
+### Provisioning checklist
+
+1. Package the immutable daemon and schema launcher/worker with their actual
+   containment configuration; obtain exact-byte executable/artifact digests.
+2. Provision the complete matching official OS-image files. The quote's image
+   identifier is not the missing image material; runtime image fetching is
+   forbidden. Required acquired Intel collateral must remain authentic/current.
+3. Obtain independent workload/source/custody and declared-decryptor approval
+   artifacts, the [profile-specific records](attestation-policy.md#profile-specific-workload-artifact-records)
+   and their actual nested references. Limited may omit the authenticated
+   serving-path record and use CPU/replay measurement plus custody review;
+   neither permits fake attachment/channel/forwarding proof hashes or omitted
+   declared-decryptor review. No endpoint self-report supplies those approvals.
+4. Assemble the inline runtime artifact/image inventory, actual verifier
+   identity pins and schema executable pins. Validate all cross-references.
+5. Supply independently approved NRAS keys, the authoritative signed-claim
+   mapping and its approval artifact, and genuine compatible signed GPU
+   appraisals. CPU success does not satisfy GPU appraisal. If actual provider
+   reports need an additional appraisal bridge, qualify that bridge rather
+   than asserting raw reports are signed results.
+6. Validate the production policy, floor, inventory and configured route; record
+   candidate-specific admission-eligibility evidence before ready-for-use.
 
 ## Nix interface
 
@@ -136,10 +315,10 @@ attestation dependencies remain pinned and unmodified.
 | `settings.policyEpochFloorFile` | Absolute-path `str` | `/var/lib/teeport-policy/floor.json`; deployment-owned persistent public state, not copied into the store |
 | `settings.routes` | `listOf` closed route submodule | `[]`; fields map exactly from TOML schema above, using snake_case route keys |
 | `settings.limits` | Closed submodule of integers | Defaults from local API; positive except nonnegative queue |
-| `settings.memoryBudgetBytes` | Positive integer | 2147483648 |
+| `settings.memoryBudgetBytes` | Positive integer | 2147483648 schema-only; runtime-enabled at least 3221225472 with default limits |
 | `settings.memoryHeadroomBytes` | Positive integer | 536870912 |
-| `resources.memoryHigh` | Positive integer bytes | 1610612736 |
-| `resources.memoryMax` | Positive integer bytes | 2147483648 |
+| `resources.memoryHigh` | Positive integer bytes | Must remain below `memoryMax`; schema-only example 1610612736, runtime example 2684354560 |
+| `resources.memoryMax` | Positive integer bytes | 2147483648 schema-only; runtime-enabled at least 3221225472 with default limits |
 | `resources.tasksMax` | Positive integer | 128 |
 | `resources.limitNOFILE` | Positive integer | 1024 |
 | `resources.cpuQuotaPercent` | Positive integer | 200 |
@@ -148,12 +327,43 @@ Module generation converts the documented camelCase module keys to TOML keys,
 includes `schema_version=1`, fixes `clock_health="linux-adjtimex"`, and computes
 `policy_sha256` from the exact `policyFile` bytes. No digest override or caller
 credential option exists.
+The package/module integration must also provision the closed inline runtime
+inventory with exact per-artifact pins, not arbitrary TOML/header injection or
+environment expansion. All referenced schema executable/image/profile artifacts
+belong to the retained deployment closure; public
+approval data is not a caller credential. Module option names and generated
+closure validation require candidate-specific evaluation.
 Assert memoryBudgetBytes <= memoryMax, memoryHigh < memoryMax and that limits'
 checked reservation plus headroom fits memoryBudgetBytes. CPU quotas constrain
 throughput; deadline expiry under throttling must still fail closed.
-The checked reservation includes 256 MiB for one active schema worker. The
-runtime must reserve that slot before spawning it; concurrent callers cannot
-create additional compiler processes outside the reservation.
+The schema-only checked reservation includes 256 MiB for one active schema
+worker and retains its 2 GiB memory-budget default. Runtime full-boot
+verification needs a 1 GiB helper reservation. Schema and full-boot helpers
+share **one** process-wide slot, so runtime mode replaces that 256 MiB component
+with 1 GiB: it adds exactly 768 MiB (805306368 bytes), once, to the existing
+checked reservation. It does not hide helper memory outside the service budget
+or multiply concurrent helpers behind a single charged slot.
+
+With `R_base` the existing schema-only reservation and `H` explicit headroom,
+validate with checked integer arithmetic:
+
+```text
+R_runtime = R_base + 805306368
+R_runtime + H <= memoryBudgetBytes <= MemoryMax
+MemoryHigh < MemoryMax
+```
+
+Default runtime-enabled budgets and `MemoryMax` are at least 3 GiB
+(3221225472 bytes); lower budgets require independently reduced limits that
+actually satisfy the runtime equation, not omitted verifier charges.
+Headroom remains explicit, normally 512 MiB. The helper and its descendants
+remain within the unit's memory accounting. Acquire the shared slot and charge
+before spawning either worker. On cancellation, timeout, error and shutdown,
+retain ownership until the child/descendants are terminated and reaped and
+bounded scratch/buffers are released. Merely dropping a future or signaling
+the process is not completed cleanup; another request must not reuse the slot
+early. Candidate VM/resource tests must demonstrate the equation and actual
+slot/cgroup ownership, not just configuration arithmetic.
 Expose no global or OpenCode-user configuration mutation.
 
 Credential-free bootstrap NixOS example:
@@ -170,7 +380,10 @@ Credential-free bootstrap NixOS example:
       routes = [];
       limits.concurrent_requests = 4;
       limits.request_ms = 180000;
+      memoryBudgetBytes = 3221225472;
     };
+    resources.memoryHigh = 2684354560;
+    resources.memoryMax = 3221225472;
   };
 }
 ```
@@ -181,6 +394,8 @@ is acceptable; secrets, secret paths and generated credential substitutions
 are not. The policy must be a reviewed production policy; a design fixture is
 not accepted by `serve`. An empty local `routes` selection disables inference
 even with a valid production policy and cannot demonstrate a functional release.
+This bootstrap example does not supply the inline runtime inputs or usable route
+approvals and is not a complete ready-for-use configuration.
 
 ## Service confinement
 
@@ -268,6 +483,15 @@ verification indicator.
 | Ambiguous send/timeout/cancel | Inform operator that generation/spend may have occurred; consult aggregate billing outside logs before intentional retry. |
 | Crash/OOM | Mark unready, bounded restart, inspect content-free resource metrics; no core dump. Lost in-memory caches require fresh verification. |
 
+Teeport never retries inference. Stock pinned OpenCode can automatically submit
+a separate request after lost headers/timeouts, replay loss or continuation.
+Retry hints cannot prevent all such requests; duplicate charges and repeated
+client/tool activity are accepted residual risks. Each new request requires
+fresh admission. Do not promise exactly-once execution, infer deduplication
+from matching bodies, or modify OpenCode to meet this operating contract.
+Use aggregate account/budget limits and explicit synthetic attempt ledgers
+for authorized testing; do not retry automatically from recovery scripts.
+
 Configuration/policy updates use validate-then-restart, not partial hot reload.
 Validate candidate public config offline, stop admissions, cancel active work,
 replace policy/config atomically and restart. Every policy generation/key
@@ -303,7 +527,7 @@ permission errors, interrupted replacement, same-epoch substitution and rollback
 
 ## Build, development and verification
 
-Run from the repository root once implementation outputs exist:
+Run from the repository root; record missing outputs as blocked:
 
 ```sh
 nix develop
@@ -336,7 +560,8 @@ results separately from independent rebuild comparison. Dependency updates
 require the same tests and separate crypto/attestation review.
 
 Release evidence must identify candidate commit, lockfiles/toolchain, policy,
-platform, exact OpenCode pin, route qualification and sanitized test summaries.
+assurance profile, platform, exact stock OpenCode pin, route qualification,
+operator-trusted unknowns and sanitized test summaries.
 A separate reviewer grades all mandatory requirements; skipped/unrun/blocked
 checks are not passes. Live synthetic testing requires explicit aggregate
 request/token/cost budgets including ambiguous sends and OpenCode retries.

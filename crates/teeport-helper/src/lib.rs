@@ -4,6 +4,10 @@
 //! cgroup. See QUALIFICATION.md. Successful transport conveys no authenticated
 //! claims and cannot construct an admission.
 #![cfg(target_os = "linux")]
+#[allow(dead_code)]
+mod network;
+#[allow(unused_imports)]
+pub use network::{bound_boot_worker, deny_network};
 
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
@@ -13,6 +17,24 @@ use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
+
+static ACTIVE_HELPER: AtomicBool = AtomicBool::new(false);
+struct HelperSlot(std::sync::Arc<AtomicBool>);
+impl HelperSlot {
+    fn acquire() -> Result<Self, Error> {
+        ACTIVE_HELPER
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map(|_| Self(std::sync::Arc::new(AtomicBool::new(true))))
+            .map_err(|_| Error::Unavailable)
+    }
+}
+impl Drop for HelperSlot {
+    fn drop(&mut self) {
+        if self.0.load(Ordering::Acquire) {
+            ACTIVE_HELPER.store(false, Ordering::Release);
+        }
+    }
+}
 
 pub const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_REPLY_BYTES: usize = 1024 * 1024;
@@ -178,6 +200,9 @@ impl Runner {
             }
         };
         check_cancelled()?;
+        // One actual slot is shared by schema, full-boot and GPU workers. Child
+        // cleanup guards are created after this guard and drop before it.
+        let slot = HelperSlot::acquire()?;
         let deadline = Instant::now() + self.limits.time;
         let mut command = Command::new(&self.launcher);
         command.arg(&self.worker);
@@ -195,7 +220,7 @@ impl Runner {
             .process_group(0)
             .spawn()
             .map_err(|_| Error::Unavailable)?;
-        let mut child = Guard(child, false);
+        let mut child = Guard(child, false, slot.0.clone());
         let input = child.0.stdin.take().ok_or(Error::Unavailable)?;
         let mut output = child.0.stdout.take().ok_or(Error::Unavailable)?;
         nonblocking(input.as_raw_fd())?;
@@ -249,6 +274,9 @@ impl Runner {
                     }
                     match child.0.try_wait() {
                         Ok(Some(status)) => {
+                            if status.code().is_none() {
+                                child.2.store(false, Ordering::Release);
+                            }
                             child.1 = true;
                             check_cancelled()?;
                             return if status.success() {
@@ -331,7 +359,7 @@ fn pause(deadline: Instant) {
     );
 }
 
-struct Guard(Child, bool);
+struct Guard(Child, bool, std::sync::Arc<AtomicBool>);
 impl Drop for Guard {
     fn drop(&mut self) {
         if self.1 {
@@ -344,11 +372,19 @@ impl Drop for Guard {
         let end = Instant::now() + Duration::from_secs(1);
         loop {
             match self.0.try_wait() {
-                Ok(Some(_)) => return,
+                Ok(Some(status)) => {
+                    if status.code().is_none() {
+                        self.2.store(false, Ordering::Release);
+                    }
+                    return;
+                }
                 Ok(None) if Instant::now() < end => std::thread::sleep(Duration::from_millis(1)),
                 _ => break,
             }
         }
+        // Cleanup is uncertain after losing the supervisor. Permanently retain
+        // the global reservation; no later worker can evade the aggregate bound.
+        self.2.store(false, Ordering::Release);
         let _ = self.0.kill();
         let _ = self.0.wait();
         // A failed supervisor still requires systemd KillMode=control-group.

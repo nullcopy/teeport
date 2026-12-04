@@ -7,6 +7,11 @@ Findings are bound to the exact request, evidence, challenge, expected device
 set, policy, helper executable and immutable configuration. Findings never
 constitute route admission.
 
+Diagnostic v1 retains its frozen partial-findings contract. The separate
+[authenticated-appraisal v2](APPRAISAL.md) interface adds per-device typed
+result appraisal, parser-derived RIM provisioning and whole-appraisal
+validity. Independent CC-On/DevTools-off mappings remain unavailable.
+
 ## Implemented verification
 
 ### `gpu-local-v4`
@@ -29,15 +34,14 @@ RIM signature/chain verification enabled. Its RIM callback permits only explicit
 digest-checked immutable artifacts; report-selected paths or network fallback
 are impossible.
 
-**Full local appraisal remains unavailable at this SDK pin.** The public
-`IOcspHttpClient` callback returns already-appraised `NvOcspResponse` fields.
-Raw DER parsing, request-nonce binding, response signature/path validation and
-status extraction are private methods of `NvHttpOcspClient`. Its HTTP transport
-is not injectable. `NvHttpOcspCacheClient` caches already-appraised in-memory
-status and has no authenticated raw-cache import interface. No callback may
-fabricate successful booleans from a file or a previous unsigned result.
-The offline callback therefore returns an error and the full SDK path fails
-closed. Its invocation count is reported, not hidden as a skipped check.
+Full local appraisal requires exact matching RIMs and authentic raw revocation
+collateral. The public `IOcspHttpClient` callback returns already-appraised
+`NvOcspResponse` fields. The offline adapter authenticates original pinned DER
+with unmodified OpenSSL before populating those fields; it does not import
+unsigned status booleans. Without configured applicable collateral, the
+callback returns an error and the full SDK path fails closed. Its invocation
+count is reported, not hidden as a skipped check. Delegated responders require
+`nocheck` or [applicable signed complete CRLs](RESPONDER-CRL.md).
 
 The official frozen Hopper fixture positively establishes report signature,
 NVIDIA-rooted certificate path, signed nonce binding, exact device identity and

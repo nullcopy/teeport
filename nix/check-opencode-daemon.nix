@@ -68,7 +68,6 @@ in pkgs.testers.runNixOSTest {
   };
   testScript = ''
     import json
-    import os
     machine.start()
     machine.wait_for_unit("multi-user.target")
     # This isolated synthetic-admission VM owns its kernel-time trust input.

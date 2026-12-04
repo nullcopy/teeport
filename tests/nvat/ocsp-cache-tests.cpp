@@ -47,7 +47,9 @@ static Ptr<EVP_PKEY> key(const char* name) {
     require(bool(result)); return result;
 }
 static void extension(X509* cert, int nid, const char* value) {
-    Ptr<X509_EXTENSION> ext(X509V3_EXT_conf_nid(nullptr, nullptr, nid, value));
+    X509V3_CTX context;
+    X509V3_set_ctx(&context, cert, cert, nullptr, nullptr, 0);
+    Ptr<X509_EXTENSION> ext(X509V3_EXT_conf_nid(nullptr, &context, nid, value));
     require(ext && X509_add_ext(cert, ext.get(), -1) == 1);
 }
 static Ptr<X509> certificate(EVP_PKEY* public_key, X509* issuer, EVP_PKEY* signing_key,
@@ -67,6 +69,7 @@ static Ptr<X509> certificate(EVP_PKEY* public_key, X509* issuer, EVP_PKEY* signi
     extension(cert.get(), NID_basic_constraints, ca ? "critical,CA:TRUE" : "critical,CA:FALSE");
     extension(cert.get(), NID_key_usage, ca ? "critical,keyCertSign,cRLSign,digitalSignature" :
         std::string(role) == "badku" ? "critical,keyEncipherment" : "critical,digitalSignature");
+    extension(cert.get(), NID_subject_key_identifier, "hash");
     if (std::string(role) == "responder" || std::string(role) == "badku")
         extension(cert.get(), NID_ext_key_usage, "OCSPSigning");
     if (nocheck && !ca) extension(cert.get(), NID_id_pkix_OCSP_noCheck, "ignored");
@@ -77,6 +80,7 @@ struct Options {
     const EVP_MD* md = EVP_sha256();
     int status = V_OCSP_CERTSTATUS_GOOD;
     int nonce_size = 32;
+    char nonce_byte = 'N';
     bool request_nonce = true, response_nonce = true, wrong_nonce = false;
     bool duplicate_request = false, duplicate_status = false, duplicate_nonce = false;
     bool next = true, corrupt_signature = false;
@@ -106,7 +110,7 @@ struct Fixture {
         require(request && id && OCSP_request_add0_id(request.get(), id));
         if (options.duplicate_request)
             require(OCSP_request_add0_id(request.get(), OCSP_CERTID_dup(id)));
-        std::string nonce(size_t(options.nonce_size), 'N');
+        std::string nonce(size_t(options.nonce_size), options.nonce_byte);
         if (options.request_nonce)
             require(OCSP_request_add1_nonce(request.get(),
                 reinterpret_cast<unsigned char*>(&nonce[0]), options.nonce_size) == 1);
@@ -163,13 +167,15 @@ struct Fixture {
         Ptr<OCSP_RESPONSE> response(OCSP_response_create(OCSP_RESPONSE_STATUS_SUCCESSFUL, basic.get()));
         require(bool(response));
         return {digest(der(leaf.get(), i2d_X509)), digest(der(issuer.get(), i2d_X509)),
-            digest(std::string(size_t(options.nonce_size), 'N')),
+            digest(std::string(size_t(options.nonce_size), options.nonce_byte)),
             der(request.get(), i2d_OCSP_REQUEST), der(response.get(), i2d_OCSP_RESPONSE),
             now-1, now+29};
     }
     bool run(const oc::Cache::TestPair& pair, oc::Operation op, const std::vector<std::string>& roots,
-        oc::Failure* reason = nullptr) {
-        auto cache = oc::Cache::for_tests(op, {pair}, roots);
+        oc::Failure* reason = nullptr, const std::string& crl = "") {
+        std::vector<std::pair<std::string, std::string>> proofs;
+        if (!crl.empty()) proofs.emplace_back(digest(der(issuer.get(), i2d_X509)), crl);
+        auto cache = oc::Cache::for_tests(op, {pair}, roots, proofs);
         Ptr<STACK_OF(X509)> intermediates(sk_X509_new_null());
         Ptr<X509_STORE> sdk_store(X509_STORE_new());
         // SDK trust is deliberately attacker-controlled and must not be inherited.
@@ -190,6 +196,40 @@ struct Fixture {
         return true;
     }
     bool run(const oc::Cache::TestPair& p) { return run(p, operation(), {pem(root.get())}); }
+    std::string crl(X509* revoked = nullptr, int start = -10, int end = 1000,
+        X509* signer = nullptr, EVP_PKEY* signing_key = nullptr, bool scoped = false) {
+        if (!signer) signer = issuer.get();
+        if (!signing_key) signing_key = issuer_key.get();
+        std::unique_ptr<X509_CRL, decltype(&X509_CRL_free)> result(X509_CRL_new(), X509_CRL_free);
+        std::unique_ptr<ASN1_TIME, decltype(&ASN1_TIME_free)> from(
+            ASN1_TIME_set(nullptr, now+start), ASN1_TIME_free);
+        std::unique_ptr<ASN1_TIME, decltype(&ASN1_TIME_free)> until(
+            ASN1_TIME_set(nullptr, now+end), ASN1_TIME_free);
+        require(result && from && until && X509_CRL_set_version(result.get(), 1) == 1 &&
+            X509_CRL_set_issuer_name(result.get(), X509_get_subject_name(signer)) == 1 &&
+            X509_CRL_set1_lastUpdate(result.get(), from.get()) == 1 &&
+            X509_CRL_set1_nextUpdate(result.get(), until.get()) == 1);
+        X509V3_CTX context;
+        X509V3_set_ctx(&context, signer, nullptr, nullptr, result.get(), 0);
+        Ptr<X509_EXTENSION> authority(X509V3_EXT_conf_nid(nullptr, &context,
+            NID_authority_key_identifier, "keyid:always"));
+        require(authority && X509_CRL_add_ext(result.get(), authority.get(), -1) == 1);
+        if (scoped) {
+            Ptr<X509_EXTENSION> scope(X509V3_EXT_conf_nid(nullptr, &context,
+                NID_issuing_distribution_point, "critical,onlyuser:TRUE"));
+            require(scope && X509_CRL_add_ext(result.get(), scope.get(), -1) == 1);
+        }
+        if (revoked) {
+            auto* entry = X509_REVOKED_new();
+            require(entry &&
+                X509_REVOKED_set_serialNumber(entry, X509_get_serialNumber(revoked)) == 1 &&
+                X509_REVOKED_set_revocationDate(entry, from.get()) == 1 &&
+                X509_CRL_add0_revoked(result.get(), entry) == 1);
+        }
+        require(X509_CRL_sort(result.get()) == 1 &&
+            X509_CRL_sign(result.get(), signing_key, EVP_sha384()) > 0);
+        return der(result.get(), i2d_X509_CRL);
+    }
 };
 int main(int argc, char** argv) {
     try {
@@ -276,6 +316,65 @@ int main(int argc, char** argv) {
         check(!f.run(f.pair({}, badku.get(), f.leaf_key.get())), "missing digitalSignature");
         auto nonocheck = certificate(f.leaf_key.get(), f.issuer.get(), f.issuer_key.get(), 12, "responder", f.now-1000, f.now+1000, false);
         check(!f.run(f.pair({}, nonocheck.get(), f.leaf_key.get())), "missing responder nocheck");
+        const auto delegated = f.pair({}, nonocheck.get(), f.leaf_key.get());
+        {
+            const auto build_proof = [&](X509* signer, EVP_PKEY* signing_key, Options proof_options = {}) {
+                auto original = std::move(f.leaf);
+                require(X509_up_ref(nonocheck.get()) == 1);
+                f.leaf = Ptr<X509>(nonocheck.get());
+                proof_options.nonce_byte = 'R';
+                const auto proof = f.pair(proof_options, signer, signing_key);
+                f.leaf = std::move(original);
+                return proof;
+            };
+            const auto issuer_proof = build_proof(f.issuer.get(), f.issuer_key.get());
+            const auto self_proof = build_proof(nonocheck.get(), f.leaf_key.get());
+            auto run_proof = [&](const oc::Cache::TestPair& proof, time_t* expiry = nullptr) {
+                auto cache = oc::Cache::for_tests(f.operation(), {delegated, proof}, {pem(f.root.get())});
+                Ptr<STACK_OF(X509)> extra(sk_X509_new_null());
+                Ptr<X509_STORE> ignored;
+                nv::NvOcspResponse out{};
+                const auto ok = cache->get_ocsp_response(f.leaf, f.issuer, extra, ignored, out) == nv::Error::Ok;
+                if (expiry) *expiry = out.nextupd;
+                return ok;
+            };
+            check(run_proof(issuer_proof), "independent issuer-signed responder OCSP proof");
+            check(!run_proof(self_proof), "self-signed responder status is circular");
+            Options options; options.corrupt_signature = true;
+            const auto corrupt = build_proof(f.issuer.get(), f.issuer_key.get(), options);
+            check(!run_proof(corrupt), "corrupt responder OCSP proof");
+            options = {}; options.status = V_OCSP_CERTSTATUS_UNKNOWN;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "unknown independent responder status denies");
+            options.status = V_OCSP_CERTSTATUS_REVOKED;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "revoked independent responder status denies");
+            options = {}; options.wrong_nonce = true;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "independent responder proof nonce mismatch denies");
+            options = {}; options.next_delta = 180;
+            check(!run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options)),
+                  "independent responder proof lease equality denies");
+            options.next_delta = 300;
+            time_t expiry = 0;
+            check(run_proof(build_proof(f.issuer.get(), f.issuer_key.get(), options), &expiry) &&
+                  expiry == f.now + 300, "independent responder proof limits enclosing expiry");
+        }
+        const auto crl = f.crl();
+        auto with_crl = [&](const std::string& proof) {
+            return f.run(delegated, f.operation(), {pem(f.root.get())}, nullptr, proof);
+        };
+        check(with_crl(crl), "delegated responder applicable signed complete CRL");
+        check(!with_crl(f.crl(nonocheck.get())), "revoked responder CRL");
+        check(!with_crl(f.crl(nullptr, -10, 180)), "CRL whole-lease equality");
+        check(!with_crl(f.crl(nullptr, 31, 1000)), "CRL uncertainty notBefore");
+        check(with_crl(f.crl(nullptr, -3601, 1000)), "signed CRL interval is not OCSP cache age");
+        check(!with_crl(f.crl(nullptr, -3601, 20)), "expired signed CRL interval");
+        check(!with_crl(f.crl(nullptr, -10, 1000, f.root.get(), f.root_key.get())), "CRL wrong issuer");
+        check(!with_crl(f.crl(nullptr, -10, 1000, nullptr, f.root_key.get())), "CRL wrong signing key");
+        check(!with_crl(f.crl(nullptr, -10, 1000, nullptr, nullptr, true)), "unsupported scoped CRL");
+        check(!with_crl(crl + '\0'), "CRL trailing bytes");
+        check(!with_crl(crl.substr(0, crl.size()/2)), "truncated CRL");
         auto expired = certificate(f.leaf_key.get(), f.issuer.get(), f.issuer_key.get(), 13, "responder", f.now-1000, f.now+180);
         check(!f.run(f.pair({}, expired.get(), f.leaf_key.get())), "responder lease boundary");
         auto future = certificate(f.leaf_key.get(), f.issuer.get(), f.issuer_key.get(), 14, "responder", f.now+31, f.now+1000);

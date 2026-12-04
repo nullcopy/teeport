@@ -46,6 +46,19 @@ Evidence from another commit requires rerunning affected checks; reused evidence
 must have an explicit reviewer-approved non-impact analysis and immutable
 provenance tied into the new candidate bundle.
 
+Every record also names the assurance profile and claimed level: packageable
+engineering, deployable-for-use limited-assurance MVP, offline qualification,
+live model/tool compliance, or observed deployment.
+Include required/established/unknown properties and the
+operator-trust assumption. The two additional limited-profile unknowns are not
+verified claims and are not a waiver of workload provenance or GPU appraisal.
+No deployed or live result can be inferred from an offline record.
+For deployable-for-use, inspect an enabled usable approved route, complete
+validated public policy/workload/verifier inputs and positive route-specific
+admission-eligibility evidence. A parser success or synthetic bypass is not
+that evidence. Missing material prevents ready-for-use and names the exact
+artifact/action required; it is not reported merely as unrun paid workflows.
+
 ## Test environments and oracles
 
 - Default CI is offline, credentialless, and makes no inference calls. Fake
@@ -107,6 +120,12 @@ mismatch, unapproved catalog entry, policy rollback/change and unsupported
 evidence. Enumerate gateway/worker/GPU, boot/per-request, required/established/
 unknown properties for each route. Unknown required claims deny; permitted
 unknowns remain visible in diagnostics and approval records.
+Retain all strict-profile missing-attachment/route negative tests. Add limited
+positives only with explicit `legacy-operator-trusted-route-v1`, the two declared
+unknowns, operator-trust reporting, and all other predicates valid. Omitted
+concession declarations, profile confusion, GPU optionality, unknown GPU state,
+unapproved workloads and known adverse evidence still deny. Test both profile
+changes and ordinary epoch changes as admission/cache invalidations.
 
 At dispatch, expire admission and rotate route/model/key/policy/credential scope
 individually. Replay a stale evidence/cache entry and expire collateral before
@@ -116,6 +135,29 @@ fixture dispatch also works: always-deny is not a successful functional test.
 Independently review provenance of approved measurements/configuration. A local
 allowlist can select independently established evidence, not make absent
 bindings or CPU/GPU relationships true.
+The limited profile can permit its two declared unknowns; it must not manufacture
+those relationships or label a gateway quote complete serving proof.
+Test local workload/source/container/custody approvals and KMS trust pins
+separately from complete-runtime enforcement claims. Missing immutable approval
+material, altered key-provider/boot measurements and invalid evidence-root
+signatures still deny under limited. Authentic measurement comparison plus
+independent local approval may leave actual complete-route enforcement unknown;
+it must not report cryptographically proven container enforcement, custody or
+KMS release. No CPU findings object alone can close GPU/state or lifecycle gaps.
+Check the profile-specific closed artifact schemas: strict rejects CPU/replay-only
+measurement or custody-review records and an absent authenticated serving-path
+reference. Limited accepts their explicit absence/record variants only under its
+two declared unknowns while retaining real workload/custody approval, complete
+CPU replay, exact key binding and required GPU state. Reject dummy/zero proof
+digests, unknown schema fields, omitted declared-decryptor approvals, unresolved
+real KMS-root pins and any attempt to use review-only custody for the v2 attested
+TLS requirement.
+Exercise a CPU/replay-approved zero-GPU gateway with four separately declared
+serving GPUs. Only genuine complete appraisal of all four can satisfy required
+`gpu_state`; CPU success alone, three/five/duplicate devices, wrong nonce/state,
+missing GPU evidence or a zero serving count deny. Test that the GPU appraiser
+uses `serving_devices.gpu_count`, not local measurement topology, and that no
+diagnostic claims attachment from count matching.
 
 After a valid dispatch, expire the in-flight lease, invalidate clock health,
 advance the policy floor or revoke the accepted key. Assert cancellation,
@@ -123,6 +165,16 @@ suppressed content/tool output and no further inference sends. A generation
 within its fixed lease must not fail solely because the initial dispatch window
 has elapsed. Test same-epoch/different-digest policy substitution separately
 from decreasing-epoch rollback, including missing or unreadable floor records.
+
+For limited `teeport.key-custody-profile.v2`, verify
+`maximum_observed_key_use_seconds` covers the entire chosen lease from the
+fresh challenge's conservative trusted acquisition context. Test exact expiry,
+overflow, unhealthy time, earlier authenticated key/artifact expiry and known
+revocation. Same-key fresh requotes can support a new local authorization but
+cannot extend an in-flight lease or be reported as issuance/rotation. Old
+cached quotes cannot satisfy new challenges. Reject old field names in the new
+schema; strict rejects the limited artifact and cannot satisfy a genuine remote
+key-validity requirement with a local quote timestamp.
 
 ### V04 — Required GPU evidence
 
@@ -133,6 +185,16 @@ request. Test separately valid CPU/GPU reports with absent or wrong relationship
 deny where the relationship is required. Inspect the authenticated relationship
 and its scope; a gateway quote is not proof about every inference worker.
 Unsupported required GPU verification is a blocker, not a skipped success.
+This applies equally to the limited profile: inability to authenticate GPU
+evidence, current revocation, required state or authoritative claim mapping is
+not the accepted attachment/serving-route unknown. Check that limited-profile
+diagnostics never report boot-bound attachment or complete-route verification.
+Signed-result tests include malformed `iat`, `nbf` and `exp` types, missing
+values, fractions, negative/overflowed integers and duplicate claims. Exercise
+the actual pinned verification path and explicit trusted-time checks; an
+unsigned decode or malformed claim treated as absent cannot pass. Dependency
+advisory mitigation and a maintained fixed source selection need distinct
+evidence from archive integrity.
 
 ### V05 — Field inventory and content canaries
 
@@ -224,11 +286,21 @@ switching through an isolated real OpenCode instance in V14.
 For every configured request/response/frame/context/schema/cache/concurrency/
 queue/time bound, test below, at and above the limit and invalid configuration.
 Saturate queues and caches, check bounded allocation and predictable errors.
+Verify schema-only accounting retains its 256 MiB helper component and 2 GiB
+default, while runtime mode adds exactly 768 MiB for a shared 1 GiB full-boot
+slot and defaults to at least 3 GiB budget/`MemoryMax`. Test overflow, exact
+reservation-plus-headroom boundaries, insufficient explicit budgets and reduced
+limits. Instrument actual schema/boot worker concurrency and cleanup: only one
+may own the shared slot, and cancellation cannot release it before descendants
+are killed/reaped and their memory/scratch is reclaimed. Check child memory
+remains inside service cgroup accounting; arithmetic-only tests are insufficient.
 Cancel before admission, during acquisition/send/buffering, and during shutdown;
 measure release of permits, tasks, buffers and upstream connections within
 documented deadlines. Inject failure before send, after possible acceptance,
-and after response fragments. Count sends: no automatic reexecution after an
-ambiguous acceptance, and no retry/downgrade through another model. Report
+and after response fragments. Count sends: Teeport sends each admitted inference
+at most once and never retries, even after ambiguous acceptance. No retry or
+downgrade through another model is permitted. Count stock OpenCode's separate
+requests/continuations rather than asserting end-to-end no-reexecution. Report
 remote stop/billing as unknown unless independently established.
 
 ### V12 — Diagnostics and recovery
@@ -239,6 +311,22 @@ network, rotated key/policy and expired evidence/collateral. Check useful stable
 exit codes and content-free scoped findings. Verify diagnostics never produce
 an admitted handle or inference send; recovery reacquires/reverifies rather
 than weakening policy. Follow the operator runbook in an isolated environment.
+
+Validate the closed inline `[runtime]` record (`schema_version`, `artifacts`,
+`schema_launcher`, `schema_worker`, `images`), every nested artifact kind/digest/
+path, image bounds and actual running in-process verifier identity offline.
+Missing required runtime data, substituted immutable files, fixture approval
+sentinels and unresolved real policy artifacts deny without DNS, credential
+access or inference.
+
+Exercise the canonical authenticated CPU/boot path and mandatory signed-GPU
+verifier with controlled authentic material. Check required token/key/nonce/
+issuer/mapping/state failures, actual provider-shape compatibility and no
+diagnostic conversion. Raw NVIDIA device reports cannot substitute for signed
+NRAS results. Schema worker-slot ownership, cancellation/reaping and network
+denial need actual sandbox tests. Do not claim CPU/admission-worker isolation
+from the in-process canonical path; qualify that boundary independently if
+implemented. Record exact candidate artifacts and observed assertions.
 
 ### V13 — Admitted live workflow gates
 
@@ -262,6 +350,12 @@ request. Inspect routing and metadata with synthetic canaries; prohibit hidden
 plaintext fallback or an auxiliary model bypass. Test context edges, timeout,
 cancel and retry interactions. Document project-wide routing limits explicitly.
 Mocks help compatibility development but do not substitute for this live gate.
+Use unmodified pinned OpenCode; do not require or ship a client retry patch.
+Run controlled missing-header, timeout, replay-loss and continuation probes,
+record the actual number of client requests and confirm at most one upstream
+inference per Teeport request. Retain duplicate-cost/repeated-activity warnings;
+response retry hints are not exactly-once enforcement. Offline controlled
+SDK/tool compatibility and admitted live model compliance have separate results.
 
 ### V15 — Packaging, VM and independent builds
 
@@ -287,6 +381,9 @@ Validate links, examples, schemas/configuration and requirement coverage in
 credentialless pinned CI. Check consistency across README/banner, design,
 diagnostics and deployment. Inspect decision records and changed tests for
 every semantic change; do not relax criteria to accommodate failures.
+Explicitly apply [decision 0006](decisions/0006-limited-assurance-operating-contract.md)
+to profile scope and milestone sequencing; retain all strict tests and add
+limited-profile/stock-client risk oracles rather than deleting failures.
 Independently check every evidence record and matrix row using the grading
 rules in [acceptance](acceptance.md), including live accounting and unresolved
 findings. The reviewer must not be the implementation assignee for that row.

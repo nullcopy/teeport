@@ -1,7 +1,9 @@
 # teeport-policy
 
-Closed validation for `teeport.policy.v1` / `legacy-confidential-v1`.
-Policy data and diagnostic success cannot authorize inference.
+Closed validation for `teeport.policy.v1`, strict `legacy-confidential-v1`, and
+explicit `legacy-operator-trusted-route-v1`. Policy data or diagnostic success
+alone cannot authorize inference. Production admission requires actual
+authenticated CPU, complete boot and complete GPU findings.
 
 ## Public interfaces
 
@@ -78,12 +80,34 @@ bounds do not replace evidence-acquisition limits.
 
 ## Admission integration boundary
 
-There is no exported `VerifiedEvidence`, `AdmittedRoute`, proof constructor,
-diagnostic-to-admission conversion or inference dispatch API. The lifecycle
-framework is test-only scaffolding compiled exclusively under `cfg(test)`.
+The production `AdmittedRoute` constructor is private. `InstalledPolicy::admit`
+requires actual typed authenticated evidence, a policy-owned fresh challenge,
+the original request/credential context, immutable verifier execution identity,
+current clock/floor and whole-lease validity. Sealing consumes that route and
+binds its exact key/model/origin. Strict-profile serving proofs remain mandatory;
+the limited profile explicitly retains attachment/path as unknown. No diagnostic
+conversion exists. The separate lifecycle framework remains test-only
+scaffolding compiled exclusively under `cfg(test)`.
 Distinct synthetic CPU, key/nonce, workload, GPU-state, CPU–GPU-relationship and
 confidential-serving-path markers exercise invariants, not actual authentication.
-No lifecycle handles or proof witnesses exist in production builds.
+No synthetic lifecycle handles or proof witnesses exist in production builds.
+
+Limited admission requires `teeport.key-custody-profile.v2`: `id`,
+`custody_review_sha256`, `maximum_observed_key_use_seconds` (1–3600), and
+`allowed_kms_roots`. The independent review is a required `approval` artifact.
+The local authorization horizon starts at fresh challenge acquisition and bounds
+the entire execution/release lease in UTC and monotonic time. It never establishes
+remote key issuance, age, rotation or forward secrecy. Nonempty custody KMS roots
+deny until an authenticated runtime-path proof is implemented. Strict custody
+remains `teeport.key-custody.v1`; it cannot use this local horizon as key lifetime.
+
+Limited measurements use `teeport.measurement.cpu-replay.v1` with the same exact
+CPU/boot pins but no `gpu_identity_binding` or `allowed_kms_roots` fields.
+`expected_gpu_count` is local quoted VM topology (0–256), matched against full
+boot findings. Limited routes separately require `serving_devices = {gpu_count}`
+(1–256); this declared count drives GPU appraisal and proves no attachment.
+Strict profiles reject both limited-only records. Limited workloads may omit or
+null the authenticated serving-path digest, but never workload or custody review.
 The framework delegates temporal enforcement to the production `timing` module;
 that module contains no route, evidence, credential or authorization constructor.
 

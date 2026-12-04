@@ -17,11 +17,13 @@ PLAN = json.loads((HERE / "plan.json").read_text())
 def configuration():
     result = json.loads((HERE / "configuration.json").read_text())
     if HARNESS != HERE:
-        profile_root = HERE / "candidate-3" if HARNESS.name in ("candidate-4", "candidate-5") else HARNESS
+        profile_root = HERE / "candidate-3" if HARNESS.name in ("candidate-4", "candidate-5", "candidate-6") else HARNESS
         profile = json.loads((profile_root / "profile.json").read_text())
         result["plugins"].append("-" + profile["disable_builtin"])
         if "permissions" in profile:
             result["permissions"] = profile["permissions"]
+        if HARNESS.name == "candidate-6":
+            result["plugins"].extend("-opencode.provider." + name for name in ("ollama", "lmstudio", "vllm"))
     return result
 
 
@@ -89,7 +91,7 @@ class Coding(unittest.TestCase):
                    "stream_options", "max_tokens", "temperature", "top_p", "n"}
         if HARNESS.name == "candidate-3":
             allowed = {"model", "messages", "tools", "stream", "stream_options", "max_tokens", "parallel_tool_calls"}
-        if HARNESS.name in ("candidate-4", "candidate-5"):
+        if HARNESS.name in ("candidate-4", "candidate-5", "candidate-6"):
             allowed.remove("n")
         for request in self.requests:
             body = request["body"]
@@ -106,7 +108,7 @@ class Coding(unittest.TestCase):
                     if HARNESS.name == "candidate-3":
                         self.assertEqual(set(tool), {"type", "function"})
                         self.assertEqual(set(tool["function"]), {"name", "description", "parameters"})
-                    if HARNESS.name in ("candidate-4", "candidate-5"):
+                    if HARNESS.name in ("candidate-4", "candidate-5", "candidate-6"):
                         self.assertEqual(set(tool), {"type", "function"})
                         self.assertEqual(set(tool["function"]), {"name", "description", "parameters", "strict"})
                         self.assertIs(tool["function"]["strict"], False)
@@ -156,12 +158,13 @@ class Coding(unittest.TestCase):
 
     def test_nonfixture_discovery_denied_before_send_without_sensitive_data(self):
         self.assertEqual(self.summary["deniedSensitiveRequests"], 0)
-        self.assertEqual(self.summary["deniedOrigins"], 3)
-        self.assertEqual(sorted(self.summary["deniedDestinations"]), [
+        expected = [] if HARNESS.name == "candidate-6" else [
             "http://127.0.0.1:11434/api/tags",
             "http://127.0.0.1:1234/api/v1/models",
             "http://127.0.0.1:8000/health",
-        ])
+        ]
+        self.assertEqual(self.summary["deniedOrigins"], len(expected))
+        self.assertEqual(sorted(self.summary["deniedDestinations"]), expected)
         self.assertEqual(load("execution.json")["exit_code"], 0)
         self.assertIs(load("execution.json")["timed_out"], False)
 
@@ -215,7 +218,7 @@ class Coding(unittest.TestCase):
             self.assertLess(stage["elapsed_ms"], maximum)
 
     def test_fourth_candidate_shell_metadata_and_readonly_files(self):
-        if HARNESS.name not in ("candidate-4", "candidate-5"):
+        if HARNESS.name not in ("candidate-4", "candidate-5", "candidate-6"):
             return
         for item in PLAN["cases"]:
             actual = self.cases[item["id"]]
@@ -412,13 +415,14 @@ def main():
     candidates.add_argument("--candidate-3", action="store_true")
     candidates.add_argument("--candidate-4", action="store_true")
     candidates.add_argument("--candidate-5", action="store_true")
+    candidates.add_argument("--candidate-6", action="store_true")
     args = parser.parse_args()
-    if args.candidate_2 or args.candidate_3 or args.candidate_4 or args.candidate_5:
-        HARNESS = HERE / ("candidate-5" if args.candidate_5 else "candidate-4" if args.candidate_4 else "candidate-3" if args.candidate_3 else "candidate-2")
-        plan_root = HERE / "candidate-3" if args.candidate_4 or args.candidate_5 else HARNESS
+    if args.candidate_2 or args.candidate_3 or args.candidate_4 or args.candidate_5 or args.candidate_6:
+        HARNESS = HERE / ("candidate-6" if args.candidate_6 else "candidate-5" if args.candidate_5 else "candidate-4" if args.candidate_4 else "candidate-3" if args.candidate_3 else "candidate-2")
+        plan_root = HERE / "candidate-3" if args.candidate_4 or args.candidate_5 or args.candidate_6 else HARNESS
         PLAN = json.loads((plan_root / "plan.json").read_text())
         CAPTURE = HARNESS / "fixtures"
-    if (args.candidate_4 or args.candidate_5) and args.failure_evidence:
+    if (args.candidate_4 or args.candidate_5 or args.candidate_6) and args.failure_evidence:
         parser.error("No selected candidate failure classification is preregistered")
     if args.capture_dir:
         CAPTURE = args.capture_dir.resolve()

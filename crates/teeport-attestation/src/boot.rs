@@ -124,9 +124,34 @@ pub struct MeasurementFindings {
     quote_sha256: [u8; 32],
     event_log_sha256: [u8; 32],
     vm_config_sha256: [u8; 32],
+    worker: Option<crate::broker::InvocationIdentity>,
+    local_gpu_count: u64,
 }
 
 impl MeasurementFindings {
+    pub(crate) fn from_private_worker(
+        app_info: &serde_json::Value,
+        quote_sha256: [u8; 32],
+        event_log_sha256: [u8; 32],
+        vm_config_sha256: [u8; 32],
+        worker: crate::broker::InvocationIdentity,
+        local_gpu_count: u64,
+    ) -> Result<Self, Error> {
+        let decoded: AppInfo =
+            serde_json::from_value(app_info.clone()).map_err(|_| Error::MeasurementInvalid)?;
+        // No upstream default/unknown-field normalization at the private boundary.
+        if serde_json::to_value(&decoded).map_err(|_| Error::MeasurementInvalid)? != *app_info {
+            return Err(Error::MeasurementInvalid);
+        }
+        Ok(Self {
+            app_info: decoded,
+            quote_sha256,
+            event_log_sha256,
+            vm_config_sha256,
+            worker: Some(worker),
+            local_gpu_count,
+        })
+    }
     pub fn app_info(&self) -> &AppInfo {
         &self.app_info
     }
@@ -141,6 +166,13 @@ impl MeasurementFindings {
 
     pub fn vm_config_sha256(&self) -> [u8; 32] {
         self.vm_config_sha256
+    }
+    pub fn worker_invocation(&self) -> Option<&crate::broker::InvocationIdentity> {
+        self.worker.as_ref()
+    }
+    /// Topology from the fully verified VM configuration, not serving attachment.
+    pub fn local_gpu_count(&self) -> u64 {
+        self.local_gpu_count
     }
 }
 
@@ -278,6 +310,8 @@ impl OfflineBootVerifier {
             quote_sha256: cpu.quote_sha256(),
             event_log_sha256: Sha256::digest(event_log).into(),
             vm_config_sha256: Sha256::digest(vm_config.as_bytes()).into(),
+            local_gpu_count: u64::from(config.num_gpus),
+            worker: None,
         })
     }
 }

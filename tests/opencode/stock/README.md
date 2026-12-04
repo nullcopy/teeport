@@ -4,6 +4,8 @@
 `81e5d488bcc24575cf27c8fd5754b70f598ff27b`. It routes the default, title,
 summary and summary-compaction agents to the daemon's `coder` alias.
 Only Teeport model-provider selection is allowed by this project policy.
+Native plugin directives disable unrelated Ollama, LM Studio and vLLM discovery,
+including their periodic background probes.
 The daemon must already expose that encrypted route on loopback port 8787.
 Token limits are local caps; configure them from the route's usable decoded
 budgets. An enabled client alias does not approve upstream evidence.

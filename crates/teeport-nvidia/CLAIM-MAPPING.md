@@ -85,3 +85,20 @@ Acceptance requires all of:
 
 Until those requirements are met, neither a successful signature nor matching
 measurements permits replacing unknown CC/DevTools state with a favorable value.
+
+## Scoped measurement implication
+
+NVIDIA's R590/R595 release documentation describes DevTools mode as causing
+attestation failure. That is a lead for a scoped, reviewed production-RIM
+implication, not a universal mapping from `secboot`, `dbgstat`, or a feature enum.
+The retained Hopper 590.12 fixture does not establish the documented
+590.48.01 scope. SPT, MPT and PPCIE remain distinct mode values; none is accepted
+as an independent CC-On/DevTools-off pair.
+
+The public Blackwell RIM pair provisioned by
+`nix/nvat/public-blackwell-rims.nix` is exact driver GB110 595.91.07 and VBIOS
+G540/0216/887/97.10.64.00.0C. Signature, path and time authentication of those
+documents does not by itself approve a state implication. Acceptance still
+requires the authoritative architecture/version scope, authentic matching
+reports, reference measurement and revocation appraisal, and independent
+mapping review. No scoped mapping is enabled in appraisal v2.

@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { config, plan } from "../candidate-3/config"
+import { config, plan } from "./config"
 import { caseContract, ensure, httpContract, trafficContract } from "../candidate-4/contract"
 import { catalogReady, setupDiagnostic } from "./setup"
 

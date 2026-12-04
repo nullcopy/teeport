@@ -62,6 +62,8 @@ registry's declared `rust_version`, not independently demonstrated compilation.
 | tracing-subscriber 0.3.20 | Fixed allowlisted event formatting; off: `fmt,std`; no caller-controlled filter or body trace | MIT | 1.65 |
 | futures-util 0.3.31 | Bounded stream handling/cancellation; off: `std,async-await` | MIT/A2 | 1.56 |
 | dcap-qvl 0.7.1 | Independent Intel quote/collateral verification; off: `std,ring,default-x509`; **no** `report` network client or `danger-allow-tcb-override` | MIT | ? |
+| jsonwebtoken 9.3.1 | Source-inspected signed-NRAS snapshot; D (`use_pem`), ES384/ring; affected by CVE-2026-25537, not cleared for a deployment candidate | MIT | 1.73.0 |
+| simple_asn1 0.6.4 | Locked transitive dependency of `jsonwebtoken`'s PEM support, not a new Teeport signature implementation; no crate feature switches | ISC | ? |
 | proptest 1.9.0 (dev) | Property tests for frames, policy, parsers/bindings; off: `std`; generated fixtures synthetic only | MIT/A2 | 1.82 |
 
 This table covers proposed direct runtime/test roles, including configuration,
@@ -515,7 +517,10 @@ The stock CLI/HTTP deployment is **not approved as-is**:
    Reject missing required detail claims, development/unknown images,
    unsupported event versions, mismatched/reordered/malformed logs or VM shape,
    unverified required ACPI/OS identity, unapproved KMS roots and absent
-   CPU/GPU linkage. Treat known dstack deployment version differences as
+   CPU/GPU linkage where required by the strict profile. The limited profile
+   marks attachment/complete routing unknown under operator trust; it still
+   requires every independent OS/workload/KMS and GPU authenticity/state check.
+   Treat known dstack deployment version differences as
    evidence-format compatibility tests, never automatic enrollment.
 
 DEPS-BOOT acceptance includes stored legacy-format fixtures (including dstack
@@ -532,6 +537,11 @@ Prefer the official **NVAT C++ SDK** with its official Rust bindings behind an
 isolated verifier helper. A same-process official binding remains an alternative
 after FFI/resource review. There is no selected homemade Rust SPDM verifier or
 unsigned JWT decoder.
+The canonical daemon's separate remote signed-NRAS adapter selects the
+unmodified Rust `jsonwebtoken` dependency below. It requires actual signed inner
+appraisals and does not turn raw NVIDIA reports or an SDK outer wrapper into
+authenticated GPU state. Local NVAT/report appraisal and signed-result
+verification are distinct interfaces with separate qualification evidence.
 
 Exact inspected official source:
 [`NVIDIA/attestation-sdk@14ac893d93b2a9e233bbade7971d51750ffeadd8`](https://github.com/NVIDIA/attestation-sdk/tree/14ac893d93b2a9e233bbade7971d51750ffeadd8).
@@ -614,6 +624,60 @@ default. Its actual signed claim mapping, revocation coverage and return statuse
 must be exercised with negative fixtures before enrollment. Missing or unsupported
 required claims block admission, not motivate a handwritten JWT parser.
 
+### Signed NRAS Rust source review
+
+The canonical service at
+[`8b3cce9ab084a5992bad9aa93612ac4000441e0d`](https://github.com/nullcopy/teeport/commit/8b3cce9ab084a5992bad9aa93612ac4000441e0d)
+pins `jsonwebtoken = "=9.3.1"` in `teeport-attestation`. Its default `use_pem`
+feature selects `pem` and `simple_asn1`; the latter is a locked transitive
+dependency, not a direct Teeport manifest dependency. Both sources are
+`registry+https://github.com/rust-lang/crates.io-index`:
+
+| Archive | Exact Cargo.lock / stored archive SHA-256 | Extracted source integrity |
+| --- | --- | --- |
+| `jsonwebtoken-9.3.1.crate` | `5a87cc7a48537badeae96744432de36f4be2b4a34a05a5ef32e9dd8a1c169dde` | All 57 archive files match the extracted source bytes |
+| `simple_asn1-0.6.4.crate` | `0d585997b0ac10be3c5ee635f1bab02d512760d14b7c468801ac8a01d9ae5f1d` | All 12 archive files match the extracted source bytes |
+
+This scoped review hashes the original stored archives against that committed
+lock, compares every regular archive member with its extracted bytes, and
+inspects both normalized manifests. Neither has a build script. `jsonwebtoken`
+declares MIT and Rust 1.73.0; `simple_asn1` declares ISC and no MSRV. The latter
+selects `num-bigint`/`num-traits` without default features, `thiserror 2`, and
+`time ^0.3.47` with `formatting,macros,parsing` and no default features.
+These are metadata findings, not an independent compiler or legal verdict.
+
+Reviewed library paths are `jsonwebtoken/src/decoding.rs`,
+`src/crypto/mod.rs` and `src/crypto/ecdsa.rs`. The ES384 branch delegates to
+ring's `ECDSA_P384_SHA384_FIXED`; verified decoding checks the allowed algorithm
+and key family before signature verification. The broader library still
+contains signing and other algorithms; application restriction is not feature
+absence. The canonical `teeport-attestation/src/gpu.rs` uses `from_ec_pem`,
+`Validation::new(ES384)` and verified `decode`, with pinned issuer/key selection,
+bounded inputs and duplicate-member checks. Trusted-time/nonce/device/state
+policy is application-owned, not established by parsing a JWT or by default
+library expiry checks.
+
+This establishes exact source integrity and a limited verification-call-path
+inspection. It does not authenticate any NVIDIA key, approve CC/DevTools claim
+semantics, prove actual provider-token compatibility, qualify containment,
+clear advisories/licenses or extend an earlier candidate's full-closure result.
+The updated Nix dependency inventory, notice artifacts and candidate regression
+checks require their own exact-version evidence.
+
+`jsonwebtoken 9.3.1` is affected by
+[CVE-2026-25537 / GHSA-h395-gr6q-cpjc](https://github.com/Keats/jsonwebtoken/security/advisories/GHSA-h395-gr6q-cpjc):
+malformed standard time claims can be treated as absent by the library's
+validation logic. Upstream identifies versions below 10.3.0 as affected and
+10.3.0 as the first fixed release. The canonical snapshot independently
+requires unsigned integer `iat`, `nbf` and `exp` through explicit `as_u64`
+checks and trusted-interval comparisons; that is scoped call-path mitigation,
+not advisory clearance or a reason to keep a vulnerable dependency indefinitely.
+A deployment candidate needs a pinned maintained unmodified fixed verifier
+dependency or qualified official-verifier replacement, updated exact source/
+feature/notice inventory, and malformed-time regression tests. Do not patch
+cryptographic dependencies locally or treat the earlier archive-integrity pass
+as a passing candidate security grade.
+
 ### Inspected but not selected Python SDK
 
 [`NVIDIA/nvtrust@78e7aa5fd4a3c7453ef09f2e7c1a24f3be7fc40d`](https://github.com/NVIDIA/nvtrust/tree/78e7aa5fd4a3c7453ef09f2e7c1a24f3be7fc40d):
@@ -642,10 +706,11 @@ Not part of the primary set unless the stated integration decision is made:
 | wiremock 0.6.5 (dev) | Convenient bounded HTTP mocks if axum fixtures become insufficient; D | MIT/Apache-2.0 / undeclared | `08db1edfb05d9b3c1542e521aea074442088292f00b5f28e435c714a98f85031` |
 
 Wiremock's package edition is 2024; no Rust 1.88 qualification was run. The
-minimum local policy provenance uses trusted launcher-pinned exact-byte digests,
-so a general JWS/JWT Rust crate is not needed for that design. NVIDIA token
-authentication belongs in the established official verifier, not a contingent
-unsigned payload parser.
+minimum local policy provenance uses trusted exact-byte digests and does not
+require a JWS/JWT parser. The separate remote signed-NRAS adapter does select
+`jsonwebtoken` for actual signature verification as scoped above; an unsigned
+payload parser remains insufficient. Local official GPU-report appraisal is
+not replaced by a token decoder or inferred from the remote adapter's presence.
 
 ## Reference source inventory and evidence limits
 

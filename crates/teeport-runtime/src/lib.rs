@@ -162,6 +162,7 @@ pub struct PendingRequest {
     slot: IntakeSlot,
     context: Arc<Context>,
     body_deadline: Instant,
+    received: Option<Instant>,
 }
 
 /// Resource ownership only; not a route, policy appraisal or inference permit.
@@ -245,7 +246,6 @@ impl Runtime {
         let body_deadline = Instant::now()
             .checked_add(Duration::from_millis(self.limits().body_ms))
             .ok_or(Error::Configuration)?;
-        self.sample_time()?;
         let id =
             fresh_context_id(|bytes| OsRng.try_fill_bytes(bytes).map_err(|_| Error::Randomness))?;
         let state = self.state()?;
@@ -263,6 +263,7 @@ impl Runtime {
             slot,
             context,
             body_deadline,
+            received: None,
         })
     }
 
@@ -494,21 +495,49 @@ impl PendingRequest {
     /// Run once under body-time/cancellation bounds; drop the owned operation
     /// future on failure. The caller owns bounded body parsing and transport.
     pub async fn during_body<F: Future>(&self, operation: F) -> Result<F::Output, Error> {
-        self.context
-            .run(self.body_deadline, Error::BodyTimeout, operation)
-            .await
+        self.context.state_error()?;
+        if Instant::now() >= self.body_deadline {
+            return Err(Error::BodyTimeout);
+        }
+        let value = tokio::select! {
+            biased;
+            error = self.context.stopped(self.body_deadline, Error::BodyTimeout) => return Err(error),
+            result = operation => result,
+        };
+        self.context.state_error()?;
+        if Instant::now() >= self.body_deadline {
+            return Err(Error::BodyTimeout);
+        }
+        Ok(value)
+    }
+
+    /// Start the immutable outer deadline immediately after bounded reception,
+    /// before JSON/codec/model validation. This cannot extend a previous marker.
+    pub fn body_received(mut self) -> Result<Self, Error> {
+        self.context.state_error()?;
+        let now = Instant::now();
+        if self.received.is_some() || now >= self.body_deadline {
+            return Err(Error::BodyTimeout);
+        }
+        self.received = Some(now);
+        Ok(self)
     }
 
     /// Call immediately after complete body reception. Queue time consumes this
     /// single outer request budget; no method resets it for later operations.
     pub async fn acquire(self) -> Result<RequestPermit, Error> {
-        let start = Instant::now();
+        let queue_start = Instant::now();
+        let start = self.received.unwrap_or(queue_start);
         let deadline = start
             .checked_add(Duration::from_millis(
                 self.context.runtime.limits().request_ms,
             ))
             .ok_or(Error::Configuration)?;
-        self.context.check(self.body_deadline, Error::BodyTimeout)?;
+        if self.received.is_none() {
+            self.context.check(self.body_deadline, Error::BodyTimeout)?;
+        } else {
+            self.context.check(deadline, Error::Deadline)?;
+        }
         let runtime = &self.context.runtime;
         let active = match runtime.inner.active.clone().try_acquire_owned() {
             Ok(permit) => permit,
@@ -522,7 +551,7 @@ impl PendingRequest {
                     .clone()
                     .try_acquire_owned()
                     .map_err(semaphore_error)?;
-                let queue_deadline = start
+                let queue_deadline = queue_start
                     .checked_add(Duration::from_millis(runtime.limits().queue_ms))
                     .ok_or(Error::Configuration)?
                     .min(deadline);

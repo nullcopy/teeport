@@ -15,12 +15,19 @@ The optional closed `[runtime]` table contains:
 - `schema_launcher` and `schema_worker`: `{path, sha256}` records.
 - `images = [{os_image_sha256, files}]`; each file is `{name, artifact}`, with
   `artifact = {path, sha256}`.
+- `admission_launcher`, `admission_worker`, `admission_config`: immutable
+  `{path, sha256}` records for the isolated full-boot verifier.
+- `intel_collateral`: immutable public collateral input, required for routes.
 
 Artifacts are root-owned immutable Nix-store files, hashed over exact bytes.
 The running immutable service executable must match the selected in-process
-CPU, measured-boot and signed-GPU verifier artifact pins. Schema evaluation
-uses the supervised networkless worker. Complete official OS-image material is
-required. `utf8-bytes-v1` reserves one token per encoded UTF-8 byte plus 256
+CPU and signed-GPU verifier artifact pins. The measured-boot verifier pin must
+match the actual isolated admission worker. Schema and full-boot verification
+share the Runner's one process-wide helper slot through child cleanup.
+Runtime-enabled configurations reserve 768 MiB beyond the foundation's 256-MiB
+schema slot, plus explicit headroom; insufficient budgets fail
+`runtime_memory_budget`. Complete official OS-image material is required in the
+admission worker's configuration. `utf8-bytes-v1` reserves one token per encoded UTF-8 byte plus 256
 framing tokens; route token budgets remain independently reviewed public data.
 
 TLS roots are JSON `{schema:"teeport.tls-roots.v1",
@@ -42,7 +49,8 @@ UpToDate/non-debug state and full fresh challenge/exact-key REPORTDATA binding.
 Official complete boot replay and OS-image verification precede exact policy
 measurement matching. V2 binding without an authenticated attested channel denies.
 
-GPU token verification uses pinned unmodified `jsonwebtoken 9.3.1` ES384.
+GPU token verification uses pinned unmodified `jsonwebtoken 10.3.0` ES384 with
+its explicit AWS-LC cryptographic backend.
 Key artifacts use `schema:"teeport.nras-keys.v1"` and
 `keys:[{kid,pem,not_before,expires_at}]`. Claim mappings use
 `schema:"teeport.nras-claims.v1"`, official NRAS `issuer`,
@@ -81,6 +89,52 @@ cargo test --locked -p teeport-acquisition
 Actual schema/tool tests require immutable launcher/worker artifacts and a
 qualified Linux sandbox. Private test authorization is absent from production
 builds and is not authentic hardware evidence.
+
+### Isolated full boot
+
+The separate `teeport-admission-worker` protocol is
+`teeport.admission-worker.v1`, not the diagnostic worker's protocol. Its closed
+immutable configuration has `schema`, `worker_sha256`, and `images`; image records
+use the public format above. The private one-shot request binds exact quote,
+collateral, log, VM configuration, trusted appraisal interval, configuration and
+worker/launcher fingerprints. The result additionally binds the exact request
+digest. The worker independently authenticates the CPU and runs full official
+image/replay verification, returning only typed measurements. Diagnostics cannot
+enter this broker. Kernel-enforced network denial is installed before input;
+the launcher enforces the 1-GiB address-space bound, finite CPU/deadline and
+descendant cleanup. Scratch contains only public image material.
+
+Both Intel and measured-boot `claim_mapping_sha256` artifacts select a closed
+`teeport.worker-manifest.v1` record with `launcher_sha256`, `worker_sha256`,
+`launcher_config_sha256`, `configuration_sha256`, and `collateral_sha256`.
+The launcher uses the direct configuration, so both configuration digests are
+identical. Static pins are checked at startup; actual invocation and collateral
+pins are checked at admission. Worker configuration contains no policy digest.
+
+Route `quote_framing` defaults to `exact`. Explicit `venice-zero70-v1` supports
+only v4 TDX TD10 with exactly 70 zero bytes after the decoder-declared complete
+quote. Strict decode/re-encode equality and production-root QVL authentication
+still apply to the original inner slice. No format trials or arbitrary padding
+stripping occur. Canonical quote and acquisition-envelope digests are separate;
+CPU and boot verification use the same canonical quote.
+
+The provider parser accepts nested `attestation.evidence` boot inputs and checks
+duplicate aliases for consistency. Provisioned collateral supplies the public
+bundle absent from the provider envelope; signatures, CRLs, validity and exact
+manifest pins are still mandatory. Raw `nvidia_payload.evidence_list` reports are
+parsed as raw reports, not invented signed NRAS tokens. Without an authenticated
+raw-report appraisal bridge, they return `verification_unavailable` and cannot
+authorize inference. No positive production route or workload/custody approval
+is enrolled by these parsers.
+
+Limited routes require `serving_devices: {"gpu_count": 1..256}` in policy.
+That declared serving count, not the CPU VM's local count, drives GPU appraisal.
+The `teeport.measurement.cpu-replay.v1` profile permits local
+`expected_gpu_count=0` for a gateway while retaining exact full boot/configuration
+checks. It omits invented GPU-binding/KMS fields. Workload and v2 custody reviews
+remain mandatory; an absent/null serving-path profile means unknown authenticated
+attachment/path, not success. Strict profile schemas and requirements remain
+unchanged.
 
 ### SDK socket fixture
 

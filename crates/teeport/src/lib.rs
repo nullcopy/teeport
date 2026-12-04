@@ -3,6 +3,7 @@
 pub mod cli;
 mod config;
 mod production;
+mod release;
 mod server;
 
 pub use server::serve;

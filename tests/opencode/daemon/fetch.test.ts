@@ -43,6 +43,8 @@ test("a native Request keeps its exact body and credential on the approved hop",
   const daemon = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
     expect(await request.text()).toBe('{"synthetic":"UTF-8 λ"}')
     expect(request.headers.get("authorization")).toBe("Bearer SYNTHETIC")
+    expect(request.headers.get("content-length")).toBe(String(Buffer.byteLength('{"synthetic":"UTF-8 λ"}')))
+    expect(request.headers.get("transfer-encoding")).toBe(null)
     return new Response("ok")
   } })
   try {

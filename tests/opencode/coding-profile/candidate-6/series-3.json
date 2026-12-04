@@ -1,0 +1,112 @@
+{
+  "series": "stock-five-fresh-302fe1f",
+  "source_revision": "302fe1f",
+  "upstream_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "upstream_runtime_nar": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "driver": "/nix/store/0rb3dq60c3dk6v50ip5ckgvxl4kv4740-nixos-test-driver-teeport-opencode-coding-sdk-codec/bin/nixos-test-driver",
+  "runner_sha256": "d6edbc54d7cf61c268652d559d772ac701e93260d0cebdc48505e77e04cdc88c",
+  "original_results_sha256": "66ede0707162ad6c8fd57fa2bf2a4d865e6e5f6566815af527bf2401469fc47f",
+  "fresh_disks": true,
+  "cache_result_substitution": false,
+  "planned_attempts": 5,
+  "executed_attempts": 5,
+  "status": "pass",
+  "totals": {"native_posts": 50, "completed_tool_rounds": 30, "independent_oracles": 50,
+             "codec_prepared": 50, "codec_synthetic_calls": 30, "codec_synthetic_texts": 20},
+  "budgets_seconds": {"source": 120, "sdk": 180, "oracle": 10, "native_audit": 10, "service": 320, "codec": 90},
+  "attempts": [
+    {
+      "attempt": 1, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 17524, "sdk_ms": 31970, "oracle_ms": 526,
+      "requests": 10, "rounds": 6, "oracles": 10, "failed_oracles": [],
+      "denied_origins": 0, "denied_sensitive_requests": 0,
+      "setup": {"checkpoint": "ready", "failure": null, "catalogCalls": 9,
+                "timings": {"sdk-create": 16920, "location-get": 18640, "catalog-list": 19711,
+                            "catalog-check": 19724, "credential-create": 23167, "ready": 25733}},
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "capture_sha256": {
+        "requests.json": "3da55f1c472cc08871b2f9d6bf357d8c335721d063f31aa0e14fd59c655df62c",
+        "responses.json": "ff5b2250709239a8a36b59451f9486145cbe6910779355f5881a4657d7062518",
+        "cases.json": "86d6e20fa8ae2531c068ed871a79ae916bdc1ad6c7f524d9b8bf148ba594753d",
+        "summary.json": "6868ef2aa2fd69c3f55f80a7df9ad8be9432076a0581a424d292ec3a7d709080",
+        "execution.json": "55060a4e8b94fffea506ce9e72c49ae64aecf3eb9a2b138929b76e5f52e9171f",
+        "configuration.json": "6d5180ce886b53844b45ef848c24b748cf4fd240eee19740c84625ca2217146b"
+      }
+    },
+    {
+      "attempt": 2, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 21552, "sdk_ms": 46301, "oracle_ms": 452,
+      "requests": 10, "rounds": 6, "oracles": 10, "failed_oracles": [],
+      "denied_origins": 0, "denied_sensitive_requests": 0,
+      "setup": {"checkpoint": "ready", "failure": null, "catalogCalls": 11,
+                "timings": {"sdk-create": 29235, "location-get": 31112, "catalog-list": 33181,
+                            "catalog-check": 33247, "credential-create": 37783, "ready": 38664}},
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "capture_sha256": {
+        "requests.json": "f8bfc87e0f8ae1f5f6ec8431e76667907a00f4cbe14c35c2adb5027d83d0fcf1",
+        "responses.json": "ff5b2250709239a8a36b59451f9486145cbe6910779355f5881a4657d7062518",
+        "cases.json": "0d7bdbdbcef0e7355c61d0e69f7fd035e674498c5bf83566680a8bdc15e71339",
+        "summary.json": "93ccb3060c1561f71afb4e7b47890e846a08f7bf32e4d3a93c49049c354ffc9b",
+        "execution.json": "5de35196551c4acb40a0a7498d45a15365d2b0718b7401b0b943999b858c4ffd",
+        "configuration.json": "6d5180ce886b53844b45ef848c24b748cf4fd240eee19740c84625ca2217146b"
+      }
+    },
+    {
+      "attempt": 3, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 49418, "sdk_ms": 54804, "oracle_ms": 517,
+      "requests": 10, "rounds": 6, "oracles": 10, "failed_oracles": [],
+      "denied_origins": 0, "denied_sensitive_requests": 0,
+      "setup": {"checkpoint": "ready", "failure": null, "catalogCalls": 12,
+                "timings": {"sdk-create": 31458, "location-get": 33221, "catalog-list": 37152,
+                            "catalog-check": 37570, "credential-create": 43115, "ready": 44620}},
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "capture_sha256": {
+        "requests.json": "94666bb04a60c50be6a41dbeb729e0cd6d4177aeaf823c2220230ad099efe5ce",
+        "responses.json": "ff5b2250709239a8a36b59451f9486145cbe6910779355f5881a4657d7062518",
+        "cases.json": "b21357d6ea384be39cfa2012c0f274aadc920f682127523d99a8584c8021511a",
+        "summary.json": "32e3d3f8ec872310b32821c5739805182d5939aa488e9849bc8fb3e321b3a7d2",
+        "execution.json": "2df683fbc4681edb977a645fcde00cec9f1b5c2c26407a3d4692e29ec6396c52",
+        "configuration.json": "6d5180ce886b53844b45ef848c24b748cf4fd240eee19740c84625ca2217146b"
+      }
+    },
+    {
+      "attempt": 4, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 51108, "sdk_ms": 53409, "oracle_ms": 544,
+      "requests": 10, "rounds": 6, "oracles": 10, "failed_oracles": [],
+      "denied_origins": 0, "denied_sensitive_requests": 0,
+      "setup": {"checkpoint": "ready", "failure": null, "catalogCalls": 12,
+                "timings": {"sdk-create": 34575, "location-get": 36124, "catalog-list": 39462,
+                            "catalog-check": 39477, "credential-create": 43047, "ready": 43935}},
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "capture_sha256": {
+        "requests.json": "61cf09b34bf4b42021e589d35069b3b3b0f5447ca46d77e8d1f70a69e7f9df07",
+        "responses.json": "ff5b2250709239a8a36b59451f9486145cbe6910779355f5881a4657d7062518",
+        "cases.json": "e0d6140b64df5c8a28cbcdc053ab8c3033dc03d1775b412271e7a80661fae582",
+        "summary.json": "f2bb99355fa7f3b141188e3f46bb2d854273f86003b657299a1ce01601594ac2",
+        "execution.json": "53c3975144392ddb00d9464001746a0205f2686c2f284d5f3701248043ca3021",
+        "configuration.json": "6d5180ce886b53844b45ef848c24b748cf4fd240eee19740c84625ca2217146b"
+      }
+    },
+    {
+      "attempt": 5, "driver_exit": 0, "driver_timed_out": false,
+      "source_ms": 25698, "sdk_ms": 60087, "oracle_ms": 576,
+      "requests": 10, "rounds": 6, "oracles": 10, "failed_oracles": [],
+      "denied_origins": 0, "denied_sensitive_requests": 0,
+      "setup": {"checkpoint": "ready", "failure": null, "catalogCalls": 10,
+                "timings": {"sdk-create": 37597, "location-get": 39795, "catalog-list": 42896,
+                            "catalog-check": 42979, "credential-create": 49227, "ready": 50447}},
+      "native_audit": "pass", "codec": {"prepared": 10, "calls": 6, "texts": 4},
+      "capture_sha256": {
+        "requests.json": "a73f4259367407bcbe2788bf2de8c16a6f657d39deb717dc9da7d450e039e055",
+        "responses.json": "ff5b2250709239a8a36b59451f9486145cbe6910779355f5881a4657d7062518",
+        "cases.json": "a1115cd309b7624d2a46b3b33000650ddc21601454c7cc97ca81a013e3187be1",
+        "summary.json": "1707c457f91ebc69fc6b7f816c02d006cb415078777ab1c1e9712db309ef7a4e",
+        "execution.json": "8bd85b9b85b303c389aa1f00913e7db370923858a2312835b30a9176aba375ca",
+        "configuration.json": "6d5180ce886b53844b45ef848c24b748cf4fd240eee19740c84625ca2217146b"
+      }
+    }
+  ],
+  "qualification": "offline-mocked-model-sdk-and-contained-codec-replay",
+  "actual_daemon_executed": false,
+  "historical_unclassified_failure_cause_proven": false
+}

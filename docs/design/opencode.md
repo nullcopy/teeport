@@ -38,7 +38,9 @@ Starting OpenCode does not start or configure Teeport.
 
 The profile offers the stock `read`, `edit`, `write` and `shell` tools.
 Supported built-in plugin directives disable the other tool modules, including
-the separate `opencode.tools` module. No custom plugin, schema rewrite, fork or
+the separate `opencode.tools` module. The unrelated Ollama, LM Studio and vLLM
+discovery plugins are also disabled, so their periodic local catalog probes are
+not part of this Teeport-only setup. No custom plugin, schema rewrite, fork or
 OpenCode patch is installed. Normal tool permissions and the surrounding
 execution sandbox still apply. Broader catalogs need their own schema/profile
 qualification. Do not add `model_reexecution`: the stock pin does not support it.

@@ -239,6 +239,15 @@ reservation for concurrent body/transcript/wire/plaintext/replay buffers plus
 caches, connection buffers and verifier allocations. It must fit the configured
 service memory budget with explicit runtime headroom. Lower limits may make a
 route ineligible; never truncate inputs, schemas or evidence to fit.
+The base reservation includes one 256 MiB schema worker. Runtime full-boot
+verification uses a single shared schema/boot-helper slot with a 1 GiB
+maximum, adding 768 MiB once to the base reservation. Runtime defaults therefore
+use at least a 3 GiB service budget and `MemoryMax`; schema-only defaults remain
+2 GiB. Reduced budgets require a passing checked reservation with reduced
+limits and explicit headroom. Helper memory remains charged through actual
+cancellation/descendant cleanup, not merely until a future is dropped.
+The [operating memory equation](operations.md#nix-interface) governs module
+and daemon validation consistently.
 Headers/body have separate receive deadlines; `request_ms` starts after complete
 bounded body reception and includes queue, verification, inference and release.
 Every network operation uses the lesser of its phase budget and remaining total.
@@ -249,7 +258,9 @@ keyed digest of the secret, never a logged or persisted identifier, plus
 route/model, protocol, policy generation, encryption-key and evidence identity.
 Partitioning must isolate account switches and simultaneous accounts; bound all
 partitions together. Cached acquisition expiration is the minimum of configured
-TTL, evidence and collateral expiry, policy deadline and key lifetime. The
+TTL, evidence/collateral expiry, policy deadline, actual required key validity
+and the limited profile's explicitly local observed-use horizon. A local quote
+timestamp is not a remote key-issuance timestamp. The
 initial profile issues a fresh challenge per request and does not reuse admission
 across requests. A separate fixed in-flight lease governs an already dispatched
 generation; the
@@ -277,8 +288,11 @@ Bounded safe GET evidence/collateral retries may occur before inference within
 `safe_fetch_attempts` and the original deadline. No automatic inference retries,
 including after 401/429/5xx or an ambiguous partial write. Zero requests sent
 before admission; dispatch rechecks handle/policy expiry. Teeport provides no
-inference idempotency or cross-request deduplication. An OpenCode retry is a new
-billable operation: see [integration qualification](opencode.md#qualification).
+inference idempotency or cross-request deduplication. A stock OpenCode retry or
+continuation is a new potentially billable operation requiring fresh admission.
+Its automatic reexecution and duplicate-cost risk is accepted, not a requirement
+to patch the client: see [integration qualification](opencode.md#qualification)
+and [decision 0006](decisions/0006-limited-assurance-operating-contract.md).
 
 Disconnect/cancellation closes associated upstream bodies/connections, cancels
 verification waits, drops reply keys/buffers and releases permits. Queued
