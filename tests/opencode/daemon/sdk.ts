@@ -81,8 +81,8 @@ async function main() {
       return response
     },
   })
-  lifecycle.at("sdk-created")
   try {
+    lifecycle.at("sdk-created")
     lifecycle.at("workflow")
     phase = "catalog"
     await locationReady(sdk, project, diagnostic)

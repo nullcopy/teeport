@@ -66,6 +66,9 @@ for (const client of ["sdk.ts", "denial.ts"]) {
       expect(JSON.parse(summary).setup).toMatchObject({
         catalogCalls: 1, catalog: { result: "ready", budget_ms: 10000 },
       })
+      expect(JSON.parse(readFileSync(join(directory, "lifecycle.json"), "utf8"))).toMatchObject({
+        sdk_closed: true, main_returned: false, process_exit_code: 1,
+      })
     } finally { rmSync(directory, { recursive: true }) }
   })
 }

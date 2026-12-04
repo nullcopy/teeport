@@ -147,8 +147,9 @@ async function main() {
     diagnostic.failed(error)
     throw error
   } finally {
-    persist()
-    try { if (sdk) await sdk.close() } finally { server.stop(true) }
+    try { persist() } finally {
+      try { if (sdk) await sdk.close() } finally { server.stop(true) }
+    }
   }
 }
 main().catch(() => { status = "failed"; persist(); console.log("TEEPORT_CODING:sdk-failed"); process.exitCode = 1 })

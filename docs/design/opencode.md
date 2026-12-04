@@ -261,7 +261,13 @@ regrades the historical named failure.
 Read-only [shutdown triage](../../tests/opencode/daemon/evidence/lifecycle-triage.json)
 and units distinguish final persistence, owned-request cancellation, runtime
 disposal and process quiescence. The added fixed lifecycle diagnostics have no
-VM execution evidence and change neither budgets nor termination acceptance.
+effect on budgets or termination acceptance. A
+[scoped happy-only diagnostic](../../tests/opencode/daemon/evidence/happy-diagnostic-55f4c9b.json)
+passes all six original oracles with natural SDK/fixture zero exits and
+observed SDK close/main return. It measures SDK close at 6,203 ms and retains
+ten encrypted POSTs, six tool rounds and zero privacy violations.
+This is not full four-scenario qualification or evidence of either historical
+failure's cause.
 Use synthetic content and test credentials until the separately authorized live
 gate. Fill route and policy values from the release manifest rather than guessing
 budgets or evidence provenance. The following procedures distinguish the
