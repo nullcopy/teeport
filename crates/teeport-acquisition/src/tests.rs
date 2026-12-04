@@ -161,6 +161,134 @@ fn segment() -> Segment {
     Segment::new("fixture-model").unwrap()
 }
 
+fn policy_transport(fixture: &Fixture) -> Transport {
+    let policy = teeport_policy::Policy::parse(include_bytes!(
+        "../../teeport-policy/fixtures/resource-policy.json"
+    ))
+    .unwrap();
+    let effective = policy.verification_limits(&Limits::default()).unwrap();
+    let mut transport = Transport::with_verification_limits(effective).unwrap();
+    transport.address = Some(fixture.address);
+    // Isolate byte/time oracles from concurrent tests that occupy all shared
+    // slots. Production constructors always retain the process-wide limiter.
+    transport.slots = Arc::new(Semaphore::new(4));
+    transport
+}
+
+#[tokio::test]
+async fn policy_body_caps_apply_by_role_before_accepting_bytes_and_no_extra_fetch_starts() {
+    for (body, collateral, chunked, accepted) in [
+        (32, false, false, true),
+        (33, false, false, false),
+        (16, true, false, true),
+        (17, true, false, false),
+        (32, false, true, true),
+        (33, false, true, false),
+        (16, true, true, true),
+        (17, true, true, false),
+    ] {
+        let bytes = vec![b'x'; body];
+        let wire = if chunked {
+            response(
+                "Transfer-Encoding: chunked\r\n",
+                format!("{body:x}\r\n{}\r\n0\r\n\r\n", "x".repeat(body)).as_bytes(),
+            )
+        } else {
+            response(&format!("Content-Length: {body}\r\n"), &bytes)
+        };
+        let fixture = Fixture::new(wire, false).await;
+        let transport = policy_transport(&fixture);
+        let context = transport.start().unwrap();
+        let result = if collateral {
+            transport
+                .collateral(&context, &fixture.collateral(), &segment())
+                .await
+        } else {
+            transport
+                .venice(&context, &fixture.venice(), &segment())
+                .await
+        };
+        assert_eq!(
+            result.is_ok(),
+            accepted,
+            "body={body} collateral={collateral} chunked={chunked} error={:?}",
+            result.as_ref().err()
+        );
+        if let Ok(acquired) = result {
+            assert_eq!(acquired.bytes, bytes);
+        }
+        assert_eq!(context.attempts.load(Ordering::SeqCst), 1);
+        assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+        let _occupied = transport.slots.acquire_many(4).await.unwrap();
+        assert!(matches!(
+            tokio::time::timeout(
+                Duration::from_millis(20),
+                transport.venice(&context, &fixture.venice(), &segment()),
+            )
+            .await
+            .expect("exhausted context must not wait for a slot"),
+            Err(Error::ResourceLimit)
+        ));
+        assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+        assert_eq!(fixture.connections.load(Ordering::SeqCst), 1);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn policy_total_deadline_expires_before_any_dns_connection_or_attempt() {
+    let fixture = Fixture::new(small(), false).await;
+    let mut transport = policy_transport(&fixture);
+    let resolutions = Arc::new(AtomicUsize::new(0));
+    let count = resolutions.clone();
+    transport.resolver = Some(Arc::new(move |_| {
+        count.fetch_add(1, Ordering::SeqCst);
+        Err(Error::Unavailable)
+    }));
+    let context = transport.start().unwrap();
+    assert_eq!(context.deadline() - Instant::now(), Duration::from_secs(2));
+    tokio::time::advance(Duration::from_secs(2)).await;
+    assert!(matches!(
+        transport
+            .venice(&context, &fixture.venice(), &segment())
+            .await,
+        Err(Error::Deadline)
+    ));
+    assert_eq!(context.attempts.load(Ordering::SeqCst), 0);
+    assert_eq!(resolutions.load(Ordering::SeqCst), 0);
+    assert_eq!(fixture.connections.load(Ordering::SeqCst), 0);
+    assert!(fixture.requests.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn approved_per_fetch_timeout_includes_stalled_headers_and_body_and_post_never_retries() {
+    for (post, partial_body) in [(false, false), (false, true), (true, false)] {
+        let response = if partial_body {
+            response("Content-Length: 8\r\n", b"{")
+        } else {
+            Vec::new()
+        };
+        let fixture = Fixture::new(response, true).await;
+        let transport = policy_transport(&fixture);
+        assert_eq!(transport.fetch_timeout, Duration::from_secs(1));
+        let context = transport.start().unwrap();
+        let started = Instant::now();
+        let result = if post {
+            transport
+                .nras(&context, &fixture.nras(), b"{}".to_vec())
+                .await
+        } else {
+            transport
+                .venice(&context, &fixture.venice(), &segment())
+                .await
+        };
+        assert!(matches!(result, Err(Error::Deadline)));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert_eq!(fixture.connections.load(Ordering::SeqCst), 1);
+        assert_eq!(fixture.requests.lock().unwrap().len(), 1);
+        assert_eq!(context.attempts.load(Ordering::SeqCst), 1);
+    }
+}
+
 #[tokio::test]
 async fn tls_request_scoped_credentials_and_nonce_context_isolation() {
     let f = Fixture::new(small(), false).await;

@@ -53,6 +53,9 @@ pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
         .verify_bytes(&bytes)
         .map_err(|_| Failure::Config)?;
     let policy = Policy::parse(&bytes).map_err(|_| Failure::Config)?;
+    let verification = policy
+        .verification_limits(&config.limits)
+        .map_err(|_| Failure::Config)?;
     validate_routes(config, &policy)?;
     if let Some(runtime) = &config.runtime {
         if runtime.gpu_helpers.len() > 16
@@ -78,7 +81,7 @@ pub(crate) fn check(config: &Config) -> Result<Policy, Failure> {
         if !config.routes.is_empty() {
             let _ = boot_broker(config)?;
             let collateral = runtime.intel_collateral.as_ref().ok_or(Failure::Config)?;
-            let bytes = public(collateral, 8 * 1024 * 1024)?;
+            let bytes = public(collateral, verification.limits().collateral_bytes as usize)?;
             teeport_attestation::OfflineCpuVerifier::from_acquired(bytes)
                 .map_err(|_| Failure::Config)?;
             for route in &config.routes {

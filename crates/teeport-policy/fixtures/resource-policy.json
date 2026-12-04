@@ -1,0 +1,40 @@
+{
+  "schema": "teeport.policy.v1",
+  "profile": "legacy-confidential-v1",
+  "epoch": 1,
+  "purpose": "design-fixture",
+  "not_before": "2026-12-01T00:00:00Z",
+  "expires_at": "2027-01-01T00:00:00Z",
+  "provenance": {
+    "approval_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "reviewers": ["synthetic-resource-tests-only"]
+  },
+  "limits": {
+    "challenge_seconds": 60,
+    "admission_seconds": 60,
+    "execution_seconds": 180,
+    "collateral_cache_seconds": 3600,
+    "clock_uncertainty_seconds": 30,
+    "evidence_bytes": 32,
+    "collateral_object_bytes": 16,
+    "evidence_cache_entries": 64,
+    "collateral_cache_entries": 256,
+    "fetch_seconds": 1,
+    "total_verification_seconds": 2,
+    "fetches": 1,
+    "safe_fetch_attempts": 2
+  },
+  "intel": { "tee": "tdx", "tcb_statuses": ["UpToDate"], "debug": false },
+  "gpu": {
+    "required": true,
+    "cc_modes": ["on"],
+    "secure_boot": true,
+    "debug": false,
+    "devtools": false,
+    "minimum_relationship_scope": "boot_bound"
+  },
+  "network_profiles": [],
+  "verifier_profiles": [],
+  "workloads": [],
+  "routes": []
+}
