@@ -19,18 +19,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 static ACTIVE_HELPER: AtomicBool = AtomicBool::new(false);
-struct HelperSlot(std::sync::Arc<AtomicBool>);
+pub struct HelperSlot(std::sync::Arc<AtomicBool>);
 impl HelperSlot {
-    fn acquire() -> Result<Self, Error> {
+    /// Reserve the process-wide worker budget through confirmed child cleanup.
+    /// This is resource accounting, never evidence or admission authority.
+    pub fn acquire() -> Result<Self, Error> {
         ACTIVE_HELPER
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .map(|_| Self(std::sync::Arc::new(AtomicBool::new(true))))
             .map_err(|_| Error::Unavailable)
     }
+    /// Uncertain cleanup permanently retains the reservation until process exit.
+    pub fn retain_on_uncertain_cleanup(&self) {
+        self.0.store(false, Ordering::Release);
+    }
 }
 impl Drop for HelperSlot {
     fn drop(&mut self) {
-        if self.0.load(Ordering::Acquire) {
+        if std::sync::Arc::strong_count(&self.0) == 1 && self.0.load(Ordering::Acquire) {
             ACTIVE_HELPER.store(false, Ordering::Release);
         }
     }
@@ -220,7 +226,7 @@ impl Runner {
             .process_group(0)
             .spawn()
             .map_err(|_| Error::Unavailable)?;
-        let mut child = Guard(child, false, slot.0.clone());
+        let mut child = Guard(child, false, HelperSlot(slot.0.clone()));
         let input = child.0.stdin.take().ok_or(Error::Unavailable)?;
         let mut output = child.0.stdout.take().ok_or(Error::Unavailable)?;
         nonblocking(input.as_raw_fd())?;
@@ -275,7 +281,7 @@ impl Runner {
                     match child.0.try_wait() {
                         Ok(Some(status)) => {
                             if status.code().is_none() {
-                                child.2.store(false, Ordering::Release);
+                                child.2.retain_on_uncertain_cleanup();
                             }
                             child.1 = true;
                             check_cancelled()?;
@@ -359,7 +365,7 @@ fn pause(deadline: Instant) {
     );
 }
 
-struct Guard(Child, bool, std::sync::Arc<AtomicBool>);
+struct Guard(Child, bool, HelperSlot);
 impl Drop for Guard {
     fn drop(&mut self) {
         if self.1 {
@@ -374,7 +380,7 @@ impl Drop for Guard {
             match self.0.try_wait() {
                 Ok(Some(status)) => {
                     if status.code().is_none() {
-                        self.2.store(false, Ordering::Release);
+                        self.2.retain_on_uncertain_cleanup();
                     }
                     return;
                 }
@@ -384,7 +390,7 @@ impl Drop for Guard {
         }
         // Cleanup is uncertain after losing the supervisor. Permanently retain
         // the global reservation; no later worker can evade the aggregate bound.
-        self.2.store(false, Ordering::Release);
+        self.2.retain_on_uncertain_cleanup();
         let _ = self.0.kill();
         let _ = self.0.wait();
         // A failed supervisor still requires systemd KillMode=control-group.
