@@ -14,8 +14,12 @@ VM setup fails before any case or HTTP request, as recorded below. The
 the independent oracle's private scratch/tool environment. Its fresh VM passes
 ten original requests, six real tool rounds, all ten independent oracles and
 contained codec/crypto replay. It does not explain the earlier setup failure.
-Its committed-code repeat fails SDK execution before oracles; reliable fresh-VM
-qualification remains blocked.
+Its committed-code repeat fails SDK execution before oracles. The separate
+[explicit-startup harness](candidate-6/README.md) retains that failure and two
+additional failed series, corrects observed setup/audit/discovery causes without
+patching OpenCode or increasing bounds, and passes five consecutive fresh full
+SDK/oracle/native-audit/codec VMs. These remain mocked-model compatibility and
+synthetic codec evidence, not actual-daemon or live model qualification.
 
 ## Preregistered cases
 

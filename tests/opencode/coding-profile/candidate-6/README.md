@@ -1,8 +1,9 @@
 # Explicit cold-location lifecycle
 
 This harness keeps unmodified OpenCode V2 2.4.3 and the exact candidate-3
-configuration/plan, candidate-4 full request/artifact contract and candidate-5
-independent success oracles. It changes no model, schema, permissions, HTTP
+plan and permissions, candidate-4 full request/artifact contract and the existing
+independent success oracles. Its native configuration additionally disables the
+three unrelated periodic local-provider discovery plugins. It changes no model, schema, permissions, HTTP
 fields, tool executor, filesystem/network isolation or production resource
 ceiling. All earlier fixtures and harness bytes remain intact.
 
@@ -98,3 +99,46 @@ check compares the entire generated schema, original decode outcomes and
 negative controls against the bundled decoder. No constraint, emitted field,
 schema, response or tool behavior is removed or rewritten. The production
 OpenCode runtime is unchanged.
+
+## Periodic unrelated discovery
+
+`series-2.json` retains one full passing run and a second failed run at
+`14c648e`. The second SDK completes ten requests and six rounds without timeout.
+Its independent oracle rejects six denied discovery attempts instead of the
+expected three; no sensitive data is present and no nonfixture fetch is sent.
+The native audit and codec do not run after that oracle failure.
+
+Pinned `core/src/plugin/provider/local.ts:44,98–119,153–161` schedules local
+model discovery every thirty seconds. The longer run crosses a refresh interval.
+The exact-three assumption is therefore not a stock runtime invariant.
+
+The Teeport-only native profile disables `opencode.provider.ollama`,
+`opencode.provider.lmstudio` and `opencode.provider.vllm` using the documented
+built-in plugin directives. A new-profile oracle requires **zero** nonfixture
+attempts, rather than accepting a variable probe count. The fetch-origin guard
+and network isolation remain in force. Historical profiles and their exact
+three-probe oracles remain unchanged. `config.test.ts` verifies the precise
+native IDs and that these removals are the only new configuration difference.
+
+## Five consecutive fresh full executions
+
+`series-3.json` records **five consecutive fresh uncached full VM passes** at
+`302fe1f`, using the exact immutable driver and runner hash in that record.
+Each run verifies all 15,759 original upstream source entries, executes ten
+native POSTs and six real tool rounds, passes ten independent success oracles
+and the separate native audit, then passes contained codec/crypto replay for ten
+original bodies, six synthetic calls and four texts. No stage is skipped.
+Totals are 50 POSTs, 30 real rounds and 50 independent oracle executions.
+
+The source/SDK/oracle times in milliseconds are respectively:
+`17524/31970/526`, `21552/46301/452`, `49418/54804/517`,
+`51108/53409/544`, `25698/60087/576`. All five report zero nonfixture fetch
+attempts and zero sensitive attempted sends. Catalog activation remains within
+the unchanged ten-second bound. Production service restrictions, request,
+worker and aggregate budgets are unchanged.
+
+The final validator rechecks all five outcomes and original capture hashes.
+Earlier failures remain failures in their separate records. This is stronger
+offline compatibility evidence, not authentic attestation, actual-daemon
+integration, live encrypted model compliance or permission to claim that the
+historical unclassified setup failure's exact cause has been reconstructed.

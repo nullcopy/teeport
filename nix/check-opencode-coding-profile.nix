@@ -40,6 +40,8 @@ in pkgs.runCommand "teeport-opencode-coding-profile-fixtures" {
   python3 ${src}/tests/opencode/coding-profile/test_coding.py --candidate-5
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-5/setup.test.ts
   ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/setup.test.ts
+  OPENCODE_TEST_SOURCE=${transport.runtime} \
+    ${transport.bun}/bin/bun test ${src}/tests/opencode/coding-profile/candidate-6/config.test.ts
   ${transport.bun}/bin/bun test ${src}/tests/opencode/daemon/fetch.test.ts
   ${transport.bun}/bin/bun test ${src}/tests/opencode/daemon/startup.test.ts
   ${transport.bun}/bin/bun build --target=bun --external '*' --outdir "$TMPDIR/daemon-client-syntax" \
