@@ -1,4 +1,8 @@
-{ pkgs, module }:
+{
+  pkgs,
+  module,
+  transport,
+}:
 let
   provider = import ../examples/dotfiles/modules/opencode.nix {
     inherit (pkgs) lib;
@@ -28,13 +32,21 @@ assert !wrapper.config.services.teeport.enable;
 assert !(wrapper.config.systemd.services ? teeport);
 pkgs.runCommand "teeport-deployment-examples"
   {
-    nativeBuildInputs = [ pkgs.python3 ];
+    nativeBuildInputs = [
+      pkgs.python3
+      transport.bun
+    ];
     passthru = { inherit publicConfig; };
   }
   ''
-    python3 - ${publicConfig} <<'PY'
+    OPENCODE_TEST_SOURCE=${transport.runtime} \
+      timeout 30 ${transport.bun}/bin/bun ${./check-deployment-example.ts} \
+        ${publicConfig} ${../tests/opencode/stock/opencode.json}
+    python3 - ${publicConfig} ${../tests/opencode/stock/opencode.json} <<'PY'
     import json, sys
     config = json.load(open(sys.argv[1]))
+    canonical = json.load(open(sys.argv[2]))
+    assert config["plugins"] == canonical["plugins"] and len(config["plugins"]) == 9
     assert config["model"] == "teeport/coder"
     assert all(agent["model"] == "teeport/coder" for agent in config["agents"].values())
     provider = config["providers"]["teeport"]

@@ -2,7 +2,7 @@
   pkgs,
   launcher,
   worker,
-  launcherConfig,
+  launcherConfig ? configuration,
   configuration,
   collateral,
 }:
@@ -33,6 +33,8 @@ let
             if not name.startswith("/nix/store/") or not path.is_file() or path.stat().st_size > 64*1024*1024:
                 raise SystemExit("worker_manifest_artifact_invalid")
             result[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if result["launcher_config_sha256"] != result["configuration_sha256"]:
+            raise SystemExit("worker_manifest_direct_configuration_required")
         Path(sys.argv[2]).write_text(json.dumps(result, separators=(",", ":"), sort_keys=True) + "\n")
         PY
       '';

@@ -5,7 +5,7 @@
   reviewedTokenLimits,
   tokenEstimator,
   attestationConfig,
-  nvidiaPackage,
+  nvidiaPackage ? null,
 }:
 { lib, ... }:
 let

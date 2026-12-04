@@ -1,7 +1,7 @@
 { pkgs }:
 let
   mkManifest = import ./worker-manifest.nix;
-  inputs = builtins.listToAttrs (
+  files = builtins.listToAttrs (
     map
       (name: {
         inherit name;
@@ -10,19 +10,23 @@ let
       [
         "launcher"
         "worker"
-        "launcherConfig"
         "configuration"
         "collateral"
       ]
   );
+  inputs = files // {
+    launcherConfig = files.configuration;
+  };
   manifest = mkManifest (inputs // { inherit pkgs; });
   changed = mkManifest (
     inputs
     // {
       inherit pkgs;
-      configuration = pkgs.writeText "teeport-manifest-other-configuration" "different\n";
+      configuration = otherConfiguration;
+      launcherConfig = otherConfiguration;
     }
   );
+  otherConfiguration = pkgs.writeText "teeport-manifest-other-configuration" "different\n";
   paths = pkgs.writeText "teeport-manifest-test-inputs.json" (builtins.toJSON inputs);
 in
 pkgs.runCommand "teeport-worker-manifest-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
@@ -41,7 +45,7 @@ pkgs.runCommand "teeport-worker-manifest-check" { nativeBuildInputs = [ pkgs.pyt
   assert set(manifest) == {"schema", *fields.values()}
   for name, field in fields.items():
       assert manifest[field] == hashlib.sha256(Path(paths[name]).read_bytes()).hexdigest()
-      assert (manifest[field] != changed[field]) == (name == "configuration")
+      assert (manifest[field] != changed[field]) == (name in ("configuration", "launcherConfig"))
   assert hashlib.sha256(Path(sys.argv[1]).read_bytes()).digest() != hashlib.sha256(Path(sys.argv[2]).read_bytes()).digest()
   Path(sys.argv[4]).write_text("All five invocation pins match; configuration changes alter the manifest.\n")
   PY

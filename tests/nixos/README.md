@@ -4,6 +4,11 @@ All checks are credential-free. None performs live inference or enrolls a route.
 Run named checks with `nix build --no-update-lock-file
 .#checks.x86_64-linux.NAME`.
 
+`nix develop` contains only the pinned Rust toolchain, Python and pkg-config.
+Use `nix develop .#qualification` for optional audit, formatting, QEMU, jq and
+curl tools. Named VM checks retain their own exact driver and QEMU dependencies;
+the heavyweight interactive shell is not needed to run the checks.
+
 | Check | Exercised boundary |
 | --- | --- |
 | `deployment-package` | Production CLI, fixture exclusion, unchanged stock-provider example, installed contracts, original license and exact-lock upstream-notice receipt |
@@ -12,11 +17,14 @@ Run named checks with `nix build --no-update-lock-file
 | `worker-manifest` | All five immutable invocation digests and manifest changes on configuration substitution |
 | `deployment-workers` | Production socket units, actual cold schema engine through `SchemaWorker` and the pinned client, network namespace, UID/capabilities/seccomp, socket permissions, resources and cleanup |
 | `deployment-service` | Actual packaged `bin/teeport`, root-only floor initialization/rotation/substitution/rollback/reboot, IPv4/IPv6, Host/Origin/auth, diagnostics, aggregate limits, secret sentinels, shutdown/restart and piped-core exclusion |
+| `deployment-enabled-route` | Actual packaged `check-config` with a selected route, direct isolated admission config, five-pin Intel/replay manifest, public collateral and image records; missing/substituted helper and collateral pins deny |
 | `deployment-examples` | Public stock-provider routing, enabled explicit alias, no key/unsupported retry option, disabled host opt-in |
 
 `startup-fixture.nix` installs synthetic public approval records solely to exercise
-the real production loader and service lifecycle. It has no quote, usable trust
-anchor, selected inference alias, or hardware/workload approval. Those records
+the real production loader and service lifecycle. It has no quote or approved
+hardware/workload identity. The configuration-only VM selects `config-only`
+and loads the existing public Intel collateral fixture without authenticating a
+quote, starting inference, or enrolling real workload/GPU trust. Those records
 are not deployment examples or authentic positive admission evidence.
 The startup VM's root-only clock setup changes only the disposable guest's real
 kernel clock and synchronization status before the unchanged service starts.
