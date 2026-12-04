@@ -11,7 +11,7 @@ let
     let
       matched = builtins.match "(/nix/store/[0-9a-z]{32}-[^/]+)(/.*)?" value;
     in
-    if matched == null then
+    if builtins.hasContext value || matched == null then
       value
     else
       builtins.appendContext value {
