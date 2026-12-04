@@ -68,6 +68,11 @@ read half for the cleanup/EOF barrier. The supervisor feeds a separate pipe
 containing the original frame plus EOF to the fixed helper launcher.
 It releases no reply until the worker supervisor has exited successfully and a
 single bounded reply frame plus EOF is complete. Worker stderr is discarded.
+Socket clients reserve internal exit 124 for uncertain remote cleanup. Exit 125
+means no complete request was sent or cleanup EOF was observed; it is not a
+deadline substitute. Every connected failure without EOF attempts bounded cancellation and
+draining, including protocol errors. If EOF is not confirmed within the existing
+900 ms client cleanup grace, the actual helper slot must remain quarantined.
 
 The runtime must retain its shared helper reservation through cleanup.
 Per-class socket connection limits do not replace that process-wide reservation.
