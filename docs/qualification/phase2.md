@@ -32,7 +32,7 @@ presume one exists. Before ready-for-use can be declared:
 | --- | --- |
 | Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
 | Runtime inventory and verifier closure | Supply inline runtime data, schema and direct admission/collateral pins, complete official images and both Intel/replay five-pin manifests; check actual private invocation identity, not merely installed hashes |
-| Independent workload/custody approvals | Supply independently reviewed OS/image/compose/container/custody provenance and all policy approval artifacts for declared workloads; a provider measurement or operator routing assertion is not approval |
+| Independent workload/custody approvals | Supply substantive review of build correspondence, shared-key recipients/release policy, plaintext/log export and finite worker selection, plus actual policy artifacts; the [GLM dossier](glm-enrollment.md) identifies bounded missing inputs, not a new attachment-proof demand |
 | Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle, authoritative GPU state mapping and matching GPU reference/revocation/verifier material; the concrete unresolved corpus/appraisal findings below remain visible, not waived as routing uncertainty |
 | Usable route evidence | Independently establish that required admission checks can pass for that actual route/configuration; readiness, schema parsing and synthetic proof injection are insufficient |
 

@@ -58,6 +58,8 @@ Before declaring deployable-for-use, supply and validate:
    immutable container/image revisions and key custody, with the policy's
    digest-addressed provenance records. Operator trust covers actual attachment
    and routing, not approval of an unreviewed workload.
+   Approval must cover unestablished build, shared-key, plaintext/logging and
+   worker-selection assertions; none is an additional permitted unknown.
 3. Immutable verifier/helper artifacts and configuration, reviewed roots and
    authoritative signed-claim mappings, plus required CPU/GPU collateral,
    reference measurements and complete revocation coverage. Incomplete GPU
@@ -72,6 +74,9 @@ required artifact and review/validation action, and prevents a ready-for-use
 claim. Fresh evidence and caller credentials remain per-request prerequisites,
 not daemon-stored secrets. Unrun paid model/tool workflows are a separate live
 compliance result, not an explanation that conceals missing usable configuration.
+The [GLM enrollment dossier](../qualification/glm-enrollment.md) gives a finite
+external-provider request for these approval boundaries. It does not require
+one-hour remote key rotation under the limited local-use-horizon contract.
 
 ## CLI
 

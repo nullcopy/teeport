@@ -155,6 +155,14 @@ signatures still deny under limited. Authentic measurement comparison plus
 independent local approval may leave actual complete-route enforcement unknown;
 it must not report cryptographically proven container enforcement, custody or
 KMS release. No CPU findings object alone can close GPU/state or lifecycle gaps.
+Independently review unestablished build correspondence, shared-key access/
+release recipients, plaintext/log export and the finite onward-worker selection
+boundary. Provider labels, `public_logs=false`, an empty upstream seed and local
+empty KMS-root pins do not settle those approvals. Reject missing substantive
+review even when attachment/actual-route properties are permitted unknown.
+Use the [GLM dossier](../qualification/glm-enrollment.md) as a bounded evidence
+request, not a requirement for waived complete-route proof or one-hour remote
+key age under the limited local-horizon policy.
 Check the profile-specific closed artifact schemas: strict rejects CPU/replay-only
 measurement or custody-review records and an absent authenticated serving-path
 reference. Limited accepts their explicit absence/record variants only under its

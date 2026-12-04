@@ -79,6 +79,7 @@ exactly-once or deduplication guarantee, and no OpenCode modification is require
 - [Threat model](docs/design/threat-model.md) and [attestation policy](docs/design/attestation-policy.md): trust assumptions and admission requirements.
 - [Acceptance rubric](docs/design/acceptance.md): required evidence and release gates.
 - [Qualification status](docs/qualification/phase2.md): component results and unresolved blockers.
+- [GLM enrollment dossier](docs/qualification/glm-enrollment.md): finite external approval inputs; not an approved route.
 - [Implementation roadmap](docs/design/execution.md): planned milestones and dependencies.
 - [Contributing](CONTRIBUTING.md): development constraints and offline documentation checks.
 
