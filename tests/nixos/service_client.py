@@ -16,6 +16,100 @@ def command(*arguments):
     return subprocess.check_output(arguments, text=True).strip()
 
 
+SHUTDOWN_RESPONSE_MAX = 4096
+SHUTDOWN_TIMEOUT_BODY = (
+    b'{"error":{"message":"request_timeout","type":"teeport_error",'
+    b'"code":"request_timeout","param":null}}'
+)
+SHUTDOWN_TIMEOUT_PATTERN = (
+    re.escape(
+        b"HTTP/1.1 408 Error\r\nConnection: close\r\n"
+        b"Content-Type: application/json\r\nCache-Control: no-store\r\n"
+        b"X-Content-Type-Options: nosniff\r\nX-Request-ID: "
+    )
+    + rb"[0-9a-f]{32}"
+    + re.escape(
+        b"\r\nContent-Length: " + str(len(SHUTDOWN_TIMEOUT_BODY)).encode()
+        + b"\r\nX-Should-Retry: false\r\n\r\n" + SHUTDOWN_TIMEOUT_BODY
+    )
+)
+
+
+def incomplete_chat_request(credential, prompt):
+    body = json.dumps({
+        "model": "not-enrolled", "messages": [{"role": "user", "content": prompt}],
+        "stream": True,
+    }).encode()
+    head = (
+        "POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:8787\r\n"
+        f"Authorization: Bearer {credential}\r\n"
+        "Content-Type: application/json\r\nAccept: application/json\r\n"
+        f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
+    ).encode()
+    return head + body[:-1]
+
+
+def shutdown_status_class(data):
+    status = re.match(rb"HTTP/1[.]1 (200|401|408) ", data)
+    return status[1].decode() if status else "other_or_none"
+
+
+def assert_request_pending(pending):
+    pending.settimeout(0.2)
+    part = b""
+    try:
+        part = pending.recv(SHUTDOWN_RESPONSE_MAX, socket.MSG_PEEK)
+        classification = "response" if part else "eof"
+    except socket.timeout:
+        classification = "pending"
+    except OSError:
+        classification = "socket_error"
+    print(
+        f"shutdown_pre_stop={classification} status_class={shutdown_status_class(part)} "
+        f"bytes={len(part)}", flush=True,
+    )
+    assert classification == "pending", "incomplete authenticated request did not remain pending"
+
+
+def read_shutdown_response(pending):
+    data = bytearray()
+    deadline = time.monotonic() + 5
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return bytes(data), "timeout"
+        pending.settimeout(remaining)
+        try:
+            part = pending.recv(min(4096, SHUTDOWN_RESPONSE_MAX + 1 - len(data)))
+        except ConnectionResetError:
+            return bytes(data), "reset"
+        except socket.timeout:
+            return bytes(data), "timeout"
+        except OSError:
+            return bytes(data), "socket_error"
+        if not part:
+            return bytes(data), "eof"
+        data.extend(part)
+        if len(data) > SHUTDOWN_RESPONSE_MAX:
+            return bytes(data), "limit"
+
+
+def assert_shutdown_response(data, terminal, sentinels, *, process_alive):
+    fixed_timeout = re.fullmatch(SHUTDOWN_TIMEOUT_PATTERN, data) is not None
+    status_class = shutdown_status_class(data)
+    response_class = "empty" if not data else "fixed_408" if fixed_timeout else "unexpected"
+    print(
+        f"shutdown_response status_class={status_class} bytes={len(data)} "
+        f"terminal={terminal} response_class={response_class} "
+        f"process={'alive' if process_alive else 'gone'}",
+        flush=True,
+    )
+    assert terminal in ("eof", "reset"), "shutdown response did not close within bounds"
+    assert all(marker not in data for marker in sentinels), "shutdown response reflected input"
+    assert not data or fixed_timeout, "shutdown emitted an unexpected or incomplete response"
+    assert not process_alive, "shutdown left daemon process alive"
+
+
 def main():
     credential = "teeport_vm_key_" + os.urandom(24).hex()
     prompt = "teeport_vm_prompt_" + os.urandom(24).hex()
@@ -154,15 +248,14 @@ def main():
     audit()
     # Keep an incomplete request open while stopping the real daemon.
     with socket.create_connection(("127.0.0.1", 8787), timeout=5) as pending:
-        pending.sendall(b"POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:8787\r\n"
-                        b"Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n{")
+        pending.sendall(incomplete_chat_request(credential, prompt))
+        audit()
+        assert_request_pending(pending)
         started = time.monotonic()
         subprocess.run(["systemctl", "stop", "teeport"], check=True, timeout=12)
         assert time.monotonic() - started < 11
-        try:
-            assert pending.recv(4096) == b"", "shutdown left a pending request alive"
-        except ConnectionResetError:
-            pass
+        data, terminal = read_shutdown_response(pending)
+        assert_shutdown_response(data, terminal, sentinels, process_alive=process.exists())
     assert not process.exists(), "shutdown left daemon process alive"
     assert floor.read_bytes() == original_floor
     subprocess.run(["systemctl", "start", "teeport"], check=True, timeout=30)
