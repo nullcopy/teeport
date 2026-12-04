@@ -305,3 +305,19 @@ earlier failures. It does not establish why the earlier SDK process timed out
 or why the original invalid-protected client failed. The parent reports that
 heavy VM/build work is held during this diagnostic; no prior-load causation
 is inferred from that condition. No additional run is queued.
+
+## Cleanup coverage across clients
+
+`evidence/all-client-cleanup.json` records source/unit-only cleanup fixes.
+The hostile client uses the same exception-safe owned-SDK finalizer as the happy
+client. Its fixed lifecycle markers cover import, creation, workflow, close,
+main return and natural process exit. Native-header counts do not stand in for
+internal SDK ownership or quiescence. Terminal-error/empty-content assertions
+and zero text/tool releases remain unchanged.
+
+Candidate-6 nests its existing SDK-close/listener-stop cleanup around final
+persistence, so a persistence exception cannot skip either resource release.
+Units execute the actual finalizer bodies with stubs and require exactly-once
+cleanup plus rejection/nonzero failure handling. No SDK, listener or VM is
+started by those units. These changes add no timer, model operation, retry,
+forced exit or budget increase, and do not explain either historical failure.

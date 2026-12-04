@@ -1,0 +1,43 @@
+{
+  "qualification": "source-and-unit-exception-safe-hostile-and-candidate6-cleanup",
+  "baseline": "76086ad",
+  "new_vm_executed": false,
+  "historical_results_reclassified": false,
+  "historical_failure_cause_established": false,
+  "runtime_modified": false,
+  "hostile_client": {
+    "source_gap": "close checkpoint precedes sdk.close without an exception-safe ownership boundary",
+    "fix": "reuse finalizeSdk with the close checkpoint as final persistence",
+    "post_create_checkpoints_inside_owned_cleanup": true,
+    "markers": [
+      "sdk-import", "sdk-create", "sdk-created", "workflow", "workflow-completed",
+      "final-persist-before", "final-persist-after", "sdk-close-before", "sdk-close-after",
+      "main-returned", "process-before-exit", "process-exit"
+    ],
+    "native_counters_scope": "outbound native headers only, not internal SDK request or body ownership",
+    "unchanged_contract": "all observed assistants must be terminal error with empty content; zero released text/tools",
+    "unit_failure_acceptance": "checkpoint or close failure still calls close exactly once and sets the actual hostile-client failure handler exitCode to one"
+  },
+  "candidate6": {
+    "source_gap": "final persist precedes both SDK close and fixture stop",
+    "fix": "nest existing SDK-close/fixture-stop cleanup in finally around persistence",
+    "new_dependencies": false,
+    "unit_scope": "execute the actual finalizer source body with stub SDK and listener, starting neither"
+  },
+  "happy_client_followup": "move the post-create diagnostic checkpoint inside its existing owned cleanup boundary",
+  "unchanged": [
+    "planned requests and model operations",
+    "synthetic fixture scheduling and response bytes",
+    "request guards and Request.signal forwarding",
+    "strict hostile context/release assertions",
+    "natural process exit and independent oracles",
+    "source120/sdk-process160/scenario180/wait30/catalog10/oracle10 ceilings"
+  ],
+  "no_timer_retry_or_forced_exit_added": true,
+  "internal_quiescence_inferred_from_counts": false,
+  "validation": {
+    "bun": {"tests": 46, "failed": 0, "expectations": 192, "files": 12},
+    "independent_oracle_regressions": {"tests": 7, "failed_methods": []},
+    "static_profile_regressions": {"tests": 12, "failed_methods": []}
+  }
+}
