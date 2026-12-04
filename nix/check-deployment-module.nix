@@ -96,6 +96,13 @@ let
       }
     )
   );
+  gpuConfigFile =
+    (evaluate (
+      pkgs.lib.recursiveUpdate gpuSettings {
+        services.teeport.settings.runtimeFile = gpuRuntimeFile;
+      }
+    )).services.teeport.configFile;
+  runtimeClosure = pkgs.closureInfo { rootPaths = [ gpuConfigFile ]; };
   fails =
     extra:
     !(builtins.tryEval (builtins.deepSeq (evaluate extra).system.build.toplevel.drvPath true)).success;
@@ -191,5 +198,21 @@ pkgs.runCommand "teeport-deployment-module"
   ''
     python3 ${../tests/nixos/check_module.py} \
       ${configFile} ${defaults} ${src}/crates/teeport-foundation/src/limits.rs
+    python3 - ${gpuRuntimeFile} ${runtimeClosure}/store-paths <<'PY'
+    import json, sys
+    from pathlib import Path
+    roots = set(Path(sys.argv[2]).read_text().splitlines())
+    def check(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                check(item)
+        elif isinstance(value, list):
+            for item in value:
+                check(item)
+        elif isinstance(value, str) and value.startswith("/nix/store/"):
+            assert "/".join(value.split("/")[:4]) in roots, "runtime artifact absent from closure"
+    check(json.loads(Path(sys.argv[1]).read_text()))
+    print("Inline runtime artifacts retained in configuration closure.")
+    PY
     touch "$out"
   ''
