@@ -161,17 +161,20 @@ pkgs.testers.runNixOSTest {
     machine.succeed("udevadm settle --timeout=30")
     machine.wait_for_unit("nvidia.socket")
     machine.wait_for_unit("nvidia-probe.socket")
+    failures = []
     for name, runs in [("socket-appraisal-test", 5), ("socket-cleanup-test", 1),
                        ("socket-shared-slot-test", 1)]:
         for _ in range(runs):
             status, output = machine.execute(f"systemctl start {name}.service")
             log = machine.succeed(f"journalctl -u {name}.service --no-pager")
             print(log)
-            assert status == 0, output
-            assert "1 passed; 0 failed" in log
-            assert machine.succeed(f"systemctl show {name}.service -p Result --value").strip() == "success"
+            result = machine.succeed(f"systemctl show {name}.service -p Result --value").strip()
+            if status != 0 or "1 passed; 0 failed" not in log or result != "success":
+                failures.append(name)
+                print(output)
             machine.wait_until_succeeds("test -z \"$(systemctl list-units --state=active,activating --no-legend 'nvidia@*.service' 'nvidia-probe@*.service')\"")
     machine.succeed("test -S /run/teeport-workers/nvidia.sock")
+    assert not failures, failures
     print("native_transport=true cleanup_barrier=true shared_helper_slot=true admission=false")
   '';
 }

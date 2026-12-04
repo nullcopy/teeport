@@ -181,16 +181,19 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("teeport-nvidia-worker.socket")
     machine.succeed("${clockSetup}/bin/healthy-clock $(cat ${clockEpoch})")
     assert machine.succeed("systemctl show teeport-nvidia-worker@.service -p RuntimeMaxUSec --value").strip() == "10s"
+    failures = []
     for name in ["gpu-real-native-test", "gpu-production-selector-test"]:
         status, output = machine.execute(f"systemctl start {name}.service")
         log = machine.succeed(f"journalctl -u {name}.service --no-pager")
         print(log)
-        assert status == 0, output
-        assert "1 passed; 0 failed" in log
-        assert machine.succeed(f"systemctl show {name}.service -p Result --value").strip() == "success"
+        result = machine.succeed(f"systemctl show {name}.service -p Result --value").strip()
+        if status != 0 or "1 passed; 0 failed" not in log or result != "success":
+            failures.append(name)
+            print(output)
         machine.wait_until_succeeds("test -z \"$(systemctl list-units --state=active,activating --no-legend 'teeport-nvidia-worker@*.service')\"")
     machine.succeed("test -S /run/teeport-workers/nvidia.sock")
     machine.fail("systemctl is-active teeport.service")
     machine.fail("ss -lntH '( sport = :8787 )' | grep .")
+    assert not failures, failures
   '';
 }
