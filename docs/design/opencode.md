@@ -226,6 +226,17 @@ request/token/cost bounds that count ambiguous attempts.
 
 The source inventory, synthetic transport and coding-VM checks provide scoped
 offline evidence, not live attestation or encrypted model-compliance results.
+The [five-run coding ledger](../../tests/opencode/coding-profile/candidate-6/series-3.json)
+records five consecutive fresh full SDK/native-audit/codec VM passes:
+50 native POSTs, 30 real tool rounds and 50 independent oracle executions.
+The [actual-daemon ledger](../../tests/opencode/daemon/evidence/passing-vm.json)
+records a separate passing four-scenario VM through the actual SDK, daemon,
+isolated schema helper and encrypted HTTP fixture. Its happy path performs ten
+encrypted inference POSTs and six real tool rounds. Each hostile response case
+performs one encrypted POST and releases no text or tools. Credentials and
+plaintext canaries remain confined. That fixture uses explicit test-only
+synthetic admission and a root-initialized guest kernel clock, not authentic
+hardware verification or independently established serving-path evidence.
 Use synthetic content and test credentials until the separately authorized live
 gate. Fill route and policy values from the release manifest rather than guessing
 budgets or evidence provenance. The following procedures distinguish the

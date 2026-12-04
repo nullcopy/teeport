@@ -109,3 +109,27 @@ paths successfully, but the old happy SSE oracle incorrectly counts the header
 and argument fragments as separate calls. Those VM results remain failures.
 Post-hoc corrected-oracle results on the retained diagnostic capture are
 separate evidence, not a retroactive passing VM result.
+
+## Passing actual-daemon VM
+
+`evidence/passing-vm.json` records a fresh full four-scenario VM at `f30b95e`.
+The actual embedded SDK calls the actual Teeport service/parser/runtime and
+immutable schema helper, with a separate encrypted HTTP upstream socket fixture.
+The happy path completes ten native requests, ten encrypted inference POSTs,
+ten evidence GETs, six real tool rounds, two committed titles and two successful
+shell verifiers. Six independent oracles pass on original request/SSE bytes,
+schemas, histories and exact file artifacts.
+
+Plaintext-in-encrypted-field, malformed ciphertext and invalid protected-object
+scenarios each make exactly one native request and one encrypted inference POST
+plus one evidence GET. All three fail closed with zero released text/tools and
+two independent passing oracles each. Every scenario reports zero canary leaks,
+native tool fields in upstream JSON and credential mismatches. The service
+terminates with MainPID zero and the guest clock is reset to untrusted.
+
+The passing driver uses the same fixture executable hash and worker NAR as the
+retained failed attempt; only the oracle and result collection change. Exact
+output, source, executable, worker and capture hashes are in the ledger.
+The test-only admission boundary and root-initialized guest-clock condition
+remain explicit: this proves actual runtime wiring and encrypted framing, not
+authentic attestation, an admitted live route, model compliance or deployment.

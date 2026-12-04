@@ -1,0 +1,93 @@
+{
+  "teeport_revision": "f30b95e15dd7d51ee5cc33b7a2f720c5bbb50148",
+  "build_command": "nix build --offline --no-update-lock-file --impure --expr 'let f = builtins.getFlake \"git+file:///tmp/opencode/teeport-stock-opencode\"; pkgs = import f.inputs.nixpkgs { system=\"x86_64-linux\"; overlays=[f.inputs.rust-overlay.overlays.default]; }; in import (f.outPath + \"/nix/check-opencode-daemon.nix\") { inherit pkgs; src = f.outPath; transport = f.checks.x86_64-linux.opencode-transport; workers = f.checks.x86_64-linux.schema-resources.workers; fixtureExecutable = f.packages.x86_64-linux.socket-fixture-tests.testExecutable; }' --keep-failed --no-link --print-build-logs --print-out-paths -j 1",
+  "named_flake_export_at_execution": "missing",
+  "build_log": "/tmp/opencode/stock-daemon-vm-f30b95e.log",
+  "build_log_sha256": "551ad075407e396114856955f46b773b3d6b6cdba76246214e0314276a65df7f",
+  "harness_sha256": {
+    "tests/opencode/daemon/check.py": "9c680ea7c79292cfa06741bb5f9515457d723512dfa53dd4a093b44967478fa2",
+    "tests/opencode/daemon/test_oracles.py": "9afd82c2ef3d715603f38b4a2d33134b974793c3173313b379b29d79d220668c",
+    "nix/check-opencode-daemon.nix": "4b9cbef11bdf4e8b12558855966e04fbafc8b79be17b3756b8ffa7af985ecf66"
+  },
+  "upstream_revision": "81e5d488bcc24575cf27c8fd5754b70f598ff27b",
+  "upstream_runtime_nar": "sha256-f85BiZGF2OSOCpquSZ/wu21qtHTNe5dlBYeMY6LUbQM=",
+  "source_file_count": 15759,
+  "driver": "/nix/store/yhgy7zlvd4l05kdi4zyylfqbmy2cl6f8-nixos-test-driver-teeport-opencode-daemon/bin/nixos-test-driver",
+  "output": "/nix/store/80jpd5mh308234szba44rmhrx8y5j9yx-vm-test-run-teeport-opencode-daemon",
+  "output_nar": "sha256-yuHGyfnyj293Aha/O3+1BkuyzuiB9qn8aw0LC55RdLU=",
+  "results_sha256": "986f2f80c129482a1266329b7cc072fd1ed91f8604277b416b1e1ef71d88c61f",
+  "fixture_executable": "/nix/store/nggcf6d8mih9gj897l6xs76br2hkm0nn-teeport-socket-fixture-tests-0.1.0/bin/teeport-socket-fixture-tests",
+  "fixture_executable_sha256": "8a7eb6ca278ebbcd765ec6d4eb9adc0e70805167c5273e5db01c91081738be73",
+  "fixture_nar": "sha256-MgYYHUoxKH4bc/PJHElmBY3tXe/Kr4F8ZKr9TudxXpw=",
+  "workers": "/nix/store/kjpqyig7yzs9pzhx1xzdngqfbg69ly9l-teeport-schema-resource-workers-0.1.0",
+  "workers_nar": "sha256-g6xLBBntXJlucVEbzFeuCjn4jeaH8Oj8CnZqevPHUwQ=",
+  "status": "pass",
+  "qualification": "actual-sdk-daemon-encrypted-http-runtime-plumbing",
+  "synthetic_admission": true,
+  "authentic_attestation": false,
+  "live_model_executed": false,
+  "source_verification": {"exit_code": 0, "timed_out": false, "elapsed_ms": 51299},
+  "budgets_seconds": {"source": 120, "scenario": 180, "independent_oracle": 10, "aggregate": 920},
+  "totals": {"native_posts": 13, "encrypted_inference_posts": 13, "evidence_gets": 13,
+             "completed_tool_rounds": 6, "committed_titles": 2, "zero_exit_shell_verifiers": 2,
+             "independent_oracles": 12},
+  "service_main_pid": 0,
+  "service_result": "success",
+  "guest_clock_condition": "test-owned-root-initialized-real-kernel-adjtimex-no-external-ntp",
+  "guest_clock_reset": true,
+  "scenarios": [
+    {
+      "scenario": "happy", "execution_exit": 0, "execution_timed_out": false, "execution_ms": 91260,
+      "oracle_exit": 0, "oracle_timed_out": false, "oracle_ms": 387, "tests": 6, "failed_methods": [],
+      "native_posts": 10, "encrypted_inference_posts": 10, "evidence_gets": 10, "released": 10,
+      "completed_tool_rounds": 6, "committed_titles": 2, "zero_exit_shell_verifiers": 2,
+      "denied_origins": 0, "denied_sensitive_requests": 0,
+      "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+      "capture_sha256": {
+        "requests.json": "529655a54dea04707b9858b45c0e1ce946ef6ffc3996996119cb58d07451db6b",
+        "responses.json": "1370ba6cecfefff0e3ebb58bccd3c151c0759f33cddd036bed27e66bce5859ad",
+        "cases.json": "9c37f372c6ecd81702f39d7cf4a8cfdda2964962c34d0d905672ca0f9abc8e26",
+        "configuration.json": "a1ad2d5af7a060ad04d06895fe3decdb70577b37853bc52cfc0d5f8d1d434399",
+        "summary.json": "a08f3cc17efae65dc1873f7faabd8ad06893992e1a24e7857b9d81c0a04a4e7b",
+        "fixture.json": "622f9f81c6c1539fcb3b15c531e1730e8a3f0da2adef7a9b23cfb2a842ceca62",
+        "execution.json": "4798cdac1a81661245966bc5dd7c6d5d3fea164b9a8460ce9ec7f4cea75ed976"
+      }
+    },
+    {
+      "scenario": "plaintext", "execution_exit": 0, "execution_timed_out": false, "execution_ms": 46987,
+      "oracle_exit": 0, "oracle_timed_out": false, "oracle_ms": 385, "tests": 2, "failed_methods": [],
+      "native_posts": 1, "encrypted_inference_posts": 1, "evidence_gets": 1,
+      "released": 0, "released_text": 0, "released_tools": 0,
+      "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+      "capture_sha256": {
+        "fixture.json": "7e74198c4fc04bb926db1b361b006f945bcfd7ad0bf69d5c07d0c030cb489ddf",
+        "denial.json": "601dab62b05c528746df85790b9d8721d8a36513702b73b7e1676d4f4de0b5a4",
+        "execution.json": "e30e0f5fbcc452a25137f5e794a1e583ddc7ec70c1daa40e02cc43fcd55089c4"
+      }
+    },
+    {
+      "scenario": "malformed-cipher", "execution_exit": 0, "execution_timed_out": false, "execution_ms": 38218,
+      "oracle_exit": 0, "oracle_timed_out": false, "oracle_ms": 315, "tests": 2, "failed_methods": [],
+      "native_posts": 1, "encrypted_inference_posts": 1, "evidence_gets": 1,
+      "released": 0, "released_text": 0, "released_tools": 0,
+      "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+      "capture_sha256": {
+        "fixture.json": "7e74198c4fc04bb926db1b361b006f945bcfd7ad0bf69d5c07d0c030cb489ddf",
+        "denial.json": "601dab62b05c528746df85790b9d8721d8a36513702b73b7e1676d4f4de0b5a4",
+        "execution.json": "e30e0f5fbcc452a25137f5e794a1e583ddc7ec70c1daa40e02cc43fcd55089c4"
+      }
+    },
+    {
+      "scenario": "invalid-protected", "execution_exit": 0, "execution_timed_out": false, "execution_ms": 28665,
+      "oracle_exit": 0, "oracle_timed_out": false, "oracle_ms": 169, "tests": 2, "failed_methods": [],
+      "native_posts": 1, "encrypted_inference_posts": 1, "evidence_gets": 1,
+      "released": 0, "released_text": 0, "released_tools": 0,
+      "canary_leaks": 0, "native_tool_fields": 0, "credential_mismatches": 0,
+      "capture_sha256": {
+        "fixture.json": "7e74198c4fc04bb926db1b361b006f945bcfd7ad0bf69d5c07d0c030cb489ddf",
+        "denial.json": "601dab62b05c528746df85790b9d8721d8a36513702b73b7e1676d4f4de0b5a4",
+        "execution.json": "e30e0f5fbcc452a25137f5e794a1e583ddc7ec70c1daa40e02cc43fcd55089c4"
+      }
+    }
+  ]
+}

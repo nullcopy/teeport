@@ -14,6 +14,9 @@
   "preflight_failure": "named-flake-output-missing",
   "first_vm": {
     "status": "failed",
+    "output": "/nix/store/p3wg49x9qkixrni0myaqdsrrf0yprp9b-vm-test-run-teeport-opencode-daemon",
+    "log": "/tmp/opencode/stock-daemon-vm-expression-8423cbe.log",
+    "log_sha256": "0c8af970e4aa9beed498a4556edfc9a4356935546cdd8fe1ceefbdbdd567a7e6",
     "source_ms": 22256,
     "scenarios": [
       {"scenario": "happy", "execution_exit": 0, "execution_ms": 34542, "oracle_exit": 1,
@@ -25,6 +28,9 @@
   },
   "unchanged_driver_diagnostic": {
     "status": "failed",
+    "output": "/tmp/opencode/stock-daemon-diagnostic-8423cbe",
+    "log": "/tmp/opencode/stock-daemon-diagnostic-8423cbe.log",
+    "log_sha256": "fa8b90eb0c9e3cf4f55d52dc79394081723dee337154739225e111170c5d3e1f",
     "source_ms": 23544,
     "results_sha256": "2aaed282bcc77a26823f4af09bfbb3f6e572cd36dcd76b70ec0134fa76bd147a",
     "scenarios": [
