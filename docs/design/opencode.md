@@ -226,6 +226,27 @@ request/token/cost bounds that count ambiguous attempts.
 
 The source inventory, synthetic transport and coding-VM checks provide scoped
 offline evidence, not live attestation or encrypted model-compliance results.
+The [five-run coding ledger](../../tests/opencode/coding-profile/candidate-6/series-3.json)
+records five consecutive fresh full SDK/native-audit/codec VM passes:
+50 native POSTs, 30 real tool rounds and 50 independent oracle executions.
+The [actual-daemon ledger](../../tests/opencode/daemon/evidence/passing-vm.json)
+records a separate passing four-scenario VM through the actual SDK, daemon,
+isolated schema helper and encrypted HTTP fixture. Its happy path performs ten
+encrypted inference POSTs and six real tool rounds. Each hostile response case
+performs one encrypted POST and releases no text or tools. Credentials and
+plaintext canaries remain confined. That fixture uses explicit test-only
+synthetic admission and a root-initialized guest kernel clock, not authentic
+hardware verification or independently established serving-path evidence.
+The restored named check has a separate
+[failed execution ledger](../../tests/opencode/daemon/evidence/named-check-cfc4266.json)
+on `cfc4266`: its happy path and two hostile scenarios pass, but the
+invalid-protected client and its oracles fail for an unclassified cause.
+The rebuilt fixture executable differs from the expression-based pass.
+The named check is not qualified by that earlier passing artifact.
+A single [targeted diagnostic](../../tests/opencode/daemon/evidence/targeted-invalid-protected-1.json)
+passes invalid-protected with the same immutable named fixture, SDK and workers,
+but does not reproduce the named failure or establish its cause. It is not a
+passing full check and adds no timeout, retry or terminal-observation workaround.
 Use synthetic content and test credentials until the separately authorized live
 gate. Fill route and policy values from the release manifest rather than guessing
 budgets or evidence provenance. The following procedures distinguish the

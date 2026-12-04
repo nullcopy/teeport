@@ -56,14 +56,6 @@ pub struct EnrolledBroker {
     config: PathBuf,
     socket: PathBuf,
 }
-struct AppraisalReservation(teeport_helper::HelperSlot, bool);
-impl Drop for AppraisalReservation {
-    fn drop(&mut self) {
-        if !self.1 {
-            self.0.retain_on_uncertain_cleanup();
-        }
-    }
-}
 impl EnrolledBroker {
     pub fn new(path: &Path, administrator_pin: DigestPin) -> Result<Self, Error> {
         let value = load(path, administrator_pin)?;
@@ -165,22 +157,14 @@ impl EnrolledBroker {
         lease: Duration,
         cancelled: &AtomicBool,
     ) -> Result<AppraisalFindings, Error> {
-        let mut reservation = AppraisalReservation(
-            teeport_helper::HelperSlot::acquire().map_err(|_| Error::Unavailable)?,
-            false,
-        );
-        let result = self.broker.appraise(
+        self.broker.appraise(
             evidence,
             challenge,
             &self.devices,
             Mode::GpuLocalV4,
             lease,
             cancelled,
-        );
-        // Only a fully consumed successful exchange establishes cleanup here.
-        // Transport errors/cancellation cannot replenish the shared budget.
-        reservation.1 = result.is_ok();
-        result
+        )
     }
 }
 fn load(path: &Path, administrator_pin: DigestPin) -> Result<Enrollment, Error> {
@@ -212,14 +196,6 @@ fn load(path: &Path, administrator_pin: DigestPin) -> Result<Enrollment, Error> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn enrolled_appraisal_uses_the_shared_worker_reservation() {
-        let reservation =
-            AppraisalReservation(teeport_helper::HelperSlot::acquire().unwrap(), true);
-        assert!(teeport_helper::HelperSlot::acquire().is_err());
-        drop(reservation);
-        assert!(teeport_helper::HelperSlot::acquire().is_ok());
-    }
     #[test]
     fn enrollment_never_selects_provider_paths_or_drops_approved_pins() {
         assert!(EnrolledBroker::new(

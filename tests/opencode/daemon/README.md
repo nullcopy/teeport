@@ -109,3 +109,70 @@ paths successfully, but the old happy SSE oracle incorrectly counts the header
 and argument fragments as separate calls. Those VM results remain failures.
 Post-hoc corrected-oracle results on the retained diagnostic capture are
 separate evidence, not a retroactive passing VM result.
+
+## Passing actual-daemon VM
+
+`evidence/passing-vm.json` records a fresh full four-scenario VM at `f30b95e`.
+The actual embedded SDK calls the actual Teeport service/parser/runtime and
+immutable schema helper, with a separate encrypted HTTP upstream socket fixture.
+The happy path completes ten native requests, ten encrypted inference POSTs,
+ten evidence GETs, six real tool rounds, two committed titles and two successful
+shell verifiers. Six independent oracles pass on original request/SSE bytes,
+schemas, histories and exact file artifacts.
+
+Plaintext-in-encrypted-field, malformed ciphertext and invalid protected-object
+scenarios each make exactly one native request and one encrypted inference POST
+plus one evidence GET. All three fail closed with zero released text/tools and
+two independent passing oracles each. Every scenario reports zero canary leaks,
+native tool fields in upstream JSON and credential mismatches. The service
+terminates with MainPID zero and the guest clock is reset to untrusted.
+
+The passing driver uses the same fixture executable hash and worker NAR as the
+retained failed attempt; only the oracle and result collection change. Exact
+output, source, executable, worker and capture hashes are in the ledger.
+The test-only admission boundary and root-initialized guest-clock condition
+remain explicit: this proves actual runtime wiring and encrypted framing, not
+authentic attestation, an admitted live route, model compliance or deployment.
+
+## Named-check evidence
+
+`evidence/named-check-cfc4266.json` records the restored named flake check on
+`cfc4266`, including the `ace6b0a` bounded-artifact hashing implementation.
+It executes a new VM, not a cached verification. The stock SDK, harness,
+fixture source, SSE encoder source and worker NAR match the expression-based
+pass, but the rebuilt fixture executable differs.
+
+The named VM passes the happy path and the plaintext and malformed-cipher
+scenarios. The invalid-protected client and both associated oracles fail.
+Its cause is unclassified: the retained private capture is owned by the Nix
+builder and inaccessible to the host test user. No inference count or release
+claim is established for that failed scenario. The service exits, MainPID is
+zero and the guest clock is reset. This is a failed named check, distinct from
+the passing expression-based artifact.
+
+## Targeted denial diagnostics
+
+`evidence/targeted-invalid-protected-1.json` records one authorized offline
+invalid-protected diagnostic. The supported test-driver `--test-script` override
+runs the exact named driver, fixture executable, stock SDK and workers with
+host-owned captures. Only test-harness diagnostics change. The 120-second source,
+180-second scenario, 160-second SDK process, 30-second session wait and 10-second
+oracle bounds are unchanged.
+
+The diagnostic passes with exactly one native request, one encrypted POST and
+one evidence GET, zero releases and zero privacy violations. SDK and fixture
+exit zero. The observed assistant has terminal `error` and empty content;
+setup completes without a recorded failure. No timeout or kernel OOM is
+observed. Both independent hostile-response oracles pass.
+
+This does not reproduce or classify the original named failure. It is neither a
+passing full check nor a regrade. No terminal-observation barrier, extra delay
+or model retry is added. The failed named capture remains private and retained;
+the ordinary Nix archive read fails because that output is not registered.
+
+`denial.json` persists only fixed progress/failure labels, bounded assistant
+finish/content counts, native-request counts and setup timings. `execution.json`
+persists SDK/fixture exits, stdout/stderr byte counts and fixed timeout labels.
+The diagnostic driver copies captures and exports service/kernel classifications
+before assertions. Raw SDK errors, assistant content and credentials are not
+included in public diagnostic summaries.

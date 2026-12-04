@@ -228,7 +228,8 @@ impl Broker {
 
     /// Use a root-configured isolated socket unit, bound by deployment to these
     /// exact immutable launcher/worker/config inputs. The unit must enforce a
-    /// <=10s worker wall deadline and <=2s kill/reap grace.
+    /// <=10s worker wall deadline and <=2s kill/reap grace. This is a transport
+    /// primitive; its socket transport shares the schema/admission helper slot.
     pub fn new_socket(
         launcher: PathBuf,
         worker: PathBuf,
@@ -263,8 +264,9 @@ impl Broker {
         Ok(findings)
     }
 
-    /// Authenticated per-device appraisal, never a diagnostic promotion or admission.
-    /// Missing CC-On/DevTools-off mappings remain mandatory denials.
+    /// Partial authenticated per-device predicates, never full GPU state,
+    /// diagnostic promotion or admission. The current protocol rejects CC-On,
+    /// DevTools-off and whole-GPU completion; missing requirements must deny.
     pub fn appraise(
         &self,
         evidence: &Evidence,

@@ -42,6 +42,8 @@ def main():
     for name in ("source", "bun", "fixture", "launcher", "worker", "bash", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--tools-path", required=True)
+    parser.add_argument("--scenario", choices=["happy", "plaintext", "malformed-cipher", "invalid-protected"],
+                        help="Run one targeted diagnostic, not the full four-scenario check.")
     args = parser.parse_args()
     args.output.mkdir(mode=0o700, parents=True, exist_ok=False)
     checked, _ = coding.bounded(
@@ -53,7 +55,8 @@ def main():
     }, indent=2) + "\n")
     assert checked["exit_code"] == 0 and not checked["timed_out"]
     results = []
-    for scenario in ("happy", "plaintext", "malformed-cipher", "invalid-protected"):
+    for scenario in ([args.scenario] if args.scenario else
+                     ("happy", "plaintext", "malformed-cipher", "invalid-protected")):
         output = args.output / scenario
         output.mkdir(mode=0o700)
         environment = {
