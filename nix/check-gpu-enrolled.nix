@@ -28,7 +28,17 @@ let
     launcher = gpuLauncher;
     policySha256 = builtins.hashFile "sha256" appraisalPolicy;
     expectedDevices = [ metadata.fixture_device_serial ];
-    rims = baselineConfig.rims;
+    rims = map (
+      rim:
+      rim
+      // {
+        artifact = rim.artifact // {
+          path =
+            assert pkgs.lib.hasPrefix "${baselineHelper.assets}/" rim.artifact.path;
+            builtins.appendContext rim.artifact.path (builtins.getContext (toString baselineHelper.assets));
+        };
+      }
+    ) baselineConfig.rims;
     ocspCache = null;
   };
   gpuLauncher = "${
