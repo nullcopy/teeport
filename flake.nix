@@ -197,6 +197,18 @@
           module = self.nixosModules.default;
           package = teeport;
         };
+        deployment-enabled-route = import ./tests/nixos/service.nix {
+          inherit pkgs;
+          inherit (startupFixture)
+            policyFile
+            runtimeFile
+            workerSettings
+            enabledRoutes
+            ;
+          configurationOnly = true;
+          module = self.nixosModules.default;
+          package = teeport;
+        };
         worker-ipc = import ./nix/worker-ipc.nix { inherit pkgs; };
         worker-manifest = import ./nix/check-worker-manifest.nix { inherit pkgs; };
         deployment-examples = import ./nix/check-deployment-examples.nix {

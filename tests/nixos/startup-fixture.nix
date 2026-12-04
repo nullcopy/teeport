@@ -4,7 +4,7 @@
   schemaLauncher,
 }:
 let
-  # No quote, usable trust anchor, or selected inference route is present.
+  # No quote or usable approved inference route is present.
   # These exact-byte public records exercise startup and deployment mechanics.
   note = "${pkgs.writeTextDir "share/teeport-startup/approval.txt" ''
     Synthetic startup mechanics only. No hardware, workload or live route approval.
@@ -58,7 +58,7 @@ let
       socket = "/run/teeport-workers/admission.sock";
     }
   }/bin/worker-ipc";
-  collateral = jsonFile "collateral" { synthetic_startup_only = true; };
+  collateral = "${pkgs.writeTextDir "share/teeport-startup/intel-collateral.json" (builtins.readFile ../../crates/teeport-attestation/fixtures/tdx_quote_collateral.json)}/share/teeport-startup/intel-collateral.json";
   workerManifest = import ../../nix/worker-manifest.nix {
     inherit pkgs collateral;
     launcher = admissionLauncher;
@@ -256,4 +256,15 @@ in
 {
   inherit policyFile runtimeFile;
   workerSettings.attestationConfig = admissionConfig;
+  enabledRoutes = [
+    {
+      alias = "config-only";
+      protocol = "venice-legacy";
+      policy_route = "synthetic-startup";
+      context_tokens = 16384;
+      input_tokens = 12288;
+      output_tokens = 4096;
+      token_estimator = "utf8-bytes-v1";
+    }
+  ];
 }
