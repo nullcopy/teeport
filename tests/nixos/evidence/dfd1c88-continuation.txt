@@ -1,0 +1,43 @@
+Frozen source commit: dfd1c8826dc98a88d6dffaf2799f5b85cb7aad27
+Single authorized two-target continuation; jobs=1, cores=2, timeout=7200000ms.
+--keep-failed --keep-going; no internal deadline changes.
+Overall PASSED: both VMs actually executed; neither VM result was cached.
+
+ENROLLED GPU: PASSED, 48.01s
+Historical kernel-clock setup succeeded at 1646096400 (2022-03-01T01:00:00Z).
+The common certificate window reserves 600s below expiry and the broker UTC cap.
+Qualification instance queried only: loaded, RuntimeMax=10s, inactive.
+actual_enrolled_socket_missing_state_never_constructs_verified_gpu:
+  1 passed; 0 failed; 1.09s.
+Actual native signature pass on genuine archived reports; incomplete findings
+cannot construct VerifiedGpu; typed wrapper returns RequiredClaimMissing.
+production::tests::actual_enrolled_production_appraiser_missing_claims_cannot_dispatch:
+  1 passed; 0 failed; 0.45s.
+Production appraiser returns RequiredClaimMissing; actual local listener receives
+zero upstream connections.
+Actual worker units inactive after each target; socket retained.
+Daemon inactive; loopback listener absent.
+Controlled historical clock/archive qualification only: not current NTP,
+authentic freshness, new hardware, approved GPU mapping or route admission.
+
+SERVICE: PASSED, 66.57s
+Actual packaged service_client.py passed; whole client command took 7.84s.
+Actual sanitized client stdout:
+shutdown_pre_stop=pending status_class=other_or_none bytes=0
+shutdown_response status_class=other_or_none bytes=0 terminal=eof response_class=empty process=gone deadline=within
+Packaged daemon bind/auth/hardening/secret/lifecycle/core invariants passed
+
+Observed shutdown branch: empty EOF, not the permitted fixed-408 branch.
+The response/PID oracle remained inside its original total 11-second bound.
+Exact shutdown elapsed time was not printed; 7.84s is the whole client command.
+Typed state/credential absence, non-dumpability, core exclusion, loopback/auth,
+secret audits, restart/readiness and bounded shutdown assertions passed.
+Nonroot floor advance denied; root floor advance succeeded.
+Substituted policy digest and old-policy startup denied.
+Guest actually rebooted and reconnected; exact floor bytes persisted.
+Post-reboot old-policy startup denied with policy_rollback; listener absent.
+
+Exact drv/driver/output paths and full host log are in adjacent JSON.
+Genuine cached NVAT source build reused; no SDK/fork substitution.
+No transport/selected-route rerun, SDK VM, host deployment, live inference,
+fresh hardware, approved admission, earlier-result regrade or legal clearance.
