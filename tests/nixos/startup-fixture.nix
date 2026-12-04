@@ -13,6 +13,8 @@ let
   noteDigest = sha note;
   worker = admissionWorker;
   workerDigest = sha worker;
+  daemon = "${package}/bin/teeport";
+  daemonDigest = sha daemon;
   admissionWorker = "${package}/bin/teeport-admission-worker";
   imageFiles = {
     "bios" = note;
@@ -120,6 +122,7 @@ let
     (artifact "trust-bundle" note)
     (artifact "claim-mapping" workerManifest)
     (artifact "verifier" worker)
+    (artifact "verifier" daemon)
     (artifact "measurement-profile" measurement)
     (artifact "key-custody-profile" custody)
     (artifact "serving-path-profile" serving)
@@ -185,14 +188,14 @@ let
             {
               id = kind;
               inherit kind;
-              artifact_sha256 = workerDigest;
+              artifact_sha256 = if kind == "measured-boot-helper" then workerDigest else daemonDigest;
               format_version = "v1";
               trust_bundle_sha256 = noteDigest;
               claim_mapping_sha256 = sha workerManifest;
               network_ids = [ ];
             }
             // pkgs.lib.optionalAttrs (kind != "intel-local") {
-              executable = worker;
+              executable = if kind == "measured-boot-helper" then worker else daemon;
               ipc_version = "v1";
             }
           )
@@ -206,7 +209,7 @@ let
           id = "synthetic-workload";
           approval_sha256 = noteDigest;
           source_revision = "1111111111111111111111111111111111111111";
-          os_image_sha256 = noteDigest;
+          os_image_sha256 = image.os_image_sha256;
           compose_sha256 = noteDigest;
           container_image_sha256s = [ noteDigest ];
           measurement_profile_sha256 = sha measurement;
