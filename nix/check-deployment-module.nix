@@ -14,7 +14,7 @@ let
       }
       ''
         mkdir -p "$out/bin"
-        for name in teeport teeport-schema-worker teeport-helper-launcher; do
+        for name in teeport teeport-schema-worker teeport-helper-launcher teeport-admission-worker teeport-nvidia-offline; do
           printf 'option evaluation only; not an executable\n' > "$out/bin/$name"
         done
       '';
@@ -54,7 +54,7 @@ let
     artifacts = [ ];
   };
   runtime = evaluate { services.teeport.settings = { inherit runtimeFile; }; };
-  gpu = evaluate {
+  gpuSettings = {
     services.teeport.workers = {
       attestationConfig = policy;
       nvidiaPackage = evaluationPackage // {
@@ -62,6 +62,40 @@ let
       };
     };
   };
+  gpu = evaluate gpuSettings;
+  gpuRuntimeFile = import ./runtime-inventory.nix {
+    inherit pkgs;
+    schemaLauncher = gpu.services.teeport.workers.schemaLauncher;
+    schemaWorker = "${evaluationPackage}/bin/teeport-schema-worker";
+    images = [ ];
+    artifacts = [ ];
+    gpuHelpers = [
+      {
+        enrollment = policy;
+        launcher = gpu.services.teeport.workers.nvidiaLauncher;
+        worker = "${evaluationPackage}/bin/teeport-nvidia-offline";
+        configuration = policy;
+        worker_socket = "/run/teeport-workers/nvidia.sock";
+      }
+    ];
+  };
+  gpuRuntime = builtins.fromJSON (
+    builtins.unsafeDiscardStringContext (builtins.readFile gpuRuntimeFile)
+  );
+  wrongGpuSocket = pkgs.writeText "teeport-module-wrong-gpu-socket.json" (
+    builtins.toJSON (
+      gpuRuntime
+      // {
+        gpu_helpers = map (
+          helper:
+          helper
+          // {
+            worker_socket = "/run/teeport-workers/not-deployed.sock";
+          }
+        ) gpuRuntime.gpu_helpers;
+      }
+    )
+  );
   fails =
     extra:
     !(builtins.tryEval (builtins.deepSeq (evaluate extra).system.build.toplevel.drvPath true)).success;
@@ -80,6 +114,17 @@ assert gpu.systemd.services."teeport-nvidia-worker@".serviceConfig.RuntimeMaxSec
 assert gpu.systemd.services."teeport-nvidia-worker@".serviceConfig.TimeoutStopSec == "2s";
 assert gpu.systemd.services."teeport-nvidia-worker@".partOf == [ "teeport.service" ];
 assert gpu.systemd.services."teeport-admission-worker@".serviceConfig.RuntimeMaxSec == "35s";
+assert pkgs.lib.all (check: check.assertion)
+  (evaluate (
+    pkgs.lib.recursiveUpdate gpuSettings {
+      services.teeport.settings.runtimeFile = gpuRuntimeFile;
+    }
+  )).assertions;
+assert fails (
+  pkgs.lib.recursiveUpdate gpuSettings {
+    services.teeport.settings.runtimeFile = wrongGpuSocket;
+  }
+);
 assert base.networking.firewall.allowedTCPPorts == [ ];
 assert runtime.services.teeport.settings.memoryBudgetBytes == 3221225472;
 assert runtime.services.teeport.resources.memoryMax == 3221225472;
