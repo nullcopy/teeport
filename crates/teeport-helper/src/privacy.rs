@@ -1,6 +1,6 @@
 //! Process-local protections installed by each executable before input handling.
 
-use crate::Error;
+use super::Error;
 
 pub const HARDENING_FAILURE_EXIT: i32 = 78;
 
