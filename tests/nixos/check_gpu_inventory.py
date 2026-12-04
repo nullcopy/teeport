@@ -40,6 +40,12 @@ source = {
 assert inventory.build(source) == runtime
 for mutate in (
     lambda x: x["gpu_helpers"].append(copy.deepcopy(x["gpu_helpers"][0])),
+    lambda x: x["gpu_helpers"].append(
+        x["gpu_helpers"][0] | {"worker_socket": "/run/teeport-workers/other.sock"}
+    ),
+    lambda x: x["gpu_helpers"].append(
+        x["gpu_helpers"][0] | {"enrollment": paths["configuration"]}
+    ),
     lambda x: x["gpu_helpers"].__imul__(17),
     lambda x: x["gpu_helpers"][0].update(worker_socket="/tmp/nvidia.sock"),
     lambda x: x["gpu_helpers"][0].update(worker_socket="/run/teeport-workers/../nvidia.sock"),
