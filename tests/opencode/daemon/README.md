@@ -231,3 +231,28 @@ No rerun, timeout extension or model retry is performed.
 
 The separate five-run native-audit/codec proof remains scoped to its immutable
 historical driver. Those are not additional stages in this four-scenario check.
+
+## Shutdown triage and diagnostics
+
+`evidence/lifecycle-triage.json` records read-only source and unit findings.
+The stock SDK's close operation aborts its owned in-process requests, awaits
+response-body lifetimes/cancellations, then disposes the managed runtime.
+Title generation has a separate scoped fiber map. The generated JSON client
+consumes its response bodies. The harness also awaits every cloned native
+response capture before declaring workflow completion. None of these source
+facts establishes which shutdown phase consumed the `c20e069` process budget.
+
+The diagnostics-only harness adds fixed before/after checkpoints for final
+persistence and `sdk.close`, plus main-return and passive natural-process exit
+observations. `lifecycle.json` separates workflow completion from SDK shutdown
+and process exit, and counts outstanding native-header and cloned-body reads.
+It adds no deadline, active keepalive, cancellation, forced exit, model operation
+or acceptance-condition change. Uncollected fixture output byte counts are
+explicitly unknown instead of reported as zero.
+
+Units demonstrate close stalls in unchanged stock response cancellation and
+runtime disposal without claiming either occurred in the failed VM. They also
+prove a separate harness cleanup limitation: a final-persist exception skips
+the following close call. That behavior is preserved and diagnosed, not fixed
+or asserted as the timeout cause. The diagnostic delta has no VM execution
+evidence; all 160/180/30/10-second bounds and the termination oracle remain.

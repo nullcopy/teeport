@@ -258,6 +258,10 @@ persisted workflow completion; all three hostile scenarios pass. Eleven of
 twelve oracles pass, and all four catalog observations are timely, but the
 revised harness has no passing full-VM qualification. This neither explains nor
 regrades the historical named failure.
+Read-only [shutdown triage](../../tests/opencode/daemon/evidence/lifecycle-triage.json)
+and units distinguish final persistence, owned-request cancellation, runtime
+disposal and process quiescence. The added fixed lifecycle diagnostics have no
+VM execution evidence and change neither budgets nor termination acceptance.
 Use synthetic content and test credentials until the separately authorized live
 gate. Fill route and policy values from the release manifest rather than guessing
 budgets or evidence provenance. The following procedures distinguish the

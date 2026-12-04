@@ -5,6 +5,7 @@ import { config } from "./config"
 import { caseContract, ensure, requestContract, trafficContract } from "../coding-profile/candidate-4/contract"
 import { locationReady, promptWithCatalogCheck, setupDiagnostic } from "../coding-profile/candidate-6/setup"
 import { fetchToOrigin } from "./fetch"
+import { finalizeSdk, lifecycleDiagnostic } from "./lifecycle"
 
 // This client opens no HTTP listener and supplies no completion responses.
 // Its only model destination is the actual daemon's loopback listener.
@@ -12,6 +13,9 @@ const address = "http://127.0.0.1:8787"
 const project = process.env.OPENCODE_TEST_PROJECT!, output = process.env.OPENCODE_TEST_OUTPUT!
 const requests: any[] = [], responses: any[] = [], responseReads: Promise<void>[] = []
 const cases: Record<string, any> = {}
+const lifecycle = lifecycleDiagnostic(output)
+process.once("beforeExit", () => lifecycle.at("process-before-exit"))
+process.once("exit", (code) => lifecycle.exited(code))
 const diagnostic = setupDiagnostic(() => persist())
 let phase = "startup", status = "running", deniedOrigins = 0, deniedSensitiveRequests = 0
 let responseReadFailed = false
@@ -30,7 +34,9 @@ async function main() {
     mkdirSync(project + "/" + path.slice(0, path.lastIndexOf("/")), { recursive: true })
     writeFileSync(project + "/" + path, content as string)
   }
+  lifecycle.at("sdk-import")
   const { OpenCode } = await import(pathToFileURL(process.env.OPENCODE_TEST_SOURCE! + "/packages/sdk/src/index.ts").href)
+  lifecycle.at("sdk-create")
   const sdk = await OpenCode.create({
     app: { name: "teeport-encrypted-fixture-client", version: "2.4.3", channel: "release" },
     database: { path: process.env.XDG_DATA_HOME + "/daemon-client.sqlite" },
@@ -57,15 +63,27 @@ async function main() {
       persist()
       ensure(requests.length <= 10)
       // Preserve the native request and actual daemon response byte streams.
-      const response = await fetchToOrigin(request, undefined, address, () => { deniedOrigins++ })
+      lifecycle.nativeStarted()
+      let response: Response
+      try {
+        response = await fetchToOrigin(request, undefined, address, () => { deniedOrigins++ })
+        lifecycle.nativeSettled(false)
+      } catch (error) {
+        lifecycle.nativeSettled(true)
+        throw error
+      }
       const captured: any = { request_index: index, status: response.status, headers: Object.fromEntries(response.headers) }
       responses.push(captured)
+      lifecycle.captureStarted()
       responseReads.push(response.clone().text().then((wire) => { captured.wire = wire; persist() })
-        .catch(() => { responseReadFailed = true }))
+        .then(() => { lifecycle.captureSettled(false) },
+          () => { responseReadFailed = true; lifecycle.captureSettled(true) }))
       return response
     },
   })
+  lifecycle.at("sdk-created")
   try {
+    lifecycle.at("workflow")
     phase = "catalog"
     await locationReady(sdk, project, diagnostic)
     diagnostic.at("credential-create")
@@ -100,19 +118,23 @@ async function main() {
       persist()
     }
     trafficContract(requests, plan)
+    lifecycle.at("response-drain-before")
     await Promise.all(responseReads)
+    lifecycle.at("response-drain-after")
     ensure(!responseReadFailed)
     status = "completed"
+    lifecycle.at("workflow-completed")
   } catch (error) {
+    lifecycle.failed("workflow-error", error)
     diagnostic.failed(error)
     throw error
   } finally {
-    persist()
-    await sdk.close()
+    await finalizeSdk(sdk, persist, lifecycle)
   }
 }
-main().catch(() => {
+main().then(() => { lifecycle.at("main-returned") }).catch((error) => {
   status = "failed"
+  lifecycle.failed("main-error", error)
   // Output setup/import failures must not turn into unhandled diagnostics.
   try { persist() } catch {}
   process.exitCode = 1
