@@ -378,7 +378,7 @@ validation are required before implementation qualification:
 | Network | `id`, `role` (`venice`, `collateral`, `nvidia`, `worker`), `origin` (exact HTTPS host/port 443), `paths` (nonempty exact paths/templates with typed bounded substitutions), `trust_bundle_sha256`; no URL credentials/fragment/query wildcards, no role mixing |
 | Verifier | `id`, `kind` (`intel-local`, `measured-boot-helper`, `nvidia-helper`), `artifact_sha256`, `format_version`, `trust_bundle_sha256`, `claim_mapping_sha256`, `network_ids`; helpers additionally `executable` (absolute immutable store path), `ipc_version`; measured-boot helper has no runtime network IDs; all digests nonzero; paths are trusted local config, never evidence-controlled |
 | Workload | `id`, `approval_sha256`, `source_revision`, `os_image_sha256`, `compose_sha256`, nonempty `container_image_sha256s`, `measurement_profile_sha256`, `key_custody_profile_sha256`; `serving_path_profile_sha256` additionally required in strict, may be absent only in limited as specified below; independent immutable source/workload/custody approval and authenticated measured-value matching remain required |
-| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), optional `quote_framing` (closed enum `exact` default or `venice-zero70-v1`), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; limited additionally requires the `serving_devices` record below; referenced IDs must exist and match roles; nonempty `workload_ids` includes every declared plaintext decryptor/forwarding workload, each independently approved |
+| Route | `id`, `model` (exact bounded catalog identifier), `protocol`=`venice-legacy`, `binding` (one of the two encodings above), optional `quote_framing` (closed enum `exact` default or `venice-zero70-v1`), `network_id`, `workload_ids`, `intel_verifier_id`, `measured_boot_verifier_id`, `gpu_verifier_id`, `credential_scope`=`request-key`, `required_properties`, `permitted_unknown_properties`; limited additionally requires the `serving_devices` record below and closed `token_limits`; strict rejects both fields; referenced IDs must exist and match roles; nonempty `workload_ids` includes every declared plaintext decryptor/forwarding workload, each independently approved |
 | Route properties | Strict requires `cpu`, `key_nonce`, `workload`, `gpu_state`, `cpu_gpu_relationship`, `confidential_serving_path`; its only permitted unknowns are `exact_weights`, `per_request_gpu_execution`, `post_observation_runtime_continuity`, `legacy_authenticated_exchange`. Limited requires the first four properties and explicitly permits unknown `cpu_gpu_relationship` and `confidential_serving_path` in addition to those original four; no other concessions or overlapping sets |
 
 All identifiers are 1–128 ASCII letters/digits/`._-`, except local paths and
@@ -389,6 +389,62 @@ closure, never arbitrary network references. Production requires nonempty roots,
 verifiers, networks, workloads and routes, no fixture purpose/sentinels, and at
 least one explicitly reviewed route record. A self-published quote cannot fill these
 records. A structurally valid production policy is still not acceptance evidence.
+
+### Route token limits
+
+Every `legacy-operator-trusted-route-v1` route requires a non-null closed
+`token_limits` object with exactly these four fields:
+
+| Field | Validation |
+| --- | --- |
+| `context_tokens` | Integer 1 through 9007199254740991 (2^53−1) |
+| `input_tokens` | Same integer range; at most `context_tokens` |
+| `output_tokens` | Same integer range; at most `context_tokens` |
+| `token_estimator` | Exactly `utf8-bytes-v1` |
+
+No defaults, unknown fields, null values, duplicate decoded keys, unsupported
+estimators, zero ceilings or integers outside that range are accepted.
+`legacy-confidential-v1` continues to reject `token_limits`, including null;
+its schema is unchanged and it supplies no reviewed token-limit entries for
+active service configuration. Synthetic fixture ceilings are not model approval.
+
+Exact installed policy bytes supply reviewed route ceilings to offline checking
+and production startup. Local configuration can narrow but cannot widen any
+ceiling. Catalog metadata, caller values and successful hardware appraisal
+cannot authorize a larger budget.
+
+`utf8-bytes-v1` counts the exact encoded system instruction plus normalized
+transcript UTF-8 bytes, including history, tools, schemas, escaping and wrappers,
+then adds exactly **256** framing tokens. The resulting input estimate must fit
+`input_tokens`; reserved `max_tokens` must fit `output_tokens`; their sum must
+fit `context_tokens`. All conversions/additions are checked. If `max_tokens`
+is omitted, reserve the entire configured default narrowed to the effective
+route output ceiling. This conservative estimator is not a provider tokenizer.
+
+The request boundary applies local narrowed ceilings before acquisition.
+The private admitted route retains the policy's exact ceilings, checks actual
+protected-transcript counts before encryption and rechecks installed-policy
+ceilings and those retained counts at dispatch. Public request metadata,
+ciphertext size and caller-supplied codec limits cannot replace that check.
+
+### GPU adapter selection
+
+The selected `nvidia-helper` verifier's `format_version` chooses signed NRAS
+(`v1` or `nras-es384-v1`) or the enrolled raw-report adapter (`nvat-local-v2`).
+They do not automatically fall back to each other. The local format uses
+`ipc_version="appraisal-v2"`, no network IDs, exact native worker identity,
+an enrollment trust artifact and a closed GPU-worker manifest referencing the
+independently reviewed appraisal subpolicy. See the
+[operating input contract](operations.md#gpu-trust-and-evidence-inputs).
+
+The local raw-report service bridge is implemented, but
+`teeport.nvidia.appraisal.v2` rejects CC-On/DevTools-off passes and
+`gpu_requirements_established:true`. Accepted partial findings cannot construct
+a complete authenticated GPU proof under either assurance profile.
+A complete local implementation requires a reviewed protocol revision,
+independently approved authoritative state semantics, authentic matching
+fixtures and all required chain/revocation findings. Supplying a mapping
+approval alone does not make the current protocol complete or enroll a route.
 
 ### Profile-specific workload artifact records
 
