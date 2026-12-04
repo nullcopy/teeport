@@ -47,5 +47,6 @@ teeport-nvidia-broker = { path = "../teeport-nvidia-broker" }
 teeport-crypto = { path = "../teeport-crypto" }
 
 [dev-dependencies]
+libc.workspace = true
 teeport-helper = { path = "../teeport-helper" }
 rcgen = { version = "=0.13.2", default-features = false, features = ["crypto", "ring"] }

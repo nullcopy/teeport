@@ -16,6 +16,7 @@ teeport-attestation = { path = "../teeport-attestation", features = ["measured-b
 teeport-policy = { path = "../teeport-policy" }
 teeport-runtime = { path = "../teeport-runtime" }
 teeport-schema = { path = "../teeport-schema" }
+teeport-helper = { path = "../teeport-helper" }
 tokio = { version = "=1.53.3", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time", "io-util"] }
 socket2 = { version = "=0.6.5", features = ["all"] }
 serde.workspace = true
