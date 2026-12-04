@@ -1,14 +1,14 @@
 import { pathToFileURL } from "node:url"
-import { writeFileSync } from "node:fs"
 import { config } from "./config"
 import { ensure, requestContract } from "../coding-profile/candidate-4/contract"
-import { catalogReady, setupDiagnostic } from "../coding-profile/candidate-6/setup"
+import { catalogReady } from "../coding-profile/candidate-6/setup"
 import { fetchToOrigin } from "./fetch"
+import { denialDiagnostic } from "./diagnostic"
 
 // The external encrypted upstream fixture selects its hostile response. This
 // client neither supplies a completion nor changes the daemon's verification.
-const diagnostic = setupDiagnostic()
-let requests = 0
+const diagnostic = denialDiagnostic(process.env.OPENCODE_TEST_OUTPUT!)
+diagnostic.persist()
 const run = async () => {
   const project = process.env.OPENCODE_TEST_PROJECT!
   ensure(project && project !== "/" && process.env.OPENCODE_TEST_OUTPUT)
@@ -25,34 +25,42 @@ const run = async () => {
       ensure(url.origin === "http://127.0.0.1:8787" && request.method === "POST"
         && url.pathname === "/v1/chat/completions")
       requestContract(await request.clone().text())
-      requests++
-      ensure(requests <= 4)
+      ensure(diagnostic.requested() <= 4)
       return fetchToOrigin(request, undefined, url.origin, () => {})
     },
   })
   try {
-    await catalogReady(sdk, project, diagnostic)
+    diagnostic.at("catalog")
+    await catalogReady(sdk, project, diagnostic.setup)
+    diagnostic.at("credential-create")
+    diagnostic.setup.at("credential-create")
     await sdk.credential.create({ integrationID: "teeport", label: "Synthetic hostile fixture",
       value: { type: "key", key: "TEEPORT_SYNTHETIC_CODING_KEY" } })
+    diagnostic.setup.at("ready")
     // An explicit title avoids starting an unrelated title generation.
+    diagnostic.at("session-create")
     const session = await sdk.sessions.create({ location: { directory: project }, title: "Synthetic denial" })
+    diagnostic.at("prompt")
     await sdk.sessions.prompt({ sessionID: session.id, text: "TEEPORT_SYNTHETIC_DENIAL_CANARY" })
+    diagnostic.at("wait")
     await sdk.experimental.session.wait({ sessionID: session.id }, { signal: AbortSignal.timeout(30000) })
+    diagnostic.at("context")
     const messages = await sdk.sessions.context({ sessionID: session.id })
+    diagnostic.at("assertions")
     const assistants = messages.filter((message: any) => message.type === "assistant")
-    ensure(assistants.length > 0 && requests > 0)
+    diagnostic.observe(assistants)
+    ensure(assistants.length > 0 && diagnostic.snapshot().native_requests > 0)
     ensure(assistants.every((message: any) => message.finish === "error" && message.content.length === 0))
-    return { status: "pass", native_requests: requests, released_text: 0, released_tools: 0,
-      completion_source: "external-daemon", synthetic_admission: true }
-  } finally { await sdk.close() }
+  } catch (error) {
+    diagnostic.failed(error)
+    throw error
+  } finally {
+    diagnostic.at("close")
+    await sdk.close()
+  }
+  diagnostic.completed()
 }
-run().then((report) => {
-  writeFileSync(process.env.OPENCODE_TEST_OUTPUT! + "/denial.json", JSON.stringify(report, null, 2) + "\n")
-}).catch(() => {
-  try {
-    writeFileSync(process.env.OPENCODE_TEST_OUTPUT! + "/denial.json", JSON.stringify({
-      status: "failed", native_requests: requests,
-    }) + "\n")
-  } catch {}
+run().catch((error) => {
+  diagnostic.failed(error)
   process.exitCode = 1
 })
