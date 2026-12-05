@@ -1,0 +1,272 @@
+{
+  "schema": "teeport.gateway-source-audit.v1",
+  "scope": "Exact configured Git source-content correspondence only",
+  "repository": "https://github.com/Dstack-TEE/private-ai-gateway",
+  "commit": "9bbd127fae1de738e591ee78b6cf2b68e7bd5845",
+  "tree": "b5640e88b121db60b3dc7c7317e37da28921d58e",
+  "configuration_binding": {
+    "source": "Retained app_compose JSON, docker_compose_file launcher environment",
+    "compose_sha256": "e9d893dc8e30a91fab7bda1563419301fe625b85309f34c1ee4363c100c99ace",
+    "commit_variable": "PRIVATE_AI_GATEWAY_REPO_COMMIT",
+    "digest_variable": "PRIVATE_AI_GATEWAY_SOURCE_SHA256",
+    "configured_source_sha256": "df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40",
+    "computed_source_sha256": "df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40",
+    "matches": true,
+    "attestation_authentication_reverified": false
+  },
+  "acquisition": {
+    "anonymous": true,
+    "credentials_used": false,
+    "redirects_followed": 0,
+    "requests": [
+      {
+        "method": "GET",
+        "url": "https://api.github.com/repos/Dstack-TEE/private-ai-gateway/git/commits/9bbd127fae1de738e591ee78b6cf2b68e7bd5845",
+        "status": 200,
+        "artifact": "commit.json",
+        "response_body_bytes": 2806,
+        "recorded_header_bytes": 1325,
+        "response_body_sha256": "b367bacef1baf9c3dee93b80dbd155d840f895ca5deec90749ed3befa11113e6"
+      },
+      {
+        "method": "GET",
+        "url": "https://api.github.com/repos/Dstack-TEE/private-ai-gateway/git/trees/b5640e88b121db60b3dc7c7317e37da28921d58e?recursive=1",
+        "status": 200,
+        "artifact": "tree.json",
+        "response_body_bytes": 273958,
+        "recorded_header_bytes": 1398,
+        "response_body_sha256": "7fd0473063a90c65b71e527a7115765efd03b1ce60d845d2cd06f0d33085d4f9"
+      },
+      {
+        "method": "GET",
+        "url": "https://codeload.github.com/Dstack-TEE/private-ai-gateway/tar.gz/9bbd127fae1de738e591ee78b6cf2b68e7bd5845",
+        "status": 200,
+        "artifact": "gateway.tar.gz",
+        "response_body_bytes": 8883170,
+        "recorded_header_bytes": 812,
+        "response_body_sha256": "9d3f43f499d8dd81d6ad8c0fe6ac7247c51d9b6f0316803882dd0fdbfaef98b0"
+      }
+    ],
+    "budget": {
+      "maximum_requests": 8,
+      "maximum_transfer_bytes": 33554432,
+      "maximum_expanded_bytes": 67108864,
+      "maximum_tracked_files": 4096,
+      "requests_used": 3,
+      "response_body_bytes": 9159934,
+      "recorded_header_bytes": 3535,
+      "response_body_plus_recorded_header_bytes": 9163469,
+      "expanded_tar_bytes": 19363840,
+      "archive_file_payload_bytes": 18571124,
+      "canonical_git_blob_bytes": 18571120,
+      "transport_wire_bytes": null,
+      "transfer_accounting_scope": "Response bodies plus recorded HTTP header-size estimates; TLS wire bytes were not measured"
+    }
+  },
+  "git_validation": {
+    "object_identity_algorithm": "SHA-1(type + SP + decimal_byte_length + NUL + object_bytes)",
+    "commit_object_reconstructed_from_api_payload_and_signature": true,
+    "commit_object_oid_recomputed_and_matches": true,
+    "commit_signature_independently_verified": false,
+    "recursive_tree_metadata_truncated": false,
+    "all_tree_object_oids_recomputed_and_match": true,
+    "all_blob_object_oids_recomputed_and_match": true,
+    "all_tracked_entries_accounted_for": true,
+    "tracked_entries": 907,
+    "regular_files": 907,
+    "executable_regular_files": 19,
+    "nonexecutable_regular_files": 888,
+    "symlinks": 0,
+    "submodules": 0,
+    "tree_objects_including_root": 166,
+    "checkout_performed": false,
+    "downloaded_gateway_code_executed": false,
+    "git_hooks_executed": false
+  },
+  "source_digest_algorithm": {
+    "hash": "SHA-256",
+    "listing_command": [
+      "git",
+      "-C",
+      "$VERIFIED_GIT_DIR",
+      "ls-tree",
+      "-r",
+      "-z",
+      "--full-tree",
+      "9bbd127fae1de738e591ee78b6cf2b68e7bd5845"
+    ],
+    "order": "Exact Git ls-tree output order, not archive member order",
+    "record": "<git-mode> SP <SHA256(raw Git blob bytes) or gitlink commit OID> SP <raw path> NUL",
+    "record_terminator_hex": "00",
+    "outer_hash_input": "Concatenation of all records without any additional bytes",
+    "git_modes_included": true,
+    "raw_paths_included": true,
+    "explicit_path_exclusions": [],
+    "tracked_dotfiles_and_lockfiles_included": true,
+    "symlink_rule": "Hash the link-target blob with mode 120000; do not dereference the link",
+    "submodule_rule": "Use mode 160000 and the literal submodule commit OID; do not recurse or fetch submodule contents",
+    "outside_scope": [
+      "Untracked, ignored untracked, generated and downloaded files",
+      "Filesystem ownership, timestamps, extended attributes and permissions beyond Git modes",
+      "Dereferenced symlink contents outside their committed link-target blob",
+      "Submodule contents beyond the recorded gitlink OID",
+      "Archive compression, tar headers and checkout transformations"
+    ]
+  },
+  "archive_checkout_transformations": [
+    {
+      "path": "apps/desktop/cli/manage/alias.cmd",
+      "mode": "100644",
+      "archive_bytes": 88,
+      "canonical_git_blob_bytes": 84,
+      "transformation_reversed": "CRLF-to-LF",
+      "attributes_path": "apps/desktop/.gitattributes",
+      "attributes_rule": "cli/manage/alias.cmd text eol=crlf",
+      "attributes_git_blob_oid": "3dc26db180ab591820e55a02ddf13cb80fd46683",
+      "attributes_blob_sha256": "9bf6b04a180eae008bd330b810919c6085fd5a4674686e2b7e81a44fa5d6f1ee",
+      "canonical_git_blob_oid": "ca5acf6ca3f83ed214289bb0de024afe325fe3e0",
+      "canonical_blob_sha256": "3bdafcd46e7717399f7a1a20c8213e4a474ac4208c8f952362e68904fcd8597c",
+      "canonical_bytes_validated_against_git_tree_blob_oid": true
+    }
+  ],
+  "launcher_cross_check": {
+    "repository": "https://github.com/redpill-ai/private-ai-launcher",
+    "source_commit": "eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e",
+    "image_sha256": "f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236",
+    "script": "source-sha256.sh",
+    "cached_script_sha256": "be1fb0a801cc722015987c2f93a4fde10740c7f8072be5e3e0ef4ac5087723b8",
+    "previously_cached_statically_reviewed_script_executed": true,
+    "script_scope": "Git-object reads, source hashing and temporary listing only; no gateway code or build execution",
+    "independent_calculation_sha256": "df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40",
+    "cached_script_result_sha256": "df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40",
+    "independent_calculation_and_script_agree": true,
+    "image_layers_fetched": false,
+    "script_bytes_independently_compared_with_image_layers": false
+  },
+  "verified_lockfile_source_bytes": [
+    {
+      "path": "Cargo.lock",
+      "mode": "100644",
+      "git_blob_oid": "5230a9108a88d1e8815448fa33073ee12153aa46",
+      "bytes": 158319,
+      "sha256": "10495b2158214ed7e6166c63e8337650d4a2d4aef07c6c32aed23d2693ce38c7",
+      "dependency_artifacts_fetched_or_verified": false
+    },
+    {
+      "path": "uv.lock",
+      "mode": "100644",
+      "git_blob_oid": "dd49fe72bbf6c230dbc8245f1b6bf6c20a72fa3f",
+      "bytes": 413855,
+      "sha256": "68b3b7916103db51cfbe5b477b011c6b8d2b1356b6fe9436f5638dbe8d1135ed",
+      "dependency_artifacts_fetched_or_verified": false
+    }
+  ],
+  "unestablished_python_inputs": {
+    "declared_uv_image": "ghcr.io/astral-sh/uv:latest@sha256:b46b03ddfcfbf8f547af7e9eaefdf8a39c8cebcba7c98858d3162bd28cf536f6",
+    "uv_version": null,
+    "uv_binary_sha256": null,
+    "compiled_uv_python_download_table_verified": false,
+    "python_selection_mechanism_established": false,
+    "launcher_python_request": "3.12",
+    "uv_lock_requires_python": ">=3.12",
+    "selected_python_version": null,
+    "selected_python_artifact_url": null,
+    "selected_python_artifact_sha256": null
+  },
+  "retained_evidence_artifacts": [
+    {
+      "name": "commit.raw",
+      "bytes": 1232,
+      "sha256": "2dab7793c411b0139ac2beb660c35fcec62c5bc2e6ed6997e84eafd35a0b9544"
+    },
+    {
+      "name": "source-manifest.json",
+      "bytes": 232285,
+      "sha256": "4a00ce6c1aa5972477d400684fc537aa45185e94b372771ca7fa2996cb5c5478"
+    },
+    {
+      "name": "verify_source.py",
+      "bytes": 10827,
+      "sha256": "805c568b5a74d89b796bdb54703d86cd5ab45196eaeec344131061e806745cc4"
+    },
+    {
+      "name": "result.json",
+      "bytes": 2215,
+      "sha256": "619e37765238e8a72c9b7a93fd81395c2afeeb108e9b0ab824445e365c88bf32"
+    },
+    {
+      "name": "ledger.json",
+      "bytes": 1429,
+      "sha256": "2791f4c9afe0b3138151560bddaf547908b7046ccfa0d6c9f86d570d69c14880"
+    }
+  ],
+  "verification_commands": [
+    {
+      "command": [
+        "python3.14",
+        "$AUDIT_DIR/verify_source.py"
+      ],
+      "scope": "Bounded in-memory archive inspection; recompute every blob/tree and the exact commit object ID; populate a new private bare repository; compute the source digest; invoke only the cached reviewed launcher hashing script"
+    },
+    {
+      "command": [
+        "git",
+        "init",
+        "--bare",
+        "--template=",
+        "$VERIFIED_GIT_DIR"
+      ],
+      "scope": "New private verification repository only; no checkout, templates or build hooks"
+    },
+    {
+      "command": [
+        "bash",
+        "$CACHED_LAUNCHER_SCRIPT",
+        "$VERIFIED_GIT_DIR",
+        "9bbd127fae1de738e591ee78b6cf2b68e7bd5845"
+      ],
+      "scope": "Cross-check the independent result using the cached reviewed source-sha256.sh"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "$VERIFIED_GIT_DIR",
+        "cat-file",
+        "blob",
+        "$BLOB_OID"
+      ],
+      "scope": "Read raw verified blob bytes; used by the launcher hashing script"
+    }
+  ],
+  "verification_environment": {
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "protocol.allow": "never",
+    "core.hooksPath": "/dev/null"
+  },
+  "claims": {
+    "configured_git_source_content_correspondence": true,
+    "complete_build_input_closure_established": false,
+    "dependency_artifact_verification": false,
+    "build_performed": false,
+    "binary_or_image_rebuild": false,
+    "byte_identical_binary_or_image_reproducibility": false,
+    "executed_workload_authentication": false,
+    "independent_workload_approval": false,
+    "substantive_workload_or_custody_approval": false,
+    "gpu_state_or_revocation_qualification": false,
+    "route_admission": false
+  },
+  "limitations": [
+    "Git source-content correspondence does not authenticate the workload executed by a serving deployment.",
+    "Tracked Cargo.lock and uv.lock bytes are verified; dependency archives, Git dependency contents and Python distributions were not fetched or verified.",
+    "The declared uv image digest does not establish the inspected uv binary, download-table behavior or actual Python artifact selection.",
+    "No downloaded gateway script, dependency build, compiler invocation, image layer acquisition, inference or deployment was performed.",
+    "Independent workload/custody approval and every other mandatory admission predicate remain required."
+  ]
+}
