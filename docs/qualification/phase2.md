@@ -66,7 +66,7 @@ presume one exists. Before ready-for-use can be declared:
 | Public production policy and active route | Supply a reviewed policy, approval digest, epoch/floor, exact-byte configuration digest, model mapping and finite limits; validate it under the explicit profile, without fixture sentinels |
 | Runtime inventory and verifier closure | Supply inline runtime data, schema and direct admission/collateral pins, complete official images and both Intel/replay five-pin manifests; check actual private invocation identity, not merely installed hashes |
 | Independent workload/custody approvals | Supply substantive review of build correspondence, shared-key recipients/release policy, plaintext/log export and finite worker selection, plus actual policy artifacts; the [GLM dossier](glm-enrollment.md) identifies bounded missing inputs, not a new attachment-proof demand |
-| Complete positive LocalNvat software path | Current appraisal v2 rejects CC-On/DevTools-off passes and `gpu_requirements_established:true`, so accepted findings cannot construct `VerifiedGpu`. Implement a separately reviewed complete protocol with approved official mapping and authentic positive/negative fixtures; approvals or enrollment files alone cannot fix this software gate |
+| Complete positive LocalNvat software path | Current appraisal v2 rejects CC-On/DevTools-off passes and `gpu_requirements_established:true`, so accepted findings cannot construct `VerifiedGpu`. Obtain vendor-canonical mapping and authentic positive/negative fixtures before implementing a separately reviewed complete protocol; approvals or enrollment files alone cannot fix this software gate |
 | NVIDIA state semantics | Establish the exact GB110/595.91.07/97.10.64.00.0C/opaque-v1 implication: signed SPT plus every accepted production-RIM alternative excludes both CC-off and DevTools-on; see the [bounded semantic request](glm-enrollment.md#gpu-state-candidates-and-precise-semantic-gap) |
 | Shared responder revocation proof | Four target pairs share one unresolved responder-status proof. Supply one applicable complete Provisioner-issued CRL covering that responder or independently covered noncircular GOOD OCSP; see the [bounded revocation request](glm-enrollment.md#bounded-revocation-request) |
 | Complete independent CPU/GPU appraisal inputs | Supply the matching supported workload/image bundle and authentic applicable reference/revocation/verifier material; archived partial appraisals and controlled clocks do not supply fresh complete admission evidence |
@@ -102,6 +102,40 @@ accepted residual risks, not a requirement to patch the client. Teeport itself
 must never retry inference. Existing retry traces and failed captures below
 remain evidence; they are not deleted, relabeled as passing exactly-once tests,
 or grounds to block independently executable production work.
+
+### Nonqualifying alternative-enrollment research
+
+The captures are dated **2026-12-05 UTC**. This bounded research does not change
+the frozen engineering PASS, select a model or qualify an alternative route:
+
+| Record | Finding and limit |
+| --- | --- |
+| [Alternative-route audit](alternative-route-audit.json), through `c91d995` | Three NEAR-declared tool/E2EE routes each expose eight Hopper/PPCIe reports. If authenticated as PPCIe, they cannot satisfy mandatory CC-On. The fifth GET captures Kimi's Phala-declared TDX aggregator with zero local GPUs and eight GB110 reports with legacy opaque v1, feature 1 (SPT); SPT is not complete GPU-state proof. |
+| [Offline CPU diagnostics](alternative-cpu-diagnostics.json), `fa02693` | Computational key/address/report-data comparisons only. Genuine CPU QVL was not executed: signature, chain, revocation and TCB authentication remain unknown. The two CPU-diagnosed captures already exceed the unchanged sixty-second freshness window and deny; cached collateral metadata does not authenticate them or revive freshness. |
+| [NVIDIA mode-semantics audit](nvidia-mode-semantics-audit.json), `d94f159` | Retained Hopper guidance makes CC and PPCIe mutually exclusive. This is a conditional eligibility exclusion, not capture authentication, an assertion that PPCIe has no confidentiality protections, a Blackwell/SPT decision or complete state mapping. |
+
+Kimi's captured OS, VM configuration, compose and KMS metadata match the selected
+GLM gateway boundary, whose capture has four GB110 reports. That raw equality
+does not authenticate a distinct machine or independent serving/custody
+boundary. Kimi's eight reports require their **own** complete device/reference/
+revocation appraisal; neither GLM's six-of-ten pair findings nor its four-pair
+shared-responder gap transfers to Kimi.
+
+The latest provider-read ledger records **five of six** newly authorized GETs,
+846,339 response-body bytes, and **one reserved, unspent read**. This is distinct
+from the historically exhausted initial six-read allowance. The CPU diagnostic
+record's earlier two-reserved snapshot does not supersede the latest count.
+A remaining budget is not an instruction to fetch; this record authorizes no
+additional request.
+
+The finite next inputs are external proof, not more catalog polling: the exact
+vendor-canonical state mapping and authentic fixtures prerequisite to any
+complete-protocol implementation; the bounded shared-responder proof for
+**GLM**; and independent source/build, custody/shared-key, logging and finite
+worker-boundary approvals. After those gates, the selected route still needs
+fresh complete exact-pinned enrollment evidence. Such enrollment and live
+workflows are not authorized here. No policy change, admission, host deployment
+or usable-MVP claim follows from this research.
 
 ### Canonical service interface record
 
