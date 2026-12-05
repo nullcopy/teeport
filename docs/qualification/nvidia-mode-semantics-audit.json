@@ -1,0 +1,282 @@
+{
+  "schema": "teeport.nvidia-mode-semantics-audit.v1",
+  "scope": "official_documentation_semantics_only",
+  "disposition": "hopper_ppcie_does_not_satisfy_mandatory_cc_on",
+  "candidate": {
+    "observation_source": "reported findings from retained public captures; not authenticated by this audit",
+    "architecture_label": "HOPPER",
+    "driver_version": "595.58.03",
+    "vbios_version": "96.00.CF.00.02",
+    "opaque_format": "legacy",
+    "opaque_version": 1,
+    "opaque_feature_field_id": 36,
+    "opaque_feature_value": 2,
+    "product_identity": "not established; H100/H200 not assumed",
+    "exclusion_condition": "The report signature, provenance, nonce, device identity and exact signed-field interpretation must be independently established. If the authenticated field denotes PPCIE, it cannot satisfy mandatory CC-On.",
+    "positive_attestation_claim": false,
+    "limits": [
+      "The mode-selection finding applies to Hopper/PPCIe, not by transfer from Blackwell/SPT.",
+      "PPCIe provides protections; CC-Off in this mode does not mean that all GPU confidentiality protections are absent.",
+      "Documentation does not authenticate any retained capture or establish its current device state."
+    ]
+  },
+  "acquisition": {
+    "method": "GET",
+    "allowed_documentation_hosts": [
+      "docs.nvidia.com",
+      "developer.nvidia.com"
+    ],
+    "get_limit": 8,
+    "get_count": 8,
+    "get_remaining": 0,
+    "aggregate_body_byte_limit": 4194304,
+    "aggregate_body_bytes": 2374312,
+    "body_bytes_unused": 1819992,
+    "redirect_response_count": 1,
+    "redirects_count_against_get_limit": true,
+    "automatic_redirects": false,
+    "retries": 0,
+    "timestamp_scope": "Local-clock UTC start/end and HTTP Date observations, not an independently authenticated trusted-time assertion.",
+    "private_original_directory": "/tmp/opencode/teeport-nvidia-doc-gate",
+    "private_original_ledger": "/tmp/opencode/teeport-nvidia-doc-gate/ledger.json",
+    "repository_retention": "Metadata and minimal excerpts only; original response bodies remain private.",
+    "requests": [
+      {
+        "number": 1,
+        "url": "https://docs.nvidia.com/attestation/advanced-documentation/latest/claims-guide/gpu_claims.html",
+        "status": 200,
+        "body_bytes": 58258,
+        "body_sha256": "85314955b862de0169398d39a268a5a0377846f2037cda7c0884c78ea00bcc03",
+        "started_utc": "2026-12-05T05:32:35.558712+00:00",
+        "finished_utc": "2026-12-05T05:32:35.788531+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:32:35 GMT",
+        "http_last_modified": "Tue, 06 Oct 2026 20:27:54 GMT",
+        "private_body_filename": "01.body"
+      },
+      {
+        "number": 2,
+        "url": "https://docs.nvidia.com/595trd1-trusted-computing-solutions-release-notes.pdf",
+        "status": 200,
+        "body_bytes": 227929,
+        "body_sha256": "056e02df1f33f52298d9dccfee1aa6d68e60cc0877828d68bb9111d7d5621c4e",
+        "started_utc": "2026-12-05T05:32:35.788712+00:00",
+        "finished_utc": "2026-12-05T05:32:36.028342+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:32:36 GMT",
+        "private_body_filename": "02.body"
+      },
+      {
+        "number": 3,
+        "url": "https://docs.nvidia.com/cc-deployment-guide-tdx.pdf",
+        "status": 301,
+        "body_bytes": 0,
+        "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "started_utc": "2026-12-05T05:33:14.077186+00:00",
+        "finished_utc": "2026-12-05T05:33:14.250064+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:33:14 GMT",
+        "location": "https://docs.nvidia.com/confidential-computing/virtual-machines/deployment-guide",
+        "destination_fetched_as_request": 5,
+        "private_body_filename": "03.body"
+      },
+      {
+        "number": 4,
+        "url": "https://docs.nvidia.com/nvidia-secure-ai-with-blackwell-and-hopper-gpus-whitepaper.pdf",
+        "status": 200,
+        "body_bytes": 1609788,
+        "body_sha256": "71b58cf8c9e0d89724845f1889126a91b2764c96460806499c3e3df53d2a81d2",
+        "started_utc": "2026-12-05T05:33:14.250503+00:00",
+        "finished_utc": "2026-12-05T05:33:14.521483+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:33:14 GMT",
+        "private_body_filename": "04.body"
+      },
+      {
+        "number": 5,
+        "url": "https://docs.nvidia.com/confidential-computing/virtual-machines/deployment-guide",
+        "status": 200,
+        "body_bytes": 106967,
+        "body_sha256": "4d0d31688d7a9b75a72a296a0ed20e5bad1fb48e970484c2960dad423dcda34c",
+        "started_utc": "2026-12-05T05:33:40.467808+00:00",
+        "finished_utc": "2026-12-05T05:33:40.810442+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:33:40 GMT",
+        "http_last_modified": "Sat, 05 Dec 2026 05:33:30 GMT",
+        "private_body_filename": "05.body"
+      },
+      {
+        "number": 6,
+        "url": "https://docs.nvidia.com/confidential-computing/virtual-machines/deployment-guide/gpu-mode",
+        "status": 200,
+        "body_bytes": 175897,
+        "body_sha256": "3f3f3ac3d6126f3bce144e39e9793cc5ca03b57e22237829aff12437121dbde8",
+        "started_utc": "2026-12-05T05:33:56.966703+00:00",
+        "finished_utc": "2026-12-05T05:33:57.364954+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:33:57 GMT",
+        "http_last_modified": "Sat, 05 Dec 2026 05:33:42 GMT",
+        "private_body_filename": "06.body"
+      },
+      {
+        "number": 7,
+        "url": "https://docs.nvidia.com/confidential-computing/virtual-machines/deployment-guide/attest",
+        "status": 200,
+        "body_bytes": 128919,
+        "body_sha256": "9c25fa33525d36d88c67b6b768ae7f50ca6cb256dd5e128c572eb552ab6d1c45",
+        "started_utc": "2026-12-05T05:34:19.417192+00:00",
+        "finished_utc": "2026-12-05T05:34:19.809299+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:34:19 GMT",
+        "http_last_modified": "Sat, 05 Dec 2026 05:33:42 GMT",
+        "private_body_filename": "07.body"
+      },
+      {
+        "number": 8,
+        "url": "https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/2.1.0/sdk-cli/command-reference.html",
+        "status": 200,
+        "body_bytes": 66554,
+        "body_sha256": "44b6fe1177da984ce01efa96cdb5673623c8a89d7122d54c8f2099df48199e23",
+        "started_utc": "2026-12-05T05:34:19.809863+00:00",
+        "finished_utc": "2026-12-05T05:34:20.125394+00:00",
+        "http_date": "Sat, 05 Dec 2026 05:34:20 GMT",
+        "http_last_modified": "Tue, 24 Nov 2026 01:35:15 GMT",
+        "private_body_filename": "08.body"
+      }
+    ]
+  },
+  "documentation_findings": {
+    "hopper_mode_selection": {
+      "request": 6,
+      "displayed_guide_version": "v1.0.0",
+      "url_versioned": false,
+      "temporal_scope": "Current retained content, not historical configuration proof or an immutable release URL.",
+      "architecture_scope": "Hopper/PPCIe; no Blackwell/SPT transfer",
+      "private_normalized_text_location": "06.txt:51-78",
+      "quotes": [
+        "--set-cc-mode=<mode> sets the CC mode of the GPU, where <mode> is on, off, or devtools.",
+        "--set-ppcie-mode=<mode> sets the PPCIe mode of the GPU, where <mode> is on or off.",
+        "The CC and PPCIe modes are mutually exclusive for each GPU.",
+        "PPCIe mode applies only to multi-GPU Hopper systems.",
+        "Turn off CC mode on every NVIDIA device:",
+        "Turn on PPCIe mode on every GPU and NVLink Switch:"
+      ],
+      "quoted_commands_not_executed": [
+        "$ for i in $(seq 0 $(($(lspci -nn | grep -c \"10de\") - 1))); do sudo python3 ./nvidia_gpu_tools.py --set-cc-mode=off --reset-after-cc-mode-switch --gpu=$i; done",
+        "$ for i in $(seq 0 $(($(lspci -nn | grep -c \"10de\") - 1))); do sudo python3 ./nvidia_gpu_tools.py --set-ppcie-mode=on --reset-after-ppcie-mode-switch --gpu=$i; done"
+      ]
+    },
+    "r595_release_notes": {
+      "request": 2,
+      "document_identifier": "RN-12817-001_v02",
+      "document_date": "April 2026",
+      "driver_baseline": "595.58.03",
+      "ppcie_firmware_table_page": 7,
+      "ppcie_firmware_table_value": "HGX Hopper FW 1.9.0 [96.00.DA.00.XX]",
+      "observed_vbios_version": "96.00.CF.00.02",
+      "exact_firmware_applicability_established": false,
+      "ppcie_verifier_table_value": "Version 1.6.0 or later",
+      "ppcie_transport_quote_page": 6,
+      "ppcie_transport_quote": "In this mode, GPU-GPU communications over the NVLink or NVSwitch interconnect are not encrypted.",
+      "devtools_known_issue_page": 10,
+      "devtools_known_issue_is_on_page_9": false,
+      "devtools_workaround_quotes": [
+        "When in full CC-on modes, the driver does not accept any workloads until after the Attestation SDK, or the users, manually enable a GPU-Ready bit.",
+        "Note: This bit is already enabled in devtools mode.",
+        "Users should use best practices by attesting the GPU before performing any work. The GPUs booted in devtools mode are clearly identified, and attestation fails."
+      ],
+      "limit": "Matching the driver baseline does not establish the observed firmware's applicability or the complete pinned-verifier production-RIM implication."
+    },
+    "gpu_claims_guide": {
+      "request": 1,
+      "displayed_last_updated": "2026-10-06",
+      "url_versioned": false,
+      "temporal_scope": "Mutable latest URL retained as current content, not historical pin.",
+      "v4_applicability_quote": "Applicability: Attestation SDK CPP (attestation-sdk 2.0.0 or later) and NVIDIA Remote Attestation Service. Version 4.0 is not available in the Attestation SDK Python.",
+      "v4_inheritance_quote": "Version 4.0 is the Version 3.0 claim set with the additions below. The Overall Claims are unchanged.",
+      "inherited_claim_definitions": [
+        {
+          "claim": "secboot",
+          "definition_quote": "Indicates if Secure Boot is enabled or disabled",
+          "values_quote": "true / false"
+        },
+        {
+          "claim": "dbgstat",
+          "definition_quote": "Indicates if GPU debug facilities are enabled or disabled",
+          "values_quote": "enabled / disabled"
+        }
+      ],
+      "limit": "These definitions do not establish an independent CC-On/DevTools-off pair or an implication over all accepted RIM alternatives and measurement-skip rules."
+    },
+    "secure_ai_whitepaper": {
+      "request": 4,
+      "document_identifier": "WP-12554-001_v1.3",
+      "document_date": "August 2025",
+      "performance_counters_printed_page": 18,
+      "quote": "Therefore, these performance counters are disabled in full CC-On mode. However, because profiling is critical to optimizing application performance, NVIDIA Hopper and Blackwell GPUs support a development mode called CC-Dev Tools. While the GPU is in CC-DevTools mode, all encryption paths, bounce buffers, and so forth, are enabled but access to performance counters is unblocked for developer use.",
+      "limit": "This both-architecture description does not make encrypted transport or Hopper/PPCIe equivalent to full CC-On."
+    },
+    "cpp_command_reference": {
+      "request": 8,
+      "versioned_url_scope": "2.1.0",
+      "displayed_last_updated": "2026-11-20",
+      "private_normalized_text_location": "08.txt:244-257",
+      "example_policy_predicates": [
+        "result.secboot",
+        "result.dbgstat == \"disabled\""
+      ],
+      "limit": "An example relying-party policy is not proof that every production-RIM alternative and skipped measurement excludes DevTools-on."
+    },
+    "attestation_procedure": {
+      "request": 7,
+      "displayed_guide_version": "v1.0.0",
+      "url_versioned": false,
+      "limit": "The nvidia-smi expected-CC-mode example is a host query, not authenticated report-state proof."
+    }
+  },
+  "pinned_implementation_scope": {
+    "sdk_revision": "14ac893d93b2a9e233bbade7971d51750ffeadd8",
+    "source_root": "nv-attestation-sdk-cpp/",
+    "feature_enum": {
+      "source": "include/nv_attestation/gpu/evidence.h:99-104",
+      "value_2": "PPCIE",
+      "limit": "An enum mapping is not positive capture authentication."
+    },
+    "conditional_measurement_skip": {
+      "source": "src/gpu/verify.cpp:314-435",
+      "sdk_rim_index": 35,
+      "skip_condition": "NVDEC0 status is disabled",
+      "wire_index_conversion_source": "src/gpu/evidence.cpp:604-614",
+      "wire_to_sdk_index_rule": "SDK index = SPDM wire index - 1",
+      "corresponding_wire_index": 36,
+      "index_domains_distinct": [
+        "SDK/RIM measurement index",
+        "SPDM wire measurement index",
+        "opaque field identifier"
+      ],
+      "vendor_implication_established": false,
+      "gap": "No fetched document establishes that all accepted production-RIM alternatives, including the conditional SDK/RIM-index-35 omission, necessarily exclude DevTools-on for the observed firmware and pinned verifier."
+    }
+  },
+  "pdf_handling": {
+    "skill_loaded_before_acquisition_and_extraction": true,
+    "requests": [
+      2,
+      4
+    ],
+    "extraction_method": "Built-in file reader PDF parsed text and rendered pages",
+    "quote_normalization": "PDF layout whitespace normalized; page numbers identify the original document.",
+    "original_bodies_committed": false
+  },
+  "remaining_gates": [
+    "Authenticate report signature, provenance, nonce, device identity and exact signed-feature binding independently.",
+    "Do not relabel Hopper/PPCIe as CC-On under the unchanged requirement.",
+    "Any claimed firmware-specific exception to the documented mutual exclusion requires explicit NVIDIA-authoritative clarification.",
+    "A different genuine CC-On candidate requires an exact vendor signed-state mapping or production-RIM/verifier implication, authentic positive/negative fixtures and independent review.",
+    "Appraisal v2 completion remains unavailable; no v3 completion implementation is established by this documentation record.",
+    "Workload, custody, logging, finite-worker selection and release approvals remain independent."
+  ],
+  "non_claims": {
+    "positive_gpu_attestation": false,
+    "current_device_state": false,
+    "complete_gpu_state_mapping": false,
+    "workload_approval": false,
+    "positive_route_admission": false,
+    "deployment": false,
+    "policy_change": false,
+    "new_waiver": false
+  }
+}
