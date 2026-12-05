@@ -69,7 +69,7 @@ candidate**, not an absence of official semantics:
 | NVIDIA reference and version/date | Established scope and limit |
 | --- | --- |
 | [Secure AI compatibility matrix v0.08](https://www.nvidia.com/content/dam/en-zz/Solutions/data-center/solutions/confidential-computing/compatibility-matrix/secure-ai-compatibility-matrix-v0.08.js), last modified 17 August 2026 | Lists the exact `595.91.07` / `97.10.64.00.0C` combination for HGX B300 / PG540 SKU216 as released with SPT/MPT support. Compatibility is not evidence of the captured deployment's state. |
-| [R595 TRD1 release notes, RN-12817-001_v02](https://docs.nvidia.com/595trd1-trusted-computing-solutions-release-notes.pdf), April 2026 | Feature table identifies SPT as confidential computing; page 9 states that a GPU booted in DevTools mode is clearly identified and attestation fails. The baseline is `595.58.03` with older local-verifier numbering, not exact proof for the retained SDK pin or `595.91.07` patch. |
+| [R595 TRD1 release notes, RN-12817-001_v02](https://docs.nvidia.com/595trd1-trusted-computing-solutions-release-notes.pdf), April 2026 | Feature table identifies SPT as confidential computing; page 10 states that a GPU booted in DevTools mode is clearly identified and attestation fails. The baseline is `595.58.03` with older local-verifier numbering, not exact proof for the retained SDK pin or `595.91.07` patch. |
 | [GPU Claims guide, v3/v4](https://docs.nvidia.com/attestation/advanced-documentation/latest/claims-guide/gpu_claims.html), updated 6 October 2026 | Defines `dbgstat:"disabled"` as GPU debug facilities disabled; V4 applies to C++ SDK ≥2.0.0. This gives the verifier-derived claim documented meaning, not an explicit signed DevTools field or the complete RIM implication. |
 | [C++ SDK 2.1.0 command reference](https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/2.1.0/sdk-cli/command-reference.html), updated 20 November 2026 | Example policy requires `secboot` and disabled `dbgstat`. An example policy does not establish every accepted measurement alternative's production-state exclusions. |
 | [Corelib introduction](https://docs.nvidia.com/attestation/corelib/latest/introduction.html), updated 6 October 2026 | Explicitly permits Blackwell SPDM evidence collection outside CC mode. Report availability or a valid signature alone therefore does not prove CC-On. |
@@ -94,6 +94,34 @@ as detailed below.
 Independent workload/custody approval remains mandatory. This recheck supplies
 no new collateral-API acquisition, inference, fresh attestation, complete GPU
 state, usable route or deployment claim.
+
+### Hopper PPCIe alternatives
+
+The [bounded NVIDIA mode-semantics audit](nvidia-mode-semantics-audit.json)
+binds the R595 release-note finding above to retained PDF response-body SHA-256
+`056e02df1f33f52298d9dccfee1aa6d68e60cc0877828d68bb9111d7d5621c4e`:
+the DevTools known issue is on **page 10**.
+The retained [GPU mode guide](https://docs.nvidia.com/confidential-computing/virtual-machines/deployment-guide/gpu-mode)
+displays v1.0.0 but has an unversioned URL: it is current retained content, not
+an immutable release or historical configuration proof. It states, “The CC and
+PPCIe modes are mutually exclusive for each GPU,” and directs Hopper PPCIe
+setup to turn CC off before enabling PPCIe.
+
+Retained observations for three reported E2EE/tool alternatives show Hopper,
+driver `595.58.03`, VBIOS `96.00.CF.00.02`, legacy opaque version 1 and feature
+field 36 = 2 (`PPCIE`). This audit has **not authenticated those captures**:
+signature, provenance, nonce, device identity and exact signed-field binding
+must be independently established. **If authenticated as PPCIe, that mode
+cannot satisfy mandatory CC-On.** This is not positive attestation or a claim
+that all confidentiality protections are absent; PPCIe provides protections.
+No H100/H200 product identity is assumed from the Hopper label.
+
+The driver matches the R595 baseline, but its page-7 PPCIe firmware table lists
+`96.00.DA.00.XX`, not the observed `96.00.CF.00.02`; exact firmware applicability
+is unestablished. This Hopper/PPCIe finding is not transferred to Blackwell/SPT
+and does not close complete GPU-state mapping. The GLM state-semantics,
+complete-protocol, shared-responder, four-image source/build and independent
+workload/custody approval gates remain unchanged.
 
 ### Bounded revocation request
 
