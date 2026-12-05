@@ -1,0 +1,364 @@
+{
+  "schema": "teeport.alternative-route-audit.v1",
+  "status": "captured_observations_and_conditional_ineligibility_not_approval",
+  "capture_kernel_utc_date": "2026-12-05",
+  "review_scope": "Offline catalog triage and captured Qwen3.8/DeepSeek workload-boundary inspection. Deep review stops because the observed PPCIe mode cannot substitute for mandatory CC-On.",
+  "requirements_unchanged": {
+    "cc_on_required": true,
+    "devtools_off_required": true,
+    "independent_workload_custody_approval_required": true,
+    "ppcie_substitution_allowed": false,
+    "protocol_completion_or_v3_path_authorized": false,
+    "approval_issued": false,
+    "model_selected_or_switched": false
+  },
+  "acquisition": {
+    "provider_http_get_budget": 6,
+    "provider_http_gets_used": 4,
+    "provider_http_gets_reserved": 2,
+    "additional_http_requests_in_this_offline_review": 0,
+    "aggregate_response_body_bytes": 694952,
+    "response_body_byte_limit": 8388608,
+    "automatic_redirects": false,
+    "automatic_retries": false,
+    "credentials_used": false,
+    "inference_requests": 0,
+    "remaining_reads_decision": "Reserved and unspent. No concrete distinct CC-On hardware/provider lead is established by the retained catalog. No further acquisition without a new explicit parent task.",
+    "private_capture_directory": "/tmp/opencode/teeport-alternative-public-audit-qa3ihir_",
+    "private_directory_mode": "0700",
+    "private_file_mode": "0600",
+    "source_sanitized_manifest_sha256": "97c2e4c4daa8fe5a21d995ddec7dcc2dabaa5890fdf06b42f6e7f0edac351e8d",
+    "challenge_handling": "Three distinct CSPRNG 32-byte challenges were encoded as 64 lowercase hex characters. Exact requests/challenges remain private. No challenge values, keys or quotes are included here.",
+    "records": [
+      {
+        "sequence": 1,
+        "kind": "catalog",
+        "method": "GET",
+        "url": "https://api.venice.ai/api/v1/models",
+        "status": 200,
+        "started_utc": "2026-12-05T05:25:37Z",
+        "finished_utc": "2026-12-05T05:25:38Z",
+        "body_complete": true,
+        "body_bytes": 176081,
+        "body_sha256": "3734be548e24fa27d0bcfa6904b97a06742fe889442f8145db499e0dd1153809",
+        "private_response_file": "01-catalog.response.private.json"
+      },
+      {
+        "sequence": 2,
+        "kind": "attestation",
+        "model": "e2ee-qwen3-8-27b",
+        "method": "GET",
+        "url_without_private_challenge": "https://api.venice.ai/api/v1/tee/attestation?model=e2ee-qwen3-8-27b",
+        "private_query_parameter_omitted": "nonce",
+        "status": 200,
+        "started_utc": "2026-12-05T05:27:11Z",
+        "finished_utc": "2026-12-05T05:27:12Z",
+        "body_complete": true,
+        "body_bytes": 174858,
+        "body_sha256": "1ad7daffbe7a0c451452b113cf1ee031ea921cb74333857d99114baa6fa0715c",
+        "private_response_file": "02-attestation.response.private.json",
+        "private_request_file": "02-request.private.json"
+      },
+      {
+        "sequence": 3,
+        "kind": "attestation",
+        "model": "e2ee-deepseek-v4-1-flash-1017",
+        "method": "GET",
+        "url_without_private_challenge": "https://api.venice.ai/api/v1/tee/attestation?model=e2ee-deepseek-v4-1-flash-1017",
+        "private_query_parameter_omitted": "nonce",
+        "status": 200,
+        "started_utc": "2026-12-05T05:27:12Z",
+        "finished_utc": "2026-12-05T05:27:13Z",
+        "body_complete": true,
+        "body_bytes": 169136,
+        "body_sha256": "9f2dbc325ceec6cb3c1c599270c8cef1a6e6b472493f26774d8369e526ff1909",
+        "private_response_file": "03-attestation.response.private.json",
+        "private_request_file": "03-request.private.json"
+      },
+      {
+        "sequence": 4,
+        "kind": "attestation",
+        "model": "e2ee-qwen3-6-35b-a3b",
+        "method": "GET",
+        "url_without_private_challenge": "https://api.venice.ai/api/v1/tee/attestation?model=e2ee-qwen3-6-35b-a3b",
+        "private_query_parameter_omitted": "nonce",
+        "status": 200,
+        "started_utc": "2026-12-05T05:27:13Z",
+        "finished_utc": "2026-12-05T05:27:13Z",
+        "body_complete": true,
+        "body_bytes": 174877,
+        "body_sha256": "7420e877adaa77996b7143be7887d4778fa8fca96e2abc64734bd31feb7aaeba",
+        "private_response_file": "04-attestation.response.private.json",
+        "private_request_file": "04-request.private.json"
+      }
+    ]
+  },
+  "catalog": {
+    "source_record": 1,
+    "total_rows": 138,
+    "row_type": "text",
+    "fields_base": "/model_spec/capabilities",
+    "provider_hardware_metadata_limit": "The shortlisted rows do not identify the actual TEE provider, GPU architecture/model or CC mode. owned_by=venice.ai and model descriptions are not hardware/provider evidence.",
+    "e2ee_rows": [
+      {"id":"e2ee-gemma-4-26b-a4b-uncensored-p","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":false},
+      {"id":"e2ee-glm-5-3-p","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true},
+      {"id":"e2ee-kimi-k3-1-pro-p","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true},
+      {"id":"e2ee-qwen-2-5-7b-p","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":false},
+      {"id":"e2ee-qwen3-vl-30b-a3b-p","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true},
+      {"id":"e2ee-qwen3-6-35b-a3b","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true},
+      {"id":"e2ee-deepseek-v4-1-flash-1017","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true},
+      {"id":"e2ee-deepseek-v4-1-flash-1017-abliterated","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true},
+      {"id":"e2ee-glm-5-3-flash","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true},
+      {"id":"e2ee-qwen3-8-27b","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true}
+    ],
+    "remaining_shortlist": [
+      {
+        "id": "e2ee-kimi-k3-1-pro-p",
+        "explicit_provider_hardware_fields": [],
+        "known_capture_link": null,
+        "cc_on_evidence": null,
+        "decision": "Not acquired. Only an unlinked catalog candidate; no concrete distinct hardware or CC-On lead is established."
+      },
+      {
+        "id": "e2ee-qwen3-vl-30b-a3b-p",
+        "explicit_provider_hardware_fields": [],
+        "service_name_lead": "proxy-qwen3vl-30b-a3b",
+        "service_name_lead_capture_sequence": 2,
+        "cc_on_evidence": null,
+        "decision": "Not acquired. A similarly named service appears in an already PPCIe-declared pool; this is a correlation, not an authenticated route mapping or new hardware lead."
+      },
+      {
+        "id": "e2ee-deepseek-v4-1-flash-1017-abliterated",
+        "explicit_provider_hardware_fields": [],
+        "service_name_lead": "proxy-dsv41-abliterated",
+        "service_name_lead_capture_sequence": 3,
+        "cc_on_evidence": null,
+        "decision": "Not acquired. A similarly named service appears in an already PPCIe-declared pool; this is a correlation, not an authenticated route mapping or new hardware lead."
+      }
+    ],
+    "other_exclusions": [
+      "e2ee-glm-5-3-p is the known selected GB110 legacy candidate, not a new hardware lead.",
+      "e2ee-glm-5-3-flash has a retained older near-ai/Hopper/PPCIe capture and is not a new CC-On lead.",
+      "The small Qwen and Gemma catalog rows explicitly lack function-calling capability.",
+      "The three fresh captures below are conditionally ineligible under mandatory CC-On if their observed PPCIe state is authenticated."
+    ]
+  },
+  "gpu_observations": {
+    "source_sequences": [2, 3, 4],
+    "each_report_count": 8,
+    "architecture_declared": "HOPPER",
+    "h100_vs_h200_established": false,
+    "spdm_version_observed": "1.1",
+    "driver_opaque_field_3": "595.58.03",
+    "vbios_opaque_field_6": "96.00.CF.00.02",
+    "legacy_opaque_version_field_34": 1,
+    "feature_enum_field_36": 2,
+    "feature_interpretation": "PPCIe",
+    "each_report_request_nonce_bytes_match_private_challenge": true,
+    "signature_rim_revocation_appraisal_completed": false,
+    "authority_reference": {
+      "url": "https://docs.nvidia.com/confidential-computing/virtual-machines/deployment-guide/gpu-mode",
+      "statement_supplied_in_task": "The CC and PPCIe modes are mutually exclusive for each GPU.",
+      "hopper_configuration_supplied_in_task": "CC off, PPCIe on.",
+      "document_fetched_during_this_offline_review": false,
+      "document_hash": null,
+      "reference_verification_scope": "Authoritative quotation/hash preservation belongs to the separate reviewer record; this file does not invent a document hash."
+    },
+    "conditional_eligibility": {
+      "if_authenticated_feature_2_is_confirmed_can_meet_mandatory_cc_on": false,
+      "reason": "PPCIe cannot substitute for mutually exclusive CC-On. Catalog capability and fresh report collection do not alter the requirement.",
+      "authenticated_gpu_state_claim_issued": false,
+      "waiver_or_protocol_completion_path": false
+    }
+  },
+  "shared_raw_metadata": {
+    "source_sequences": [2, 3, 4],
+    "provider_declared": "near-ai",
+    "cpu_tee_declared": "intel-tdx",
+    "vm_config_num_gpus_declared": 8,
+    "compose_manager_vm_num_gpus_declared": 8,
+    "vm_config_utf8_sha256": "ec3855fa51e630c144af1d321e4005c8258c4f7cb3ba4847b525b97296d2f7bc",
+    "os_image_hash_declared": "3bb7d262416f47db06855d7b7cf7d380538747206014b3c0adcddfef9b7c4ef2",
+    "key_provider_name_declared": "kms",
+    "key_provider_info_full_utf8_sha256": "7e5b7596df44269f63381fcd447ccedc96524a2c574f1bf6ff11d2eb27018fe7",
+    "key_provider_info_utf8_bytes": 204,
+    "key_provider_id_decoded_blob_sha256": "073b5032258b2bffed03c01600cb42d4ea59036c5b84ddc26fe8a7543352d5af",
+    "cpu_authentication_completed": false,
+    "raw_model_and_nonce_echoes_match": true,
+    "raw_key_alias_shapes_agree": true,
+    "raw_tdx_reportdata_address_and_challenge_comparisons_match": true,
+    "curve_point_key_to_address_and_exact_key_binding_verified": false,
+    "topology_limit": "A GPU-bearing VM declaration and eight separate GPU reports do not authenticate attachment, direct serving, routing, CC-On or workload identity.",
+    "qwen_deepseek_identity_comparison": {
+      "hash_scope": "SHA-256 of the complete captured UTF-8 field, not an authenticated identity.",
+      "same_app_id_utf8_sha256": "583143ea08571c655e7a0395662bcca72cfe4fcee9b784afdd59910544559c69",
+      "same_device_id_utf8_sha256": "cd372fb85148700fa88095e3492d3f9f5beb43e555e5ff26d95f5a6adc36f8e6",
+      "qwen_instance_id_utf8_sha256": "8c3c80d556c060c9b99982e1cf1a663bd360014c69925f4ba787cd3f6870857b",
+      "deepseek_instance_id_utf8_sha256": "55fcb44a4160beecd85e5e0d6c706bb1294bed5893a500a8c250e3894a6d9de1",
+      "captured_unvalidated_public_key_bytes_differ": true,
+      "limit": "Equal OS/VM/provider/app/device metadata does not prove identical physical machines or identical KMS/application/signing private keys. Instance and published key-byte observations differ."
+    }
+  },
+  "captured_workload_boundaries": {
+    "qwen3_8": {
+      "model": "e2ee-qwen3-8-27b",
+      "source_sequence": 2,
+      "full_app_compose_utf8_sha256": "e4b83d924284eece9b972d8e18bd88dac4dd529031b00311ef5044eaa60ba8d9",
+      "docker_compose_file_utf8_sha256": "6b3265c9098be463a9784bf7f11be2fc1dcf83e614d4b0e5e8e5a33d8fd5f2be",
+      "pre_launch_script_utf8_sha256": "5b0160625f2849d5f827917d51acb252940c5511bd5c2e7614391051da8bd420",
+      "boot_image_references": [
+        {"service":"otelcol-management","image":"nearaidev/compose-manager-otelcol@sha256:ac9b349081fc86413c2e25b44558daa14e8b33669f9e50fc0fec92dc77ce768a","scope":"Default of OTELCOL_MANAGEMENT_IMAGE interpolation; effective runtime override not captured."},
+        {"service":"certbot and certbot-init","image":"certbot/dns-cloudflare@sha256:742dbd2e61c8709b930712c38958386c3cb3928e09eeb1f1e490600c127e2edb","scope":"Literal boot-compose pin."},
+        {"service":"compose-manager","image":"nearaidev/compose-manager@sha256:ae4332fdb0bfccf6410bc153a58d0b72a596a989cbb98fd5b6461fe32e079814","scope":"Default of COMPOSE_MANAGER_IMAGE interpolation and reported compose_manager_started action."},
+        {"service":"compose-manager-launcher","image":"nearaidev/compose-manager-launcher@sha256:69055bd12da3d2f065768a8551e73750f095662212beb4190f3c16859cd7dd9b","scope":"Literal boot-compose pin."}
+      ],
+      "boot_override_behavior_shown": "Pre-launch forcibly writes the manager digest above into the work-volume override file, then reads overrides. The collector override is accepted only in a repo@sha256 form. This is captured script content, not a verified execution.",
+      "launcher_identity_regexp_literal": "https://github.com/nearai/compose-manager/.github/workflows/.*",
+      "launcher_channel_expression": "${LAUNCHER_CHANNEL:-latest}",
+      "action_count": 24,
+      "action_type_counts": {"compose_down":5,"compose_manager_started":1,"compose_stage":5,"compose_up":12,"docker_restart":1},
+      "canonical_actions_sha256": "552360c460b4b14bece111a4228da634d119870ff5c946d117b92d1f17744ebe",
+      "canonical_actions_hash_and_manager_quote_prefix_match_raw": true,
+      "manager_quote_nonce_suffix_matches_raw": true,
+      "action_source_repository_declared": "https://github.com/nearai/cvm-compose-files",
+      "source_file_references": [
+        {"commit":"fe7493ee3a0b3d36c1079c095de554e7b218da5c","file":"prod/rotate-compose-manager-token.yaml","file_sha256":"3154095bde664e261c18e034f2c74419014559583e260799f1528fd9bb016371","action_indices":[0],"scope":"Reported rotate-token compose_up; not proof of key or token custody."},
+        {"commit":"351acd447ed70c09b781c31f665b0f720dd19de5","file":"prod/sage-pull.yaml","file_sha256":"f51ae989d8d8159b383a3a9b2f513b5ab894cb29fa6d2017fb1411c4fbe08b9b","action_indices":[3],"scope":"Reported sage-pull compose_up."},
+        {"commit":"351acd447ed70c09b781c31f665b0f720dd19de5","file":"prod/pack-small-models.yaml","file_sha256":"170108876777c5ada8152f143daff55da5492168d398ac5a2b48223645898ca7","action_indices":[5,7],"scope":"Qwen model service compose_up at index 5; separate GLM services only staged at index 7."},
+        {"commit":"feaea76624c99fdfa937e9ab48c2149cec957db5","file":"prod/pack-small-models.yaml","file_sha256":"a2cc8f12ed7dd9ee68d81232e331204c88c2f10b05b3a427f108b27fc287aecc","action_indices":[6,9,10,11,12],"scope":"Selected GLM prefill/decode/router/netns services and otelcol-contrib stage/up records."},
+        {"commit":"6ba806929f0b3ca732a709a80a837a9b85610a02","file":"prod/pack-small-models.yaml","file_sha256":"b2514379880e76dbb8a01949947070adc1e4ea59585dc244fb90a669f7f53550","action_indices":[13,14],"scope":"Selected proxies and nginx stage/up records."},
+        {"commit":"417821fad853f27e771f9ec3506ed0f3dfaf8f5e","file":"prod/pack-small-models.yaml","file_sha256":"06b48bc675780ac18508310d866506a2d09ca955b9676b16886db0f1e23dc258","action_indices":[17,18],"scope":"Selected proxy and nginx compose_up records."},
+        {"commit":"4a1236e4fdf919345b42071597a4c0e907fc544e","file":"prod/pack-small-models.yaml","file_sha256":"2115f30ae8fa7e5e79f7e37c2ee8467c2db5e2827b2fd498c0fbeea800a3f80f","action_indices":[19,20,22,23],"scope":"Selected proxy/nginx records; not a complete reapplication of every model service."}
+      ],
+      "actual_inference_image_digests": null,
+      "inference_image_gap": "model-sg-qwen38-27b-fp8-tp1-coloc, proxy-qwen38-27b, nginx-qwen38 and co-hosted service names occur in actions. Their executable images, resolved digests, mounts, build contexts and outbound routing are not included. Service names and filenames do not establish inference software, topology or hardware.",
+      "raw_rtmr3": "d5970872501b2684001d4724208d2acce09603e43014fa8bd0984ba70b53685d69ee3c2b78345d510720b31c8a1f8167"
+    },
+    "deepseek": {
+      "model": "e2ee-deepseek-v4-1-flash-1017",
+      "source_sequence": 3,
+      "full_app_compose_utf8_sha256": "b18b8dbec2fa098184d765e756b9a6d3773e992694ac476dce3610ba4005121e",
+      "docker_compose_file_utf8_sha256": "8579f2c9500b111c946f8ad89205015d631e9dcdbf855f586a5361454a294d23",
+      "pre_launch_script_utf8_sha256": "7ca900ab70a9002526ffac20f609fd4362a9061e2462fd0dab243373203498c8",
+      "boot_image_references": [
+        {"service":"otelcol-management","image":"nearaidev/compose-manager-otelcol@sha256:ac9b349081fc86413c2e25b44558daa14e8b33669f9e50fc0fec92dc77ce768a","scope":"Default of OTELCOL_MANAGEMENT_IMAGE interpolation; effective runtime override not captured."},
+        {"service":"certbot and certbot-init","image":"certbot/dns-cloudflare@sha256:742dbd2e61c8709b930712c38958386c3cb3928e09eeb1f1e490600c127e2edb","scope":"Literal boot-compose pin."},
+        {"service":"compose-manager","image":"nearaidev/compose-manager@sha256:a0c073085684e12e19f31bb279fc8da663a374199bfecc47b04167ae79eaa766","scope":"Literal boot-compose pin and reported compose_manager_started action."},
+        {"service":"compose-manager-launcher","image":"nearaidev/compose-manager-launcher@sha256:079a14b41deb11e0e27f9b69648e8b3d89bd6fb9ccf6071643b8f447fa415085","scope":"Literal boot-compose pin."}
+      ],
+      "boot_override_behavior_shown": "The captured pre-launch script says not to load image overrides at boot. Its forced re-pin branch has a false condition. Post-boot updates remain a launcher-controlled boundary.",
+      "launcher_identity_regexp_literal": "^https://github\\.com/nearai/compose-manager/\\.github/workflows/build\\.yml@refs/heads/master$",
+      "launcher_channel_expression": "${LAUNCHER_CHANNEL:?LAUNCHER_CHANNEL is required}",
+      "action_count": 13,
+      "action_type_counts": {"compose_down":1,"compose_manager_started":1,"compose_stage":3,"compose_up":6,"docker_restart":2},
+      "canonical_actions_sha256": "75efe0a8177fb555daae7d0fc5e7be92a1260377e71b15d9083a3b62e745d943",
+      "canonical_actions_hash_and_manager_quote_prefix_match_raw": true,
+      "manager_quote_nonce_suffix_matches_raw": true,
+      "action_source_repository_declared": "https://github.com/nearai/cvm-compose-files",
+      "source_file_references": [
+        {"commit":"417821fad853f27e771f9ec3506ed0f3dfaf8f5e","file":"prod/deepseek-v4.1-flash-1017-vllm-pd4.yaml","file_sha256":"64034656a0c59a1787478a1810607debaf64b51a8caa1887f75fb13a8bc8c659","action_indices":[1,4],"scope":"Initial compose_up omits a selected-services list; later record names proxies and nginx."},
+        {"commit":"6ba806929f0b3ca732a709a80a837a9b85610a02","file":"prod/deepseek-v4.1-flash-1017-vllm-pd4.yaml","file_sha256":"7696d8faf3f486bc51ecc9e54a142ec33fec2da9032490473397720dcb8958e1","action_indices":[2,3],"scope":"Selected proxies and nginx stage/up records."},
+        {"commit":"4a1236e4fdf919345b42071597a4c0e907fc544e","file":"prod/deepseek-v4.1-flash-1017-vllm-pd4.yaml","file_sha256":"1a8b56ddb670b59a9a909a11146f00c9f6d648e609c64aaa5746c516d50f850f","action_indices":[6,7],"scope":"Selected proxy-dsv41/proxy-dsv41-abliterated stage/up records."},
+        {"commit":"7096ece970ff9b3c76db478057b6d91a1070da72","file":"prod/deepseek-v4.1-flash-1017-vllm-pd4.yaml","file_sha256":"c979593ea19c2cde8e70421233f91aeeb5c31eb71e6a5e23d694205c4184a95b","action_indices":[9,11,12],"scope":"Separate selected nginx and proxy records; not a complete inference-image inventory."}
+      ],
+      "actual_inference_image_digests": null,
+      "inference_image_gap": "proxy-dsv41, proxy-dsv41-abliterated and nginx occur in actions. The referenced YAML and inference/server image digests are not captured or found in the bounded cached-source search. The filename does not prove vLLM, prefill/decode placement or direct GPU execution.",
+      "raw_rtmr3": "cea462bf8de9b87a8f119193186423e79194d31ba161ebdae506cb19007f61abe8df01076402f9e44d571109e875410d"
+    },
+    "qwen3_6_capture_relationship": {
+      "model": "e2ee-qwen3-6-35b-a3b",
+      "source_sequence": 4,
+      "same_captured_app_compose_and_action_metadata_as": "qwen3_8",
+      "full_app_compose_utf8_sha256": "e4b83d924284eece9b972d8e18bd88dac4dd529031b00311ef5044eaa60ba8d9",
+      "independent_machine_provider_or_cc_on_evidence_established": false
+    }
+  },
+  "measurement_and_action_scope": {
+    "scope": "Unauthenticated byte/hash comparisons only.",
+    "qwen_deepseek_raw_mrtd_rtmr0_to_2_match_retained_official_expected_measurements": true,
+    "retained_expected_measurement_artifact_sha256": "1213681569c2fb67f26e9b265ad4aa74b9260a711341ad9c5fd1558452ee68b6",
+    "qwen_deepseek_tcb_info_measurements_match_raw_top_quote": true,
+    "qwen_deepseek_manager_and_top_quote_mrtd_rtmrs_equal_raw": true,
+    "qwen_deepseek_replay_of_supplied_tcb_rtmr3_digests_matches_raw_quote": true,
+    "rtmr3_event_names": ["system-preparing","app-id","compose-hash","instance-id","boot-mr-done","mr-kms","os-image-hash","key-provider","storage-fs","system-ready"],
+    "compose_hash_event_matches_full_captured_app_compose_sha256": true,
+    "key_provider_event_payload_matches_full_info_literal": true,
+    "gpu_binding_event_present_in_supplied_rtmr3": false,
+    "dynamic_action_list_present_in_rtmr3": false,
+    "manager_action_binding": "Cached manager source canonicalizes the action list, requests GetQuote with SHA256(canonical actions) || nonce, and returns that quote. Both captured action hashes match their raw manager-quote REPORTDATA prefixes.",
+    "action_truth_limit": "A quote over manager-supplied data is not independent verification of action truth, image bytes, successful activation or current container state. Cached manager source loads/prunes a writable actions.json log. The action schema does not carry an execution success result, full image inventory or effective environment/project configuration.",
+    "file_hash_limit": "The cached source hashes fetched compose-file text before interpolation and deployment. A file hash does not cover every effective environment value, local build output, dependency, model weight or selected-service runtime state.",
+    "stage_limit": "compose_stage is distinct from compose_up and does not establish activation. Partial service updates can reference different file revisions; the latest file hash cannot stand in for every active service.",
+    "log_view_limit": "Top/manager and info.tcb_info event-log views are not identical. Replay and payload comparisons here explicitly concern the supplied info.tcb_info view; full event-digest semantics across views were not independently appraised.",
+    "cpu_gpu_appraisal_or_approval_performed": false
+  },
+  "custody_plaintext_and_control_observations": [
+    {
+      "basis": "Both captured pre_launch_script values",
+      "fact": "Contain export ENCRYPTION_KEY=$(cat /dstack/.host-shared/.appkeys.json | jq -r .k256_key).",
+      "limit": "No private value is retained here. Execution, propagation into model containers and exact E2EE key derivation/recipient boundaries are not established."
+    },
+    {
+      "basis": "Both captured boot compose values",
+      "fact": "Manager mounts writable Docker socket, dstack socket, decrypted environment read-only and shared work volume; it has host PID namespace plus SYS_ADMIN and SYS_PTRACE.",
+      "limit": "This is a privileged guest/application custody boundary, not evidence that only an inference process can access released key material."
+    },
+    {
+      "basis": "Both captured boot compose values",
+      "fact": "Launcher mounts writable Docker socket, decrypted environment read-only, shared work volume and the dstack compose read-only; it uses host networking and can replace manager/collector images.",
+      "limit": "Captured identity regex/channel settings and cached signature-verification code are not verification of any deployed image signature, source commit or authorized update set."
+    },
+    {
+      "basis": "Both captured boot compose values",
+      "fact": "Root-user otelcol-management mounts guest / read-only at /hostfs, Docker socket read-only and Docker container log files; a remote OTLP endpoint is configured. public_logs=false does not remove these paths.",
+      "limit": "Filesystem/log access and configured export are shown, not actual key or prompt exfiltration. Effective collector image/config correspondence is unverified."
+    },
+    {
+      "basis": "Cached manager otelcol/config.yaml",
+      "fact": "Reads Docker JSON logs, filters exports to manager/launcher/dns-cloudflare service names and exports management logs/metrics through OTLP. No inference-content guarantee follows.",
+      "limit": "This cached configuration is not authenticated to the captured collector digest. Qwen actions also name a separate otelcol-contrib service whose effective configuration is missing."
+    },
+    {
+      "basis": "Both captured boot compose values and cached manager source",
+      "fact": "Certbot obtains/renews certificates into a persistent certs volume. Cached manager TLS code/documentation uses certificates/private keys from the certbot container.",
+      "limit": "TLS key generation, storage, sharing and actual E2EE termination require workload/custody review. Certificate renewal is not proof of private-key rotation."
+    },
+    {
+      "basis": "Captured manager repository setting, action file references and cached source",
+      "fact": "Bearer-controlled compose operations can fetch versioned files from nearai/cvm-compose-files and deploy selected services. The declared minimum-age default is zero; decrypted environment and runtime overrides affect deployment.",
+      "limit": "No complete source/image allowlist, outbound worker-selection rule, request plaintext path or no-export guarantee is established from these captures."
+    }
+  ],
+  "cached_source_review": {
+    "repository": "https://github.com/nearai/compose-manager",
+    "local_checkout": "/tmp/opencode/teeport-verifier-qualification/sources/near-compose-manager",
+    "commit": "ce3c3a9db3ef2b6e4c8b11a2b25744e42304e52c",
+    "checked_source_files_match_cached_git_head": true,
+    "authenticated_correspondence_to_captured_images": false,
+    "inputs": [
+      {"path":"src/main.rs","sha256":"85882673974c8b6314851fd1073e77b122f90c0c1079a37f519080bd714bfc0e","scope":"Action serialization/binding, writable/pruned history, compose-file hashing and deployment controls."},
+      {"path":"launcher/launcher.sh","sha256":"cbc38b1bb924343adeceafe2d13a31ba3e6724bf4f5b2e45844097e21b68d986","scope":"Cosign identity/issuer checks and mutable post-boot image/environment controls; no command executed."},
+      {"path":"otelcol/config.yaml","sha256":"1cb57dc97de6f8fedec3e9ca53496ebabda3d3ad7f26e18706fa781e335d5409","scope":"Management log filtering and remote export configuration."}
+    ],
+    "cached_default_cosign_issuer": "https://token.actions.githubusercontent.com",
+    "no_image_signature_or_builder_authentication_executed": true,
+    "exact_referenced_model_yaml_found_in_bounded_cached_source_search": false
+  },
+  "finite_input_needs_if_relevant_to_a_separately_eligible_candidate": [
+    "Exact nearai/cvm-compose-files commit/path/file-hash tuples enumerated above, including the per-service revision history rather than only the latest YAML. This file does not authorize fetching them.",
+    "Digest-resolved inference/proxy/router/telemetry image and effective configuration inventory for the selected services; corresponding source/build provenance, Dockerfiles/contexts, dependency pins and model-weight identifiers. No missing digest is invented from a service name.",
+    "Authenticated source/build correspondence for manager, launcher, management collector and certbot boot pins, plus the approved source/update boundary for post-boot changes.",
+    "A scoped account of KMS application recipients, decrypted environment/key propagation, privileged Docker/dstack access, TLS key storage and logs/outbound recipients, with independent workload/custody approval.",
+    "These inputs cannot cure the observed PPCIe-versus-CC-On incompatibility. No further deep review or protocol completion for the three captured PPCIe candidates is authorized by this record."
+  ],
+  "proof_limits": [
+    "All catalog capability flags are provider assertions, not stock OpenCode encrypted tool-call qualification.",
+    "Model names, filename fragments and service names are not GPU, provider, direct-serving or route-to-worker evidence.",
+    "Fresh challenge/echo/raw-byte consistency does not establish authenticated CPU or GPU freshness or exact-key binding.",
+    "No provider verified flag is used as proof.",
+    "The two distinct deployment records are GPU-bearing CVM declarations with dynamic management, not demonstrated direct inference deployments. Neither is an approved simpler replacement for the GLM gateway.",
+    "Interpolation-aware boot image inventory includes the management collector; a literal image-only scan is incomplete. Inference image digests remain missing, not merely unsigned.",
+    "No private keys, large public keys, raw quotes, report bytes, device UUIDs, bearer values, raw upstream errors or challenge values are included.",
+    "No external requests, model inference, key lookup, deployment, builds, runtime code changes, model selection or issuer approval occurred in this offline review."
+  ]
+}
