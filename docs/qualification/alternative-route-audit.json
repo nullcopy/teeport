@@ -1,8 +1,8 @@
 {
   "schema": "teeport.alternative-route-audit.v1",
-  "status": "captured_observations_and_conditional_ineligibility_not_approval",
+  "status": "captured_observations_ppcie_exclusions_and_unapproved_kimi_spt",
   "capture_kernel_utc_date": "2026-12-05",
-  "review_scope": "Offline catalog triage and captured Qwen3.8/DeepSeek workload-boundary inspection. Deep review stops because the observed PPCIe mode cannot substitute for mandatory CC-On.",
+  "review_scope": "Captured Qwen3.8/DeepSeek workload facts and conditional PPCIe exclusions, plus one specifically authorized fifth provider GET resolving Kimi provider/hardware/mode. SPT does not establish mandatory CC-On and DevTools-off or confer approval.",
   "requirements_unchanged": {
     "cc_on_required": true,
     "devtools_off_required": true,
@@ -14,21 +14,23 @@
   },
   "acquisition": {
     "provider_http_get_budget": 6,
-    "provider_http_gets_used": 4,
-    "provider_http_gets_reserved": 2,
-    "additional_http_requests_in_this_offline_review": 0,
-    "aggregate_response_body_bytes": 694952,
+    "provider_http_gets_used": 5,
+    "provider_http_gets_reserved": 1,
+    "additional_http_requests_during_offline_four_read_review": 0,
+    "additional_http_requests_for_authorized_kimi_capture": 1,
+    "aggregate_response_body_bytes": 846339,
     "response_body_byte_limit": 8388608,
     "automatic_redirects": false,
     "automatic_retries": false,
     "credentials_used": false,
     "inference_requests": 0,
-    "remaining_reads_decision": "Reserved and unspent. No concrete distinct CC-On hardware/provider lead is established by the retained catalog. No further acquisition without a new explicit parent task.",
+    "remaining_reads_decision": "The sixth read is reserved and unspent. The fifth GET was specifically authorized to resolve unknown Kimi metadata, not to presume eligibility. No further acquisition without a new explicit parent instruction.",
     "private_capture_directory": "/tmp/opencode/teeport-alternative-public-audit-qa3ihir_",
     "private_directory_mode": "0700",
     "private_file_mode": "0600",
-    "source_sanitized_manifest_sha256": "97c2e4c4daa8fe5a21d995ddec7dcc2dabaa5890fdf06b42f6e7f0edac351e8d",
-    "challenge_handling": "Three distinct CSPRNG 32-byte challenges were encoded as 64 lowercase hex characters. Exact requests/challenges remain private. No challenge values, keys or quotes are included here.",
+    "first_four_capture_manifest_sha256": "97c2e4c4daa8fe5a21d995ddec7dcc2dabaa5890fdf06b42f6e7f0edac351e8d",
+    "source_sanitized_manifest_sha256": "c58d90af5b8a80218e559f8d1982404e22e64b73ca988aba0fd0324f52b515de",
+    "challenge_handling": "Four distinct CSPRNG 32-byte challenges were encoded as 64 lowercase hex characters. Exact requests/challenges remain private. No challenge values, keys or quotes are included here.",
     "records": [
       {
         "sequence": 1,
@@ -90,6 +92,23 @@
         "body_sha256": "7420e877adaa77996b7143be7887d4778fa8fca96e2abc64734bd31feb7aaeba",
         "private_response_file": "04-attestation.response.private.json",
         "private_request_file": "04-request.private.json"
+      },
+      {
+        "sequence": 5,
+        "kind": "attestation",
+        "model": "e2ee-kimi-k3-1-pro-p",
+        "method": "GET",
+        "url_without_private_challenge": "https://api.venice.ai/api/v1/tee/attestation?model=e2ee-kimi-k3-1-pro-p",
+        "private_query_parameter_omitted": "nonce",
+        "status": 200,
+        "started_utc": "2026-12-05T05:44:28Z",
+        "finished_utc": "2026-12-05T05:44:32Z",
+        "body_complete": true,
+        "body_bytes": 151387,
+        "body_sha256": "80b7288ab730b57f3299f21306f693a14da8140fdb21358ef2290841194ad598",
+        "private_response_file": "05-attestation.response.private.json",
+        "private_request_file": "05-request.private.json",
+        "per_request_body_byte_limit": 1048576
       }
     ]
   },
@@ -112,13 +131,6 @@
       {"id":"e2ee-qwen3-8-27b","supportsE2EE":true,"supportsTeeAttestation":true,"supportsFunctionCalling":true}
     ],
     "remaining_shortlist": [
-      {
-        "id": "e2ee-kimi-k3-1-pro-p",
-        "explicit_provider_hardware_fields": [],
-        "known_capture_link": null,
-        "cc_on_evidence": null,
-        "decision": "Not acquired. Only an unlinked catalog candidate; no concrete distinct hardware or CC-On lead is established."
-      },
       {
         "id": "e2ee-qwen3-vl-30b-a3b-p",
         "explicit_provider_hardware_fields": [],
@@ -143,7 +155,108 @@
       "The three fresh captures below are conditionally ineligible under mandatory CC-On if their observed PPCIe state is authenticated."
     ]
   },
+  "kimi_followup_capture": {
+    "model": "e2ee-kimi-k3-1-pro-p",
+    "source_sequence": 5,
+    "catalog_source_sequence": 1,
+    "catalog_capabilities": {
+      "fields_base": "/model_spec/capabilities",
+      "supportsE2EE": true,
+      "supportsTeeAttestation": true,
+      "supportsFunctionCalling": true
+    },
+    "acquisition_purpose": "Resolve previously unknown provider/hardware/mode. Missing catalog hardware metadata was not evidence of ineligibility.",
+    "provider_declared": "phala",
+    "cpu_tee_declared": "intel-tdx",
+    "service_capabilities_serving": "aggregator",
+    "vm_config_num_gpus_declared": 0,
+    "os_image_hash_declared": "4597735f1a38ad8ec9f781356b88737fc052062deb7c9aaa4be89bf1b35643ca",
+    "vm_config_utf8_sha256": "06d3a3208526fa988af1f03235f1271a6b2e3853150b4eb553ae56e710a295c1",
+    "full_app_compose_utf8_sha256": "e9d893dc8e30a91fab7bda1563419301fe625b85309f34c1ee4363c100c99ace",
+    "key_provider_name_declared": "kms",
+    "key_provider_info_full_payload_sha256": "9176752cf6049bae4c033d87ec083f673ef45766d7a5df129c0151f3c079cda3",
+    "key_provider_info_full_payload_bytes": 204,
+    "key_provider_id_decoded_blob_sha256": "83c29b58911ab231f3467e054a1c56da49f7494bc9fcc5d6374f76b08e1e13ce",
+    "custody_provider_declared": "dstack-kms",
+    "custody_entry_count": 3,
+    "source_repository_declared": "https://github.com/Dstack-TEE/private-ai-gateway.git",
+    "source_commit_declared": "9bbd127fae1de738e591ee78b6cf2b68e7bd5845",
+    "gateway_image_digest_field": null,
+    "boot_image_references": [
+      "ghcr.io/dstack-tee/dstack-ingress:2.8@sha256:60e682449534715a2f2e5b72326ca4229209c8e26c931c6f34d27e02200ac086",
+      "ghcr.io/redpill-ai/private-ai-launcher@sha256:f1036f4008ade50ce894e1daa43c0cf997b534a004d014798c2cb9b782d1b236",
+      "ghcr.io/edgelesssys/privatemode/privatemode-proxy@sha256:cf046abd3f6cbccccc69cc742533607235b756cb497f8d23d4b02f42fc223334",
+      "ghcr.io/dstack-tee/dstack-verifier:0.6.5@sha256:a8f4d606ec53bbbf05bb128d618de1de8fbe2f0b8679d326b34710260a290ca4",
+      "prom/node-exporter:v1.8.2@sha256:4032c6d5bfd752342c3e631c2f1de93ba6b86c41db6b167b9a35372c139e7706",
+      "grafana/alloy:v1.21.2@sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18",
+      "ghcr.io/phala-network/cvm-log-collector:v0.1.0@sha256:6f29b15de629b1517b72f843aed20029d49d5b2d4bf43ecf2461f24341ddef82"
+    ],
+    "gpu_observation": {
+      "report_count": 8,
+      "architecture_declared": "BLACKWELL",
+      "chip_info_field_35_ascii": "GB110",
+      "driver_opaque_field_3": "595.91.07",
+      "vbios_opaque_field_6": "97.10.64.00.0C",
+      "spdm_version": "1.1",
+      "opaque_layout": "legacy",
+      "opaque_version_field_34": 1,
+      "feature_enum_field_36": 1,
+      "feature_interpretation": "SPT",
+      "each_report_request_nonce_bytes_matches_private_challenge": true,
+      "individual_wrapper_nonce_fields_present": false,
+      "signature_rim_revocation_appraisal_completed": false,
+      "cc_on_and_devtools_off_established": false
+    },
+    "raw_binding_diagnostics": {
+      "model_echo_matches": true,
+      "nonce_echo_matches": true,
+      "nvidia_wrapper_nonce_matches": true,
+      "quote_version": 4,
+      "quote_tee_type": 129,
+      "quote_bytes": 5006,
+      "tdx_reportdata_challenge_suffix_matches": true,
+      "tdx_reportdata_address_prefix_matches_wrapper": true,
+      "tdx_reportdata_middle12_zero": true,
+      "cryptographic_exact_key_binding_verified": false,
+      "cpu_authentication_completed": false
+    },
+    "compare_selected_glm_retained_capture": {
+      "reference_private_response": "/tmp/opencode/teeport-public-audit-uv_neexm/2.json",
+      "app_compose_utf8_equal": true,
+      "seven_boot_image_references_equal": true,
+      "vm_config_utf8_equal": true,
+      "os_image_hash_equal": true,
+      "key_provider_payload_equal": true,
+      "app_id_event_payload_sha256_equal": true,
+      "instance_id_event_payload_sha256_equal": true,
+      "unvalidated_public_key_bytes_equal": true,
+      "mrtd_rtmr0_to_2_equal_raw": true,
+      "rtmr3_equal_raw": true,
+      "selected_glm_gpu_report_count": 4,
+      "kimi_gpu_report_count": 8,
+      "exact_certificate_text_hash_overlap_count": 0,
+      "limit": "The recorded gateway boundary matches GLM; raw equality does not authenticate a physical machine, provider key or serving GPU pool. Zero exact certificate-text overlap does not authenticate distinct GPU identities."
+    },
+    "compare_near_captures": {
+      "source_sequences": [2, 3, 4],
+      "provider_declaration_differs": true,
+      "os_vm_compose_and_key_provider_metadata_differ": true,
+      "gpu_mode_observation_differs": "Kimi reports GB110/SPT rather than Hopper/PPCIe.",
+      "independent_machine_or_complete_serving_boundary_authenticated": false
+    },
+    "eligibility_and_minimum_input_limits": [
+      "Not excluded by the observed PPCIe condition: the captured feature is SPT. This is not evidence that mandatory CC-On and DevTools-off have been established.",
+      "The exact GB110 / 595.91.07 / 97.10.64.00.0C / legacy opaque-v1 production-RIM plus signed-SPT implication remains subject to authoritative mapping evidence and independent review, as for selected GLM.",
+      "The same captured gateway compose/source/key-provider boundary does not remove existing image/build, workload, plaintext-recipient or custody approval requirements. See glm-enrollment.md for their scoped status.",
+      "Eight new device reports require their own complete authenticated device/reference/revocation appraisal. They do not inherit any positive GLM report or responder-proof findings.",
+      "Zero declared gateway GPUs plus separate reports do not establish direct inference or authentic attachment. Publisher verified flags and raw challenge comparisons are not used as admission proof.",
+      "No broader acquisition, sixth GET, policy change, protocol completion, model switch, issuer approval or usable-admission claim follows."
+    ],
+    "private_safe_review_file": "05-review.safe.json",
+    "private_safe_review_sha256": "962c01c6ff6798f27b940dc1f08818853db6a823504f0c9dfc4d3b7a30e61e36"
+  },
   "gpu_observations": {
+    "scope": "Only the three fresh NEAR/Hopper/PPCIe captures. Kimi source sequence 5 has a separate SPT observation above.",
     "source_sequences": [2, 3, 4],
     "each_report_count": 8,
     "architecture_declared": "HOPPER",
@@ -359,6 +472,6 @@
     "The two distinct deployment records are GPU-bearing CVM declarations with dynamic management, not demonstrated direct inference deployments. Neither is an approved simpler replacement for the GLM gateway.",
     "Interpolation-aware boot image inventory includes the management collector; a literal image-only scan is incomplete. Inference image digests remain missing, not merely unsigned.",
     "No private keys, large public keys, raw quotes, report bytes, device UUIDs, bearer values, raw upstream errors or challenge values are included.",
-    "No external requests, model inference, key lookup, deployment, builds, runtime code changes, model selection or issuer approval occurred in this offline review."
+    "The offline four-read review made no external requests; the Kimi follow-up made exactly its one authorized public provider GET. No sixth request, model inference, external key lookup, collateral acquisition, deployment, builds, runtime code changes, model selection or issuer approval occurred."
   ]
 }
