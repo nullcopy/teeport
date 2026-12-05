@@ -194,21 +194,53 @@ No approval, rebuild, runtime qualification or usable-admission result is issued
 by these metadata records; GPU-state, responder-proof and workload/custody gates
 remain mandatory.
 
-The gateway is built at boot from
-`Dstack-TEE/private-ai-gateway@9bbd127fae1de738e591ee78b6cf2b68e7bd5845`.
-There is no missing eighth opaque gateway OCI image.
-The launcher checks the fetched revision and configured source-content hash,
-clears caches, uses locked Rust/frozen Python application dependency resolution
-and starts through supervisord. The configured source-content digest was not
-independently reproduced in this review. Python provisioning requests `3.12`,
-not an exact interpreter artifact. Source/build approval must cover this finite
-boot-build boundary and its effective inputs, not infer complete reproducibility
-from application lockfiles.
+### Gateway Git source-content correspondence
+
+The gateway is built at boot, not supplied as a missing eighth opaque OCI image.
+The [source audit](glm-gateway-source-audit.json), recorded at `1297e63`,
+independently reproduces the configured source-content digest:
+
+| Identity | Verified value |
+| --- | --- |
+| Repository/commit | `Dstack-TEE/private-ai-gateway@9bbd127fae1de738e591ee78b6cf2b68e7bd5845` |
+| Root Git tree | `b5640e88b121db60b3dc7c7317e37da28921d58e` |
+| Configured and computed source SHA-256 | `df6b9eea497171a0d193e5dd2cc7d376b1fb145344a447faa59eb17d233f8e40` |
+| Tracked entries | 907 regular files, including 19 executable files; zero symlinks or submodules |
+
+The exact commit object, all tree objects and all blobs have recomputed matching
+Git identities. The digest includes Git modes, raw paths and raw blob hashes
+in Git tree-listing order, including tracked dotfiles and lockfiles.
+The archive's `apps/desktop/cli/manage/alias.cmd` CRLF transformation is reversed
+only when the resulting canonical bytes match that exact Git blob identity;
+this is not blanket line-ending normalization. The independent calculation and
+the previously cached, reviewed `source-sha256.sh` from pinned launcher revision
+`eba94d9bf8dbffcbbfd4e193eefb2a7c7cf22b6e` agree. Commit-signature verification
+and script/image-layer byte correspondence are not established by this audit.
+
+The completed public-source audit used three anonymous requests and 9,159,934
+response-body bytes; TLS wire bytes were not measured. No downloaded gateway
+code was executed; no build, image-layer acquisition, inference or deployment
+was performed.
+Raw tracked `Cargo.lock` and `uv.lock` bytes are verified, **not** dependency
+archives, Git dependency contents or Python distribution artifacts.
+
+The launcher checks the revision/source digest, clears caches, resolves locked
+Rust/frozen Python application dependencies and starts through supervisord.
+Its declared UV image is immutable despite the tag:
+`ghcr.io/astral-sh/uv:latest@sha256:b46b03ddfcfbf8f547af7e9eaefdf8a39c8cebcba7c98858d3162bd28cf536f6`.
+That pin does not establish the UV binary/version, compiled Python download
+table or actual interpreter-selection behavior. Provisioning requests `3.12`;
+the selected Python artifact URL/hash remains unestablished. Source/build
+approval must still cover these effective boot-build inputs and the rootfs,
+not infer complete reproducibility from lockfiles or the source digest.
 
 Independent approval can evaluate authenticated build evidence and an inspected
 release mechanism; it must state its exact justified scope. The four missing
-image correspondences and unresolved boot/rootfs boundaries cannot be filled
-with publisher labels, guessed hashes or a route-trust annotation.
+image correspondences and unresolved dependency/boot/rootfs boundaries cannot
+be filled with publisher labels, guessed hashes or a route-trust annotation.
+The gateway finding closes only configured Git source-content correspondence:
+it is not a binary/image rebuild, authentication of the executed workload,
+independent workload/custody approval or route admission.
 
 ## Plaintext, logs, keys and onward selection
 
